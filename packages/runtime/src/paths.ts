@@ -3,7 +3,7 @@ import { CatmullRomCurve3, Vector3 } from 'three'
 const coord = z.number().min(-1024).max(1024)
 export const pathSchema = z.strictObject({
   id: z.string().min(1).max(64),
-  kind: z.enum(['road', 'river', 'lake']),
+  kind: z.enum(['road', 'river', 'lake', 'cave']),
   width: z.number().min(4).max(24),
   depth: z.number().min(0.5).max(10),
   offset: z.number().min(-30).max(30),
@@ -18,7 +18,19 @@ export function curve(path: Path) {
     (p) => new Vector3(p.x, (closed ? path.points[0]!.y : p.y) + path.offset, p.z),
   )
   const arc = new CatmullRomCurve3(points, closed)
-  return arc.getPoints((points.length - (closed ? 0 : 1)) * 10)
+  const samples = arc.getPoints((points.length - (closed ? 0 : 1)) * 10)
+  if (path.kind === 'cave') {
+    const distance = [0]
+    for (let i = 1; i < samples.length; i++) {
+      const a = samples[i - 1]!,
+        b = samples[i]!
+      distance.push(distance[i - 1]! + Math.hypot(b.x - a.x, b.z - a.z))
+    }
+    samples.forEach((p, i) => {
+      p.y -= Math.min(path.depth, Math.min(distance[i]!, distance.at(-1)! - distance[i]!) * 0.22)
+    })
+  }
+  return samples
 }
 type Segment = { a: Vector3; b: Vector3 }
 type Profile = { path: Path; cells: Map<number, Segment[]>; rows: Map<number, Segment[]> }
@@ -125,7 +137,7 @@ export function graded(paths: Path[], x: number, z: number, raw: number) {
   const s = crossing(paths, x, z)
   if (!s) return raw
   const { path, y, edge } = s
-  if (path.kind === 'road') return y + (raw - y) * fade(edge / 2.5)
+  if (path.kind === 'road' || path.kind === 'cave') return y + (raw - y) * fade(edge / 2.5)
   const bed = y + 0.32 - (path.depth + 0.32) * fade((0.55 - edge) / 1.75)
   return bed + (raw - bed) * fade((edge - 0.4) / 2.1)
 }

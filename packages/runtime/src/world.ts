@@ -12,6 +12,7 @@ import { Cascades } from './cascades'
 import { Effects } from './effects'
 import { SceneShaders } from './sceneShaders'
 import { Landscape } from './landscape'
+import { crossing } from './paths'
 import { elevation, landLimit } from './land'
 import { Radiance } from './panorama'
 import { Animator } from './animator'
@@ -531,6 +532,17 @@ export class World implements GameModule {
         const dist = this.aspect < 1 ? 9 : 6
         cam.position.set(x, Math.max(y + 4, elevation(land.data, x, z + dist) + 1.4), z + dist)
         cam.lookAt(x, y + 1, z - 2)
+        // Keep the chase camera below the roof, including when leaving the far portal.
+        if (land.data.paths.some((p) => p.kind === 'cave')) {
+          for (let k = 0; k <= dist; k++) {
+            const s = crossing(land.data.paths, x, z + k)
+            if (s?.path.kind !== 'cave' || s.edge > 1.5) continue
+            const h = Math.min(y + 2.36, hero.physics.player.body.position.y + 1.2)
+            cam.position.set(x, h, z + Math.min(1.65, Math.max(0.52, k - 0.6)))
+            cam.lookAt(x, h - 0.48, z - 3)
+            break
+          }
+        }
       }
     } else if (this.coast) {
       const cam = this.perspective

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { crossing } from './paths.ts'
+import { Caverns } from './caves.ts'
 import { Waterways, PathGuide } from './waterways.ts'
 import { Vegetation } from './vegetation.ts'
 import { Soil } from './landMaterial.ts'
@@ -64,6 +65,7 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
 export class Landscape {
   root = new T.Group()
   guide = new PathGuide()
+  private caves = new Caverns()
   private water: Waterways
   private vegetation = new Vegetation()
   private entities: Level['entities']
@@ -116,8 +118,9 @@ export class Landscape {
     this.ring.frustumCulled = false
     this.ring.renderOrder = 50
     this.water = new Waterways(this.sky.uniforms.time)
+    this.caves.sync(this.data.paths)
     this.water.sync(this.data.paths)
-    this.root.add(this.sky.sky, this.ring, this.water.root, this.guide.root)
+    this.root.add(this.sky.sky, this.ring, this.caves.root, this.water.root, this.guide.root)
   }
   textures(level: Level, low: boolean) {
     return this.soil.maps.update(this.data, level.textures ?? [], low ? 256 : 512)
@@ -130,7 +133,10 @@ export class Landscape {
     if (old === next && !moved) return
     if (old.layers !== next.layers) this.soil.sync(next)
     this.last = ''
-    if (old.paths !== next.paths) this.water.sync(next.paths)
+    if (old.paths !== next.paths) {
+      this.water.sync(next.paths)
+      this.caves.sync(next.paths)
+    }
     const all =
       old.paths !== next.paths ||
       old.heightmap !== next.heightmap ||
@@ -220,6 +226,7 @@ export class Landscape {
     this.vegetation.dispose()
     this.guide.dispose()
     this.water.clear()
+    this.caves.dispose()
     this.soil.dispose()
     this.sky.sky.geometry.dispose()
     this.sky.sky.material.dispose()

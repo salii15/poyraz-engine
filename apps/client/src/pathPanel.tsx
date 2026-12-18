@@ -1,7 +1,12 @@
-import { Spline, Route, Waves, Droplet, Trash2, Check } from 'lucide-react'
+import { Mountain, Spline, Route, Waves, Droplet, Trash2, Check } from 'lucide-react'
 import type { Path } from '@platform/runtime/paths'
 import type { LandTools } from './landPanel'
-const types = { road: ['Yol', Route], river: ['Nehir', Waves], lake: ['Göl', Droplet] } as const
+const types = {
+  cave: ['Mağara', Mountain],
+  road: ['Yol', Route],
+  river: ['Nehir', Waves],
+  lake: ['Göl', Droplet],
+} as const
 export function PathPanel({
   paths,
   save,

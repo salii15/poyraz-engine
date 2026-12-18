@@ -39,3 +39,39 @@ test('spline grades are reversible and consistent on both sides of a chunk borde
   assert.equal(lattice(lake, 54, 10), 0)
   assert.equal(landSchema.safeParse({ paths: [base, base] }).success, false)
 })
+import { cavern } from '../packages/runtime/src/caves.ts'
+import { Dynamics } from '../packages/runtime/src/physics.ts'
+import { preset } from '../packages/runtime/src/presets.ts'
+test('tunnel has two level portals, a sunken path and streamed wall and roof colliders', () => {
+  const l = landSchema.parse({
+    relief: 0,
+    paths: [
+      {
+        kind: 'cave',
+        id: 'c1',
+        width: 6,
+        depth: 2,
+        offset: 0,
+        points: [
+          { x: 0, y: 0, z: 15 },
+          { x: 0, y: 0, z: -15 },
+        ],
+      },
+    ],
+  })
+  l.nature.solid = false
+  assert.equal(lattice(l, 0, 15), 0)
+  assert.equal(lattice(l, 0, 0), -2)
+  const geo = cavern(l.paths[0]!)!
+  assert.ok(geo.boundingSphere!.radius > 15)
+  geo.dispose()
+  const physics = new Dynamics({ ...preset('forest', true), land: l }),
+    w = physics.world,
+    body = physics.player.body
+  const step = () => physics.step(1 / 60, 0, 0, new Set())
+  step()
+  assert.ok(w.bodies.some((b) => b.shapes.length === 3))
+  body.position.x = 170
+  step()
+  assert.ok(w.bodies.every((b) => b.shapes.length === 1))
+})
