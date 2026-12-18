@@ -1,6 +1,10 @@
 # Poyraz Studio · Three.js oyun platformu
 
-**Aşama 11–14** · [Karakterler, Blueprint, kıyı ve sürüş](docs/karakter.md) · [Kıyı Tatbikatı projesi](examples/Kiyi-Tatbikati.poyproj) · [Oyun paketi](examples/Kiyi-Tatbikati.poygame)
+**Aşama 16–18** · [PBR, shader, LOD, gölge vekili ve lightmap rehberi](docs/render.md) · [Çelik Vadisi projesi](examples/Celik-Vadisi.poyproj) · [Oyun paketi](examples/Celik-Vadisi.poygame)
+
+![Kıyı sahnesinde asfalt ve bazalt](docs/kiyi-pbr.png)
+
+**Aşama 11–15** · [Karakterler, Blueprint, kıyı ve sürüş](docs/karakter.md) · [Kıyı Tatbikatı projesi](examples/Kiyi-Tatbikati.poyproj) · [Oyun paketi](examples/Kiyi-Tatbikati.poygame)
 
 ![Kıyı Tatbikatı](docs/kiyi.png)
 

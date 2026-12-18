@@ -42,6 +42,11 @@ try {
     hasTouch: true,
     isMobile: true,
   })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (m) => {
+    if (m.text().includes('Shader Error')) errors.push(m.text())
+  })
   await page.goto('http://127.0.0.1:' + server.address().port)
   await page.getByLabel('Oyun dosyası').setInputFiles('examples/Karli-Zirveler.poygame')
   await page.getByText('0 / 4').waitFor()
@@ -70,6 +75,13 @@ try {
   await board.tap()
   await page.getByRole('button', { name: 'Zıpla' }).waitFor()
   assert.equal(await page.locator('.pz-scrim').count(), 0)
+  await page.getByRole('button', { name: 'Oyundan çık' }).tap()
+  await page.getByLabel('Oyun dosyası').setInputFiles('examples/Celik-Vadisi.poygame')
+  await page.getByText('0 / 5').waitFor()
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: 'tmp/mobile-pbr.png' })
+  assert.equal(await page.locator('.pz-scrim').count(), 0)
+  assert.deepEqual(errors, [])
   console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
 } finally {
   await browser.close()

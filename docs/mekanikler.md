@@ -42,6 +42,8 @@ Bir kasa ekle. Konum Y değerini 3, gövdeyi Dinamik, kütleyi 1,5 ve esnekliği
 
 ## Materyaller
 
+[PBR dokuları, shader seçenekleri ve zemin ışık haritaları](render.md) motor 4 ile birlikte kullanılabilir.
+
 ![Kaya üzerinde metal materyal](material.png)
 
 **Görünüm → Materyal** bölümünde Mat, Metal, Parlak, Kristal ve Neon ayarları bulunur. Metaliklik, pürüzlülük, opaklık, ışıma rengi ve gücü canlı değişir. Tel kafes geometrinin ağını görünür yapar. Tek renk seçeneği köşe renklerini devre dışı bırakır. Gömülü doku haritaları korunur. Ayarlar nesne üzerindeki standart PBR yüzeylere birlikte uygulanır. Özel geçit gölgelendiricisi ayrı çalışır. Materyali sıfırla, yüzey ayarlarını geri yükler.

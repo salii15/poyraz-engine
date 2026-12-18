@@ -122,7 +122,13 @@ export class Detail {
     this.bounds.getSize(this.size)
     this.bounds.getCenter(this.center)
   }
-  update(camera: Camera, e: Entity, settings: Settings, preview = false) {
+  casters() {
+    this.root.updateWorldMatrix(true, true)
+    return this.parts
+      .filter((p) => p.cast)
+      .map((p) => ({ geometry: p.levels[0]!, matrix: p.mesh.matrixWorld.clone() }))
+  }
+  update(camera: Camera, e: Entity, settings: Settings, preview = false, baked = false) {
     const scale = this.root.scale.x
     const distance = this.worldPoint
       .copy(this.center)
@@ -142,7 +148,7 @@ export class Detail {
             ? 2
             : tier(ratio, this.active)
     this.active = next
-    const mode = e.shadow ?? 'auto'
+    const mode = baked ? 'off' : (e.shadow ?? 'auto')
     const automatic =
       settings.proxies &&
       mode === 'auto' &&

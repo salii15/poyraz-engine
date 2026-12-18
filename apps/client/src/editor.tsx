@@ -118,6 +118,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [previews, setPreviews] = useState<Partial<Record<Kind, string>>>({})
   const [phone, setPhone] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const viewWorld = useRef<import('@platform/runtime/world').World | null>(null)
   const modelFile = useRef<HTMLInputElement>(null)
   const shelf = useRef<HTMLDivElement>(null)
   const undo = useRef<Source[]>([]),
@@ -186,7 +187,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       (sum, a) => sum + a.data.length,
       0,
     )
-    if (size > 23 * 1024 * 1024 || (next.textures?.length ?? 0) > 64) {
+    if (
+      size + (next.bake?.data.length ?? 0) > 23 * 1024 * 1024 ||
+      (next.textures?.length ?? 0) > 64
+    ) {
       notify('Paket bütçesi dolu. Daha küçük dokular seçin.')
       return
     }
@@ -502,6 +506,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         </div>
       </aside>
       <Viewport
+        instance={viewWorld}
         key={id}
         level={p}
         selected={e.id}
@@ -514,6 +519,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         expand={() => expand(!expanded)}
       />
       <Inspector
+        instance={viewWorld}
         level={p}
         e={e}
         graph={() => openPanel('graph')}

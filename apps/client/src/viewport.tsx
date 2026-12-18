@@ -59,6 +59,7 @@ type Mode = keyof typeof modes
 const clamp = T.MathUtils.clamp
 export const round = (v: number) => Math.round(v * 100) / 100
 type Props = {
+  instance: { current: World | null }
   level: Level
   selected: string
   paused: boolean
@@ -134,9 +135,11 @@ export function Viewport(props: Props) {
         error: (e) => setError(String(e)),
       })
       runtime.current = { world, engine }
+      props.instance.current = world
       void engine.start()
       window.addEventListener('keydown', key)
       return () => {
+        props.instance.current = null
         runtime.current = null
         engine.dispose()
         window.removeEventListener('keydown', key)

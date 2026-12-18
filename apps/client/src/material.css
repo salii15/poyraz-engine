@@ -45,6 +45,7 @@
 .studio .pz-channels button {
   padding: 2px 6px;
 }
+.ground-light select,
 .material-editor select {
   font: inherit;
   max-width: 65%;
@@ -52,6 +53,30 @@
   border-radius: 5px;
   color: inherit;
   background: #282a35;
+}
+.pz-bake {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 10px 0;
+}
+.pz-bake img {
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+  background: #151720;
+  border-radius: 5px;
+}
+.pz-bake a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #c0aaff;
+}
+.inspector p[role='alert'] {
+  color: #ffbb70;
 }
 .material-editor h4 {
   font-size: 12px;

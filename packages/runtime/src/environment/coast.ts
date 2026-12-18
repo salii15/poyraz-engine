@@ -10,7 +10,8 @@ export function createCoast(level: Level) {
   const terrain = landscape(level)
   const root = terrain.group
   const vehicle = options.vehicle ? makeRover() : undefined
-  if (vehicle) root.add(vehicle.root, outpost())
+  const tower = vehicle ? outpost() : undefined
+  if (vehicle && tower) root.add(vehicle.root, tower)
   if (options.sky) root.add(sky)
   else {
     sky.geometry.dispose()
@@ -23,5 +24,13 @@ export function createCoast(level: Level) {
     sun.target.updateMatrixWorld()
     sun.position.copy(uniforms.sun.value).multiplyScalar(56).add(sun.target.position)
   }
-  return { frame, root, terrain, vehicle, haze: uniforms.haze.value }
+  return {
+    frame,
+    root,
+    terrain,
+    vehicle,
+    tower,
+    direction: uniforms.sun.value,
+    haze: uniforms.haze.value,
+  }
 }

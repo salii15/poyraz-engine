@@ -25,7 +25,7 @@ export async function readTexture(file: File): Promise<Bitmap> {
     image.close()
   }
 }
-const fallbackUV = (g: T.BufferGeometry) => {
+export const fallbackUV = (g: T.BufferGeometry) => {
   const p = g.getAttribute('position'),
     n = g.getAttribute('normal')
   const coords = new Float32Array(p.count * 2)

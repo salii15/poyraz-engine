@@ -1,3 +1,4 @@
+import { baked } from './lighting.ts'
 import { graph } from './graph.ts'
 import { z } from 'zod'
 
@@ -211,6 +212,16 @@ const level = z
       })
       .optional(),
     goal: z.int().min(0).max(999),
+    bake: z
+      .strictObject({
+        data: bitmap.shape.data,
+        resolution: z.union([z.literal(256), z.literal(512), z.literal(1024)]),
+        count: z.int().min(0).max(121),
+        strength: fraction,
+        enabled: z.boolean(),
+        key: z.string().regex(/^[a-f0-9]{1,8}$/),
+      })
+      .optional(),
     performance: z
       .strictObject({ lod: z.boolean(), proxies: z.boolean(), bias: z.number().min(0.5).max(2) })
       .optional(),
@@ -283,6 +294,7 @@ export function pruneTextures(p: Level) {
 export function buildGame(p: Level) {
   checkPlayable(p)
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
+  if (!baked(p)) delete playable.bake
   if (p.models)
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack(

@@ -4,6 +4,8 @@ import type { Entity, Level } from './format'
 import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
+import { GroundLighting, bakeGround } from './bake'
+import { baked, fixed } from './lighting'
 import { Detail, ready, defaults, ShadowMeter } from './lod'
 import { Animator } from './animator'
 import { checkpoint } from './environment/convoy'
@@ -39,6 +41,12 @@ export class World implements GameModule {
   readonly nodes = new Map<string, T.Group>()
   readonly details = new Map<string, Detail>()
   readonly meter = new ShadowMeter()
+  private groundLight = new GroundLighting()
+  private staticLights = new Set<string>()
+  bake(resolution: NonNullable<Level['bake']>['resolution']) {
+    const direction = this.coast?.direction ?? this.sun.position
+    return bakeGround(this.level, this.details, direction, this.coast?.tower, resolution)
+  }
   previewProxies = false
   private animators = new Map<string, Animator>()
   private forget(id: string) {
@@ -129,6 +137,7 @@ export class World implements GameModule {
     if (!this.scene) return
     const key = JSON.stringify([p.light, p.theme, p.coast])
     if (this.scene.userData.terrain !== key) {
+      this.groundLight.clear()
       this.scene.userData.terrain = key
       if (this.coast) {
         this.coast.terrain.dispose()
@@ -206,13 +215,21 @@ export class World implements GameModule {
         }
       }
     }
+    this.groundLight.apply(
+      p,
+      this.coast ? [this.coast.terrain.ground, this.coast.terrain.road] : [this.terrain!],
+    )
+    this.staticLights.clear()
+    const lightmap = baked(p)
+    if (lightmap) for (const e of p.entities) if (fixed(e, p)) this.staticLights.add(e.id)
+    if (this.coast?.tower) this.coast.tower.castShadow = !lightmap
     const keep = new Set(p.entities.map((e) => e.id))
     for (const [id, o] of this.nodes)
       if (!keep.has(id)) {
+        this.forget(id)
         o.removeFromParent()
         releaseTree(o)
         this.nodes.delete(id)
-        this.forget(id)
       }
     this.marker.visible = false
     for (const e of p.entities) {
@@ -354,7 +371,7 @@ export class World implements GameModule {
     this.meter.reset()
     const settings = this.level.performance ?? defaults
     // The island base is a flat receiver. Avoid submitting every grass blade and distant cloud.
-    if(this.terrain)this.terrain.castShadow=!settings.proxies
+    if (this.terrain) this.terrain.castShadow = !settings.proxies
     const t = this.time + alpha / 60
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
@@ -430,7 +447,10 @@ export class World implements GameModule {
         (e.kind === 'crystal' || e.kind === 'hero')
       )
         o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
-      if (o.visible) this.details.get(e.id)?.update(this.camera, e, settings, this.previewProxies)
+      if (o.visible)
+        this.details
+          .get(e.id)
+          ?.update(this.camera, e, settings, this.previewProxies, this.staticLights.has(e.id))
       if (e.kind === 'gate' && !this.coast) {
         const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
         portal.material.uniforms.clock!.value = t
@@ -463,6 +483,7 @@ export class World implements GameModule {
     this.target = undefined
   }
   dispose() {
+    this.groundLight.clear()
     if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
     this.reflection?.dispose()
     this.coast?.terrain.dispose()

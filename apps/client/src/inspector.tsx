@@ -27,6 +27,7 @@ import {
   rules,
   themes,
 } from '@platform/runtime/format'
+import { LightPanel } from './lightPanel'
 import { MaterialEditor } from './material'
 import { round } from './viewport'
 
@@ -96,6 +97,7 @@ function Field({
   )
 }
 type Props = {
+  instance: { current: import('@platform/runtime/world').World | null }
   level: Level
   e: Entity
   thumb?: string
@@ -202,6 +204,7 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
   )
 }
 export function Inspector({
+  instance,
   level,
   e,
   thumb,
@@ -321,6 +324,7 @@ export function Inspector({
               açarak karşılaştır.
             </p>
           </section>
+          <LightPanel level={level} edit={edit} instance={instance} />
           {coast && (
             <section>
               <h3>

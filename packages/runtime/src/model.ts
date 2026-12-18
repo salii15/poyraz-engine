@@ -2,6 +2,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { releaseTree } from '@platform/engine'
+import { fallbackUV } from './textures'
 import type { ModelData } from './format'
 const invalid = 'Geçerli bir FBX, GLB veya OBJ modeli seçin.'
 function inspect(buffer: ArrayBuffer) {
@@ -67,6 +68,7 @@ export async function decodeModel(model: ModelData) {
         ((g.index?.count ?? g.attributes.position?.count ?? 0) / 3) *
         (m instanceof T.InstancedMesh ? m.count : 1)
       if (!g.getAttribute('normal')) g.computeVertexNormals()
+      if (!g.getAttribute('uv')) fallbackUV(g)
       if (model.type !== 'glb') {
         const old: T.Material[] = [m.material].flat()
         const list = old.map((mat) => {
