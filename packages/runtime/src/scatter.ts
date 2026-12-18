@@ -44,6 +44,7 @@ export function scatter(
       if (hash(a, b, seed + 1) > density * fraction) continue
       const x = (i + (u + 0.15 + 0.7 * hash(a, b, seed + 2)) / count) * side,
         z = (j + (v + 0.15 + 0.7 * hash(a, b, seed + 3)) / count) * side
+      if (l.sea && elevation(l, x, z) < l.sea.height + 0.28) continue
       if ((crossing(l.paths, x, z)?.edge ?? 10) < 0.6) continue
       const tx = Math.round(x),
         tz = Math.round(z)

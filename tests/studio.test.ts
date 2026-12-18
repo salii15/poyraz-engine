@@ -75,3 +75,12 @@ test('tunnel has two level portals, a sunken path and streamed wall and roof col
   step()
   assert.ok(w.bodies.every((b) => b.shapes.length === 1))
 })
+import {landscapePreset,landscapes} from '../packages/runtime/src/presets.ts'
+import {buildGame,openGame} from '../packages/runtime/src/format.ts'
+import {Round} from '../packages/runtime/src/simulation.ts'
+import {trail} from '../packages/runtime/src/land.ts'
+for(const k of Object.keys(landscapes) as (keyof typeof landscapes)[])test(k+' route is playable from a game package',async()=>{
+ const r=new Round(await openGame(new Blob([await buildGame(landscapePreset(k))])))
+ for(let i=0;i<700;i++)r.step(1/60,(trail(r.z-1)-r.x)*.85,-1)
+ assert.equal(r.status,'won',k+' stopped at '+r.z+' score '+r.score)
+})

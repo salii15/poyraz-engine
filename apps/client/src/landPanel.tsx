@@ -131,6 +131,47 @@ export function LandPanel({
         paths={land.paths}
         save={(paths) => patch({ paths })}
       />
+      <details className="biome-panel">
+        <summary>
+          <Waves /> Deniz ve kıyı
+        </summary>
+        <label className="prop">
+          Deniz yüzeyi
+          <input
+            className="switch"
+            type="checkbox"
+            checked={!!land.sea}
+            onChange={() => patch({ sea: land.sea ? undefined : { height: 0, swell: 0.8 } })}
+          />
+        </label>
+        {land.sea && (
+          <>
+            {slider(
+              'Su seviyesi',
+              land.sea.height,
+              -60,
+              120,
+              0.25,
+              (height) => patch({ sea: { ...land.sea!, height } }),
+              ' m',
+            )}
+            {slider('Dalga boyutu', land.sea.swell, 0, 2, 0.05, (swell) =>
+              patch({ sea: { ...land.sea!, swell } }),
+            )}
+          </>
+        )}
+        {!land.heightmap && (
+          <label className="prop">
+            Ada profili
+            <input
+              className="switch"
+              type="checkbox"
+              checked={!!land.island}
+              onChange={() => patch({ island: !land.island })}
+            />
+          </label>
+        )}
+      </details>
       <HeightImport level={level} edit={edit} />
       <details className="biome-panel">
         <summary>
@@ -245,6 +286,9 @@ export function LandPanel({
                 key={n}
                 value={n}
                 disabled={
+                  land.paths.some((p) =>
+                    p.points.some((q) => Math.max(Math.abs(q.x), Math.abs(q.z)) > n / 2),
+                  ) ||
                   level.entities.some((o) => Math.max(Math.abs(o.x), Math.abs(o.z)) > n / 2 - 1) ||
                   (Object.keys(land.tiles).some((key) =>
                     key.split(',').some((i) => Math.abs(Number(i)) >= n / 64),

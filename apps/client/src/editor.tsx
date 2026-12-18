@@ -54,12 +54,13 @@ import {
   type Level,
   type Source,
 } from '@platform/runtime/format'
-import { make, preset, highlands } from '@platform/runtime/presets'
+import { make, preset, highlands, landscapes, landscapePreset } from '@platform/runtime/presets'
 import { Player } from './player'
 import { Viewport, thumbnails, round } from './viewport'
 import { GraphEditor } from './graph'
 import { Inspector } from './inspector'
 import './studio.css'
+import './workbench.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -91,6 +92,9 @@ const library: Kind[] = [
 const templates = [
   ['coast', 'Kıyı Tatbikatı'],
   ['land', 'Çam Geçidi'],
+  ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
+    (k) => [k, landscapes[k]] as const,
+  ),
   ['forest', 'Kristal Vadisi'],
   ['snow', 'Karlı Zirveler'],
   ['desert', 'Kanyon Koşusu'],
@@ -669,17 +673,21 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   key={t}
                   className={'tile template ' + t}
                   onClick={() =>
-                    t === 'coast'
-                      ? void coast()
-                          .then((p) => propose(source(p)))
-                          .catch((e) => notify(String(e)))
-                      : t === 'land'
-                        ? propose(source(highlands()))
-                        : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
+                    t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
+                      ? propose(source(landscapePreset(t)))
+                      : t === 'coast'
+                        ? void coast()
+                            .then((p) => propose(source(p)))
+                            .catch((e) => notify(String(e)))
+                        : t === 'land'
+                          ? propose(source(highlands()))
+                          : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
                   }
                 >
                   {t === 'empty' ? (
                     <Plus />
+                  ) : t in landscapes ? (
+                    <span className={'vista ' + t} aria-hidden />
                   ) : (
                     <img
                       src={

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { crossing } from './paths.ts'
+import { ocean } from './environment/sea.ts'
 import { Caverns } from './caves.ts'
 import { Waterways, PathGuide } from './waterways.ts'
 import { Vegetation } from './vegetation.ts'
@@ -65,6 +66,23 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
 export class Landscape {
   root = new T.Group()
   guide = new PathGuide()
+  private sea?: ReturnType<typeof ocean>
+  private tide(x: number, z: number, low: boolean) {
+    const settings = this.data.sea
+    if (this.sea && (!settings || this.low !== low)) {
+      this.sea.removeFromParent()
+      this.sea.material.dispose()
+      this.sea.geometry.dispose()
+      this.sea = undefined
+    }
+    if (!settings) return
+    if (!this.sea) {
+      this.sea = ocean(this.sky.uniforms, settings.swell, low ? 64 : 144)
+      this.root.add(this.sea)
+    }
+    this.sea.material.uniforms.swell!.value = settings.swell
+    this.sea.position.set(Math.floor(x / 32) * 32, settings.height + 2, Math.floor(z / 32) * 32)
+  }
   private caves = new Caverns()
   private water: Waterways
   private vegetation = new Vegetation()
@@ -138,6 +156,7 @@ export class Landscape {
       this.caves.sync(next.paths)
     }
     const all =
+      old.island !== next.island ||
       old.paths !== next.paths ||
       old.heightmap !== next.heightmap ||
       old.size !== next.size ||
@@ -151,7 +170,8 @@ export class Landscape {
           if (old.tiles[key] !== next.tiles[key]) changed = true
         }
       if (changed) tile.step = 0
-      else if (moved || old.nature !== next.nature) this.populate(tile)
+      else if (moved || old.sea?.height !== next.sea?.height || old.nature !== next.nature)
+        this.populate(tile)
     }
   }
   private clearPlants(tile: Tile) {
@@ -186,6 +206,7 @@ export class Landscape {
     this.last = key
     const low = radius <= 3,
       refresh = this.low !== low
+    this.tide(x, z, low)
     this.low = low
     const needed = visibleTiles(this.data, x, z, radius)
     const keep = new Map(needed.map((t) => [t.id, t.step]))
@@ -226,6 +247,8 @@ export class Landscape {
     this.vegetation.dispose()
     this.guide.dispose()
     this.water.clear()
+    this.sea?.material.dispose()
+    this.sea?.geometry.dispose()
     this.caves.dispose()
     this.soil.dispose()
     this.sky.sky.geometry.dispose()

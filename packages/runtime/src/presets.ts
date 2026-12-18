@@ -127,3 +127,79 @@ export function preset(theme: Level['theme'] = 'forest', empty = false): Level {
     speed: 4.6,
   }
 }
+export const landscapes = {
+  summit: 'Dağ Tüneli',
+  isle: 'Mercan Denizi',
+  sky: 'Gece Göğü',
+  delta: 'Nehir Vadisi',
+} as const
+export function landscapePreset(id: keyof typeof landscapes): Level {
+  const p = highlands(),
+    l = p.land!
+  p.name = landscapes[id]
+  const xyz = (x: number, z: number, y = 0) => ({ x, y, z })
+  const common = { offset: 0, width: 6, depth: 1.5 }
+  if (id === 'summit') {
+    l.relief = 1.55
+    l.paths = [
+      {
+        ...common,
+        id: 'pass',
+        kind: 'cave',
+        width: 8,
+        depth: 2,
+        points: [xyz(-3, -5), xyz(-5, -15), xyz(-4, -24)],
+      },
+    ]
+    l.layers[0]!.color = '#839073'
+  } else if (id === 'isle') {
+    l.island = true
+    l.sea = { height: 0, swell: 1.2 }
+    l.nature.trees = 18
+    l.layers[0]!.color = '#9eaf58'
+    l.layers[1]!.color = '#e6c288'
+    p.light = 'sunset'
+  } else if (id === 'sky') {
+    l.relief = 0.12
+    l.nature.trees = 8
+    p.light = 'night'
+    p.graphics = { ...p.graphics!, bloom: true, bloomPower: 0.52, exposure: 1.32 }
+    l.paths = [
+      {
+        ...common,
+        id: 'route',
+        kind: 'road',
+        points: [3, -6, -15, -26, -38].map((z) => xyz(z === 3 ? 0 : trail(z), z)),
+      },
+    ]
+  } else {
+    l.relief = 0.46
+    l.paths = [
+      {
+        ...common,
+        id: 'river',
+        kind: 'river',
+        points: [
+          xyz(11, -64, 2),
+          xyz(6, -26, 1),
+          xyz(9, -12, 0.2),
+          xyz(8, 6, -0.2),
+          xyz(11, 14, -0.4),
+        ],
+      },
+      {
+        ...common,
+        id: 'lake',
+        kind: 'lake',
+        points: [xyz(4, 12, -0.4), xyz(14, 8), xyz(22, 20), xyz(6, 23)],
+      },
+      {
+        ...common,
+        id: 'road',
+        kind: 'road',
+        points: [3, -6, -15, -26, -38].map((z) => xyz(z === 3 ? 0 : trail(z), z)),
+      },
+    ]
+  }
+  return p
+}

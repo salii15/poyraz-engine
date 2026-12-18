@@ -47,6 +47,10 @@ export const landSchema = z
       .default([])
       .refine((ps) => new Set(ps.map((p) => p.id)).size === ps.length),
     heightmap: heightSchema.optional(),
+    island: z.boolean().optional(),
+    sea: z
+      .strictObject({ height: z.number().min(-60).max(120), swell: z.number().min(0).max(2) })
+      .optional(),
     nature: z
       .strictObject({
         trees: z.number().min(0).max(100),
@@ -82,6 +86,11 @@ export const landSchema = z
     relief: z.number().min(0).max(2).default(1),
     tiles: z.record(z.string().regex(/^-?\d{1,2},-?\d{1,2}$/), patch).default({}),
   })
+  .refine((l) =>
+    l.paths.every((p) =>
+      p.points.every((q) => Math.max(Math.abs(q.x), Math.abs(q.z)) <= l.size / 2),
+    ),
+  )
   .refine((l) =>
     Object.keys(l.tiles).every((key) =>
       key
@@ -121,6 +130,15 @@ export function baseHeight(l: Land, x: number, z: number) {
   if (l.heightmap) return sampleHeight(l.heightmap, x, z, l.size)
   if (!l.relief) return 0
   const s = l.seed
+  if (l.island) {
+    const shore = Math.hypot(x * 1.6, z + 14) + 9 * (noise(x / 18, z / 18, s) - 0.5)
+    return (
+      l.relief *
+      (noise(x / 20, z / 20, s) * 2.6 +
+        1.1 -
+        12 * smooth(Math.max(0, Math.min(1, (shore - 28) / 24))))
+    )
+  }
   const ridge = Math.abs(x - trail(z))
   const hill = smooth(Math.min(1, Math.max(0, (ridge - 3) / 32)))
   const h = hill * (5 + noise(x / 41, z / 41, s) * 22 + noise(x / 14, z / 14, s) * 5)

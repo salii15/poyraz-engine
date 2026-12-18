@@ -1,15 +1,19 @@
 import * as T from 'three'
-import { noise, type atmosphere } from './sky'
-export function ocean(uniforms: ReturnType<typeof atmosphere>['uniforms'], swell: number) {
-  const g = new T.PlaneGeometry(640, 640, 200, 200).rotateX(-Math.PI / 2)
+import { noise, type atmosphere } from './sky.ts'
+export function ocean(
+  uniforms: ReturnType<typeof atmosphere>['uniforms'],
+  swell: number,
+  segments = 200,
+) {
+  const g = new T.PlaneGeometry(640, 640, segments, segments).rotateX(-Math.PI / 2)
   const water = new T.Mesh(
     g,
     new T.ShaderMaterial({
       uniforms: { ...uniforms, swell: { value: swell } },
       vertexShader: `varying vec3 v; uniform float time,swell;
    void main(){
-    v=position;
-    v.y=-2.+swell*(.18*sin(.5*v.x+time)+.09*cos(.8*v.x+.6*v.z-time*1.4));
+    v=(modelMatrix*vec4(position,1.)).xyz;
+    v.y+=-2.+swell*(.18*sin(.5*v.x+time)+.09*cos(.8*v.x+.6*v.z-time*1.4));
     gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
    }`,
       fragmentShader: `varying vec3 v;uniform float time,density,swell;
