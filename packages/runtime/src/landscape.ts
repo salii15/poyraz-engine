@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { elevation, lattice, visibleTiles, side, type Land } from './land.ts'
+import { Soil } from './landMaterial'
+import { weights, elevation, lattice, visibleTiles, side, type Land } from './land.ts'
 import { atmosphere } from './environment/sky'
 import type { Level } from './format'
 
@@ -11,6 +12,7 @@ type Tile = {
   j: number
 }
 function surface(l: Land, i: number, j: number, step: number, stitch: number) {
+  const splat: number[] = []
   const verts: number[] = [],
     normals: number[] = [],
     indices: number[] = []
@@ -38,6 +40,7 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
           lattice(l, x, z - 1) - lattice(l, x, z + 1),
         )
         .normalize()
+      splat.push(...weights(l, x, z, y, vector.y))
       normals.push(vector.x, vector.y, vector.z)
       const a = v * stride + u
       if (u < n && v < n) indices.push(a, a + stride, a + stride + 1, a, a + stride + 1, a + 1)
@@ -45,13 +48,14 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
   geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  geo.setAttribute('blend', new T.Float32BufferAttribute(splat, 4))
   geo.setIndex(indices)
   geo.computeBoundingSphere()
   return geo
 }
 export class Landscape {
   root = new T.Group()
-  material = new T.MeshStandardMaterial({ color: 0x849956, roughness: 0.91, side: T.DoubleSide })
+  private soil: Soil
   sky: ReturnType<typeof atmosphere>
   tiles = new Map<string, Tile>()
   data: Land
@@ -82,6 +86,7 @@ export class Landscape {
   }
   constructor(level: Level) {
     this.data = level.land!
+    this.soil = new Soil(this.data)
     this.sky = atmosphere(level.light, 0.008)
     this.ring.visible = false
     this.ring.frustumCulled = false
@@ -92,6 +97,7 @@ export class Landscape {
     const old = this.data
     this.data = next
     if (old === next) return
+    if (old.layers !== next.layers) this.soil.sync(next)
     this.last = ''
     const all = old.relief !== next.relief || old.seed !== next.seed
     for (const tile of this.tiles.values()) {
@@ -126,7 +132,7 @@ export class Landscape {
       ].reduce((mask, p, k) => mask | ((keep.get(p.join(',')) ?? 0) > step ? 1 << k : 0), 0)
       if (old?.step === step && old.stitch === stitch) continue
       if (old) this.drop(id, old)
-      const mesh = new T.Mesh(surface(this.data, i, j, step, stitch), this.material)
+      const mesh = new T.Mesh(surface(this.data, i, j, step, stitch), this.soil.material)
       mesh.receiveShadow = true
       this.tiles.set(id, { i, j, mesh, step, stitch })
       this.root.add(mesh)
@@ -144,7 +150,7 @@ export class Landscape {
     for (const [id, tile] of this.tiles) this.drop(id, tile)
     this.ring.material.dispose()
     this.ring.geometry.dispose()
-    this.material.dispose()
+    this.soil.dispose()
     this.sky.sky.geometry.dispose()
     this.sky.sky.material.dispose()
     this.root.removeFromParent()

@@ -1,11 +1,24 @@
-import { ArrowUp, ArrowDown, Waves, Minus, Undo2, Hand, Orbit, Mountain } from 'lucide-react'
+import {
+  Paintbrush,
+  Eraser,
+  ArrowUp,
+  ArrowDown,
+  Waves,
+  Minus,
+  Undo2,
+  Hand,
+  Orbit,
+  Mountain,
+} from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
-import type { Land } from '@platform/runtime/land'
+import { soilNames, type Land } from '@platform/runtime/land'
 import { tools, type Brush } from '@platform/runtime/brush'
 import './land.css'
 
 export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
 const icons = {
+  paint: Paintbrush,
+  erase: Eraser,
   raise: ArrowUp,
   lower: ArrowDown,
   smooth: Waves,
@@ -22,6 +35,9 @@ export function LandPanel({
 }: LandTools & { level: Level; edit: (level: Level) => void }) {
   const land = level.land!
   const patch = (changes: Partial<Land>) => edit({ ...level, land: { ...land, ...changes } })
+  const layer = land.layers[brush.layer]!
+  const tune = (changes: Partial<typeof layer>) =>
+    patch({ layers: land.layers.map((l, i) => (i === brush.layer ? { ...l, ...changes } : l)) })
   const tool = (key: keyof typeof tools) => {
     const Icon = icons[key]
     return (
@@ -78,6 +94,40 @@ export function LandPanel({
         {tool('flatten')}
         {tool('restore')}
       </div>
+      <h4>PBR yüzeyler</h4>
+      <div className="land-paint">
+        {soilNames.map((name, i) => (
+          <button
+            key={name}
+            aria-label={name + ' boya'}
+            aria-pressed={brush.mode === 'paint' && i === brush.layer}
+            onClick={() => apply({ ...brush, layer: i, mode: 'paint' })}
+          >
+            <i style={{ backgroundColor: land.layers[i]!.color }} />
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="land-tools cameras">
+        {tool('paint')}
+        {tool('erase')}
+      </div>
+      {brush.mode === 'paint' && (
+        <details>
+          <summary>{soilNames[brush.layer]} malzemesi</summary>
+          <label className="prop">
+            Albedo
+            <input
+              type="color"
+              value={layer.color}
+              onChange={(e) => tune({ color: e.target.value })}
+            />
+          </label>
+          {slider('Pürüzlülük', layer.roughness, 0.04, 1, 0.01, (roughness) => tune({ roughness }))}
+          {slider('Kabartma', layer.relief, 0, 2, 0.05, (relief) => tune({ relief }))}
+          {slider('Doku tekrarı', layer.repeat, 0.25, 4, 0.05, (repeat) => tune({ repeat }))}
+        </details>
+      )}
       <h4>Fırça</h4>
       {slider('Yarıçap', brush.radius, 1, 24, 0.5, (radius) => apply({ ...brush, radius }), ' m')}
       {slider(

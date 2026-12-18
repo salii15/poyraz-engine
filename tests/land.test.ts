@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { landSchema, visibleTiles, lattice, elevation } from '../packages/runtime/src/land.ts'
+import {
+  weights,
+  landSchema,
+  visibleTiles,
+  lattice,
+  elevation,
+} from '../packages/runtime/src/land.ts'
 import { highlands } from '../packages/runtime/src/presets.ts'
 import { buildGame, openGame } from '../packages/runtime/src/format.ts'
 import { dab, defaultBrush } from '../packages/runtime/src/brush.ts'
@@ -20,6 +26,22 @@ test('brush crosses tile borders, supports smoothing, flatten and restores sourc
   const soft = dab(table, { ...defaultBrush, mode: 'smooth' }, p, 0)
   assert.ok(lattice(soft, 1, 0) < lattice(table, 1, 0))
   assert.equal(lattice(dab(soft, { ...defaultBrush, mode: 'restore' }, p, 0), 0, 0), 0)
+})
+test('PBR painting preserves heights, blends weights and packs the fourth layer', async () => {
+  const p = highlands(),
+    point = { x: 1, z: 2 }
+  const original = p.land!
+  const rock = dab(original, { ...defaultBrush, mode: 'paint', layer: 2, strength: 1 }, point, 0)
+  assert.deepEqual(weights(rock, 1, 2), [0, 0, 1, 0])
+  const snow = dab(rock, { ...defaultBrush, mode: 'paint', layer: 3, strength: 0.5 }, point, 0)
+  p.land = snow
+  const loaded = (await openGame(new Blob([await buildGame(p)]))).land!
+  const blend = weights(loaded, 1, 2)
+  assert.ok(Math.abs(blend[3]! - 0.5) < 0.005)
+  assert.equal(lattice(loaded, 1, 2), lattice(original, 1, 2))
+  const cleared = dab(loaded, { ...defaultBrush, mode: 'erase' }, point, 0)
+  assert.deepEqual(weights(cleared, 1, 2), weights(original, 1, 2))
+  assert.equal(weights(rock, 1, 2)[2], 1)
 })
 test('open world stays bounded with 4096 tiles and downshifts distant geometry', () => {
   const land = landSchema.parse({ size: 2048 })

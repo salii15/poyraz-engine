@@ -1,7 +1,19 @@
 import { z } from 'zod'
 export const side = 32
 export const untouched = -32768
+export const soilNames = ['Çayır', 'Toprak', 'Kaya', 'Kar']
+const layer = z.strictObject({
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  roughness: z.number().min(0.04).max(1),
+  relief: z.number().min(0).max(2),
+  repeat: z.number().min(0.25).max(4),
+})
+const colors = ['#80964d', '#ab7950', '#817d75', '#e0edff']
 const patch = z.strictObject({
+  paint: z
+    .array(z.int().min(0).max(16777216))
+    .length(side * side)
+    .optional(),
   heights: z
     .array(z.int().min(untouched).max(32767))
     .length(side * side)
@@ -9,6 +21,17 @@ const patch = z.strictObject({
 })
 export const landSchema = z
   .strictObject({
+    layers: z
+      .array(layer)
+      .length(4)
+      .default(() =>
+        colors.map((color, i) => ({
+          color,
+          roughness: [0.92, 0.75, 0.55, 0.72][i]!,
+          relief: [0.75, 0.58, 1, 0.24][i]!,
+          repeat: 1,
+        })),
+      ),
     size: z.union([z.literal(256), z.literal(1024), z.literal(2048)]).default(1024),
     seed: z.int().min(1).max(99999).default(47),
     relief: z.number().min(0).max(2).default(1),
@@ -80,6 +103,39 @@ export function elevation(l: Land | undefined, x: number, z: number) {
     Math.min(u, v) * lattice(l, i + 1, j + 1) +
     (u > v ? (u - v) * lattice(l, i + 1, j) : (v - u) * lattice(l, i, j + 1))
   )
+}
+// The fourth weight is implicit. Zero keeps the procedural biome live.
+export function weights(l: Land, x: number, z: number, y?: number, up?: number) {
+  const packed = l.tiles[tileKey(x, z)]?.paint?.[indexAt(x, z)]
+  if (packed) {
+    const c = packed - 1,
+      r = c & 255,
+      g = (c >> 8) & 255,
+      b = (c >> 16) & 255
+    const total = Math.max(255, r + g + b)
+    return [r / total, g / total, b / total, 1 - (r + g + b) / total]
+  }
+  if (up === undefined)
+    up =
+      2 /
+      Math.hypot(
+        lattice(l, x - 1, z) - lattice(l, x + 1, z),
+        2,
+        lattice(l, x, z - 1) - lattice(l, x, z + 1),
+      )
+  const sat = (v: number) => smooth(Math.max(0, Math.min(v, 1)))
+  const n = noise(x / 7, z / 7, l.seed + 38)
+  const rock = sat((0.94 - up + 0.12 * (n - 0.5)) * 4.3)
+  const snow = sat(((y ?? lattice(l, x, z)) + n * 4 - 23) / 5) * (1 - 0.8 * rock)
+  const soil = sat((2.6 + n - Math.abs(x - trail(z))) / 1.8) * 0.96
+  const free = (1 - rock) * (1 - snow)
+  return [free * (1 - soil), free * soil, (1 - snow) * rock, snow]
+}
+export function encodeWeights(w: number[]) {
+  const a = Math.round(w[0]! * 255),
+    b = Math.min(255 - a, Math.round(w[1]! * 255)),
+    c = Math.min(255 - a - b, Math.round(w[2]! * 255))
+  return 1 + a + (b << 8) + (c << 16)
 }
 export function landLimit(l: Land) {
   return l.size / 2 - 1

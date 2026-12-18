@@ -1,5 +1,16 @@
-import { type Land, lattice, side, indexAt, tileKey, untouched } from './land.ts'
+import {
+  type Land,
+  weights,
+  encodeWeights,
+  lattice,
+  side,
+  indexAt,
+  tileKey,
+  untouched,
+} from './land.ts'
 export const tools = {
+  paint: 'Boya',
+  erase: 'Boyayı sil',
   raise: 'Yükselt',
   lower: 'Alçalt',
   smooth: 'Yumuşat',
@@ -8,8 +19,20 @@ export const tools = {
   pan: 'Kaydır',
   orbit: 'Döndür',
 }
-export type Brush = { mode: keyof typeof tools; radius: number; strength: number; softness: number }
-export const defaultBrush: Brush = { mode: 'raise', radius: 4, strength: 0.55, softness: 0.74 }
+export type Brush = {
+  mode: keyof typeof tools
+  layer: number
+  radius: number
+  strength: number
+  softness: number
+}
+export const defaultBrush: Brush = {
+  mode: 'raise',
+  layer: 0,
+  radius: 4,
+  strength: 0.55,
+  softness: 0.74,
+}
 type Point = { x: number; z: number }
 // Copy only painted channels. Old snapshots stay safe for undo and project saves.
 export function dab(l: Land, b: Brush, point: Point, target: number, previous?: Point): Land {
@@ -43,6 +66,19 @@ export function dab(l: Land, b: Brush, point: Point, target: number, previous?: 
         let tile = next.tiles[id]
         if (!tile || tile === l.tiles[id]) {
           tile = next.tiles[id] = { ...tile }
+        }
+        if (b.mode === 'paint' || b.mode === 'erase') {
+          if (tile.paint === l.tiles[id]?.paint)
+            tile.paint = tile.paint?.slice() ?? Array(side * side).fill(0)
+          tile.paint![idx] =
+            b.mode === 'erase'
+              ? 0
+              : encodeWeights(
+                  weights(next, x, z).map(
+                    (v, i) => v * (1 - weight) + (i === b.layer ? weight : 0),
+                  ),
+                )
+          continue
         }
         if (tile.heights === l.tiles[id]?.heights)
           tile.heights = tile.heights?.slice() ?? Array(side * side).fill(untouched)

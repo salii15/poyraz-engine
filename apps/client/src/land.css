@@ -1,3 +1,34 @@
+.land-paint {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.studio .land-paint button {
+  border-radius: 6px;
+  padding: 3px 3px 5px;
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  gap: 4px;
+  border: 1px solid #3d404d;
+  background: #272934;
+}
+.studio .land-paint button[aria-pressed='true'] {
+  border-color: #ba99ff;
+  background: #433267;
+}
+.land-paint i {
+  width: 100%;
+  height: 32px;
+  border-radius: 4px;
+  background-image:
+    repeating-radial-gradient(ellipse at 25% 70%, #ffffff1a 0 1px, #0000000a 1px 3px),
+    linear-gradient(145deg, #ffffff22, #00000030);
+  background-size:
+    9px 13px,
+    100%;
+}
 .studio .template.land {
   background: linear-gradient(140deg, #36544d, #212e36);
 }
