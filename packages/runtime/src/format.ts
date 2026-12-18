@@ -82,6 +82,17 @@ const modelData = z.strictObject({
     .regex(/^[a-zA-Z0-9+/]+={0,2}$/),
 })
 export type ModelData = z.infer<typeof modelData>
+const fraction = z.number().min(0).max(1)
+const surfaceSchema = z.strictObject({
+  metalness: fraction,
+  roughness: fraction,
+  emission: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+  intensity: z.number().min(0).max(4),
+  opacity: z.number().min(0.05).max(1),
+  solid: z.boolean(),
+  wire: z.boolean(),
+})
+export type Surface = z.infer<typeof surfaceSchema>
 const entity = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   kind: z.enum(keys(labels)),
@@ -96,6 +107,7 @@ const entity = z.strictObject({
   rule: z.enum(keys(rules)),
   points: z.int().min(1).max(100),
   spin: z.boolean(),
+  material: surfaceSchema.optional(),
   graph: graph.optional(),
   body: body.optional(),
   model: modelId.optional(),

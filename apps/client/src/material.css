@@ -1,0 +1,79 @@
+.material-editor {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.surfaces {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 14px 0;
+}
+.studio .surfaces button {
+  flex-direction: column;
+  font-size: 10px;
+  padding: 7px 1px;
+  gap: 6px;
+  background: #242632;
+  border: 1px solid transparent;
+}
+.studio .surfaces button:hover,
+.studio .surfaces button[aria-pressed='true'] {
+  background: #362c50;
+  border-color: #987aff;
+}
+.surfaces i {
+  display: block;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: radial-gradient(at 33% 25%, #eee, #9aa4b4 60%, #525b71);
+}
+.surfaces button:nth-child(2) i {
+  background: linear-gradient(
+    158deg,
+    #fff,
+    #6d8dab 34%,
+    white 43%,
+    #141824 52%,
+    #948876 79%,
+    #44435a
+  );
+}
+.surfaces button:nth-child(3) i {
+  background: radial-gradient(at 33% 25%, white 4%, #bfe0fd 11%, #547fad 40%, #213765);
+}
+.surfaces button:nth-child(4) i {
+  background: radial-gradient(at 34% 22%, white 3%, #7389c3aa 14%, transparent 68%, #95cfff 88%);
+  border: 1px solid #9fcff8;
+}
+.surfaces button:nth-child(5) i {
+  background: radial-gradient(at 40% 22%, #fff, #c596ff 36%, #7740ce);
+  box-shadow: 0 0 11px #9a5bff9c;
+}
+.surface-control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  font-size: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.surface-control output {
+  font-variant-numeric: tabular-nums;
+  color: #d9ccff;
+}
+.surface-control input {
+  grid-column: 1/-1;
+  accent-color: #ad89ff;
+  margin: 0;
+  width: 100%;
+  height: 13px;
+  cursor: pointer;
+}
+.studio .restore {
+  font-size: 12px;
+  width: 100%;
+  margin-top: 10px;
+  background: #292b37;
+}

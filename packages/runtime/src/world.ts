@@ -2,6 +2,7 @@ import * as T from 'three'
 import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
 import type { Entity, Level } from './format'
 import { asset, environment } from './art'
+import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
 import { Round } from './simulation'
 export { asset } from './art'
@@ -24,6 +25,8 @@ export class World implements GameModule {
   readonly bindings: Record<string, string>
   readonly nodes = new Map<string, T.Group>()
   private scene!: T.Scene
+  private reflection?: T.Texture
+  private environment = () => (this.reflection ??= reflectionMap())
   private terrain?: T.Mesh
   private sun = new T.DirectionalLight()
   private ambient = new T.HemisphereLight()
@@ -149,6 +152,7 @@ export class World implements GameModule {
                 return
               }
               dest.add(root)
+              surface(dest, this.level.entities.find((v) => v.id === e.id) ?? e, this.environment)
               this.onError?.('')
             })
             .catch((err) => {
@@ -161,6 +165,7 @@ export class World implements GameModule {
         this.nodes.set(e.id, o)
         this.scene.add(o)
       }
+      surface(o, e, this.environment)
       this.place(e)
     }
   }
@@ -301,6 +306,7 @@ export class World implements GameModule {
   }
   dispose() {
     if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
+    this.reflection?.dispose()
     this.nodes.clear()
   }
 }

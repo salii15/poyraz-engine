@@ -148,7 +148,31 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     const id = setTimeout(() => notify(''), 3100)
     return () => clearTimeout(id)
   }, [message])
+  const sliding = useRef(false)
+  const slideStarted = useRef(false)
+  useEffect(() => {
+    const start = (ev: PointerEvent) => {
+      sliding.current = ev.target instanceof HTMLInputElement && ev.target.type === 'range'
+      slideStarted.current = false
+    }
+    const stop = () => {
+      sliding.current = false
+    }
+    window.addEventListener('pointerdown', start, true)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
+    return () => {
+      window.removeEventListener('pointerdown', start, true)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
+    }
+  }, [])
   function commit(next: Source) {
+    if (sliding.current && slideStarted.current) {
+      setDoc(next)
+      return
+    }
+    slideStarted.current = sliding.current
     undo.current = [...undo.current.slice(-59), doc]
     redo.current = []
     setDoc(next)

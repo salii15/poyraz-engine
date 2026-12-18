@@ -155,7 +155,11 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
   const { nodes, edges } = state
   const [notice, warn] = useState('')
   const g = toGraph(nodes, edges)
-  const problem = issue(g)
+  const problem =
+    issue(g) ||
+    (g.nodes.some((b) => b.op === 'impulse') && e.kind !== 'hero' && e.body?.mode !== 'dynamic'
+      ? 'Yukarı it için önce dinamik gövde seçin.'
+      : '')
   function patch(id: string, change?: Partial<Block>) {
     set((s) =>
       change
@@ -176,7 +180,20 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
       x: box.left + box.width / 2,
       y: box.top + box.height / 2,
     })
-    const b = block(op, point.x - 100, point.y + 70 + (nodes.length % 5) * 32)
+    const b = block(op, point.x - 100, point.y + 70, op === 'jump' ? 8 : op === 'impulse' ? 6 : 1)
+    // Use free space around the visible center instead of hiding existing pins.
+    for (let i = 0; i < 50; i++) {
+      const x = point.x - 100 + [0, 260, -260][i % 3]!
+      const y =
+        point.y + 70 + (Math.floor(i / 3) % 2 === 0 ? 1 : -1) * Math.floor((i + 3) / 6) * 182
+      if (
+        !nodes.some((n) => Math.abs(n.position.x - x) < 224 && Math.abs(n.position.y - y) < 164)
+      ) {
+        b.x = x
+        b.y = y
+        break
+      }
+    }
     set({ ...state, nodes: nodes.concat(toFlow({ nodes: [b], edges: [] }).nodes) })
   }
   function load(name: string) {
@@ -199,11 +216,13 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
         <span>{e.name}</span>
         <select aria-label="Akış şablonu" value="" onChange={(ev) => load(ev.target.value)}>
           <option value="">Şablon seç</option>
-          {Object.entries(presets).map(([v, n]) => (
-            <option key={v} value={v}>
-              {n}
-            </option>
-          ))}
+          {Object.entries(presets)
+            .filter(([id]) => e.kind !== 'hero' || id === 'clock' || id === 'hello')
+            .map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
           <option value="blank">Temizle</option>
         </select>
         {e.graph && (
