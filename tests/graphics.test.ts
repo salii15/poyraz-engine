@@ -43,4 +43,13 @@ test('mobile auto budget reduces buffer size and environment resolution', () => 
   const mobile = budget(defaultGraphics, true),
     desktop = budget(defaultGraphics, false)
   assert.ok(mobile.pixels < desktop.pixels && mobile.hdrWidth < desktop.hdrWidth)
+  const g = { ...defaultGraphics, ao: true, volume: true, reflections: true }
+  const eco = budget(g, true),
+    normal = budget(g, false)
+  assert.ok(
+    eco.aoSamples < normal.aoSamples && eco.fogSteps < normal.fogSteps && eco.scale < normal.scale,
+  )
+  assert.equal(eco.reflectionSteps, 0)
+  assert.ok(normal.reflectionSteps > 0)
+  assert.ok(budget({ ...g, profile: 'cinema' }, true).reflectionSteps < normal.reflectionSteps)
 })

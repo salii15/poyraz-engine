@@ -3,7 +3,12 @@ import '@fontsource-variable/manrope'
 import { createRoot } from 'react-dom/client'
 import { Launcher } from './player'
 const query = new URLSearchParams(location.search)
-if (import.meta.env.MODE === 'mobile' || query.has('player') || query.has('coast')) {
+if (
+  import.meta.env.MODE === 'mobile' ||
+  query.has('player') ||
+  query.has('coast') ||
+  query.has('cinema')
+) {
   document.title = 'Poyraz Arcade'
   createRoot(document.getElementById('root')!).render(<Launcher />)
 } else {

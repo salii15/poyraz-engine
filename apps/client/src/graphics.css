@@ -27,6 +27,22 @@
 .render-tools .flow-btn {
   margin-top: 11px;
 }
+.render-tools .look-actions {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.render-tools .look-actions button {
+  width: auto;
+  font-size: 11px;
+}
+.render-tools summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 12px;
+}
 .render-tools .switch {
   flex-shrink: 0;
 }

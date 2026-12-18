@@ -4,6 +4,7 @@ import type { Level } from '@platform/runtime/format'
 import {
   defaultGraphics,
   profiles,
+  film,
   environments,
   budget,
   type Graphics,
@@ -25,7 +26,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
     return (
       <label className="surface-control">
         <span>{label}</span>
-        <output>{n.toFixed(step === 1 ? 0 : 2)}</output>
+        <output>{n.toFixed(step === 1 ? 0 : step < 0.01 ? 3 : 2)}</output>
         <input
           type="range"
           aria-label={label}
@@ -71,6 +72,17 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       <p>
         {profiles[effective.profile]} · En fazla {(effective.pixels / 1e6).toFixed(2)} MP
       </p>
+      <div className="look-actions">
+        <button className="flow-btn" onClick={() => patch(film)}>
+          Sinematik görünüm
+        </button>
+        <button
+          className="restore"
+          onClick={() => patch({ ...defaultGraphics, profile: g.profile })}
+        >
+          Sıfırla
+        </button>
+      </div>
       <details>
         <summary>
           HDRI <small>{environments[g.environment]}</small>
@@ -139,6 +151,81 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
           </>
         )}
         {range('exposure', 'Kamera pozlaması', 0.3, 2.5)}
+      </details>
+      <details>
+        <summary>
+          SSAO <small>{g.ao ? effective.aoSamples + ' örnek' : 'Kapalı'}</small>
+        </summary>
+        {toggle('ao', 'Temas gölgeleri')}
+        {range('aoRadius', 'Örnekleme yarıçapı', 0.1, 4)}
+        {range('aoStrength', 'Gölge yoğunluğu', 0, 3)}
+      </details>
+      <details>
+        <summary>
+          SSR{' '}
+          <small>
+            {effective.reflectionSteps
+              ? effective.reflectionSteps + ' adım'
+              : g.reflections
+                ? 'Askıda'
+                : 'Kapalı'}
+          </small>
+        </summary>
+        {toggle('reflections', 'Ekran yansımaları')}
+        {effective.low && (
+          <p>Tasarruf modunda SSR devre dışı. Yansımalar için Dengeli kaliteyi seçin.</p>
+        )}
+        {range('reflectionPower', 'Yansıma gücü', 0, 1)}
+        {range('reach', 'Işın mesafesi', 2, 60, 1)}
+      </details>
+      <details>
+        <summary>
+          Volumetrik sis <small>{g.volume ? effective.fogSteps + ' adım' : 'Kapalı'}</small>
+        </summary>
+        {toggle('volume', 'Hacimsel ışık saçılımı')}
+        <label className="prop">
+          Sis rengi
+          <input type="color" value={g.mist} onChange={(e) => patch({ mist: e.target.value })} />
+        </label>
+        {range('density', 'Sis yoğunluğu', 0, 0.08, 0.001)}
+        {range('height', 'Sis yüksekliği', 1, 40, 1)}
+        {range('turbulence', 'Türbülans', 0, 1)}
+      </details>
+      <details>
+        <summary>
+          Post-processing{' '}
+          <small>{[g.grading, g.bloom, g.smoothing].filter(Boolean).length} etkin</small>
+        </summary>
+        <label className="prop">
+          Ton eşleme
+          <select
+            value={g.tone}
+            onChange={(e) => patch({ tone: e.target.value as Graphics['tone'] })}
+          >
+            <option value="auto">Otomatik</option>
+            <option value="aces">ACES Filmic</option>
+            <option value="agx">AgX</option>
+            <option value="neutral">Neutral</option>
+          </select>
+        </label>
+        {toggle('smoothing', 'Kenar yumuşatma')}
+        {toggle('bloom', 'Bloom')}
+        {g.bloom && (
+          <>
+            {range('threshold', 'Parlaklık eşiği', 0.2, 3)}
+            {range('bloomPower', 'Işıma gücü', 0, 2)}
+          </>
+        )}
+        {toggle('grading', 'Renk düzenleme')}
+        {g.grading && (
+          <>
+            {range('contrast', 'Kontrast', 0.5, 1.5)}
+            {range('saturation', 'Doygunluk', 0, 2)}
+            {range('warmth', 'Sıcaklık', -1, 1)}
+            {range('vignette', 'Köşe karartma', 0, 1)}
+            {range('grain', 'Film greni', 0, 0.1, 0.001)}
+          </>
+        )}
       </details>
     </section>
   )

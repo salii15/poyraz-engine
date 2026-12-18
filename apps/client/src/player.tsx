@@ -1,3 +1,4 @@
+import { film, defaultGraphics } from '@platform/runtime/graphics'
 import { coast } from './coast'
 import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
@@ -7,6 +8,9 @@ import { preset } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
 import './player.css'
+function cinematic(level: Level): Level {
+  return { ...level, graphics: { ...defaultGraphics, ...film } }
+}
 export function Player({ level, close }: { level: Level; close: () => void }) {
   const screen = useRef<HTMLCanvasElement>(null)
   const active = useRef<{ game: World; engine: Engine } | null>(null)
@@ -206,9 +210,10 @@ export function Launcher() {
       .catch(() => setError('Cihaz kütüphanesine erişilemiyor.'))
   useEffect(() => {
     void refresh()
-    if (new URLSearchParams(location.search).has('coast'))
+    const params = new URLSearchParams(location.search)
+    if (params.has('coast') || params.has('cinema'))
       void coast()
-        .then(setGame)
+        .then((level) => setGame(params.has('cinema') ? cinematic(level) : level))
         .catch((e) => setError(String(e)))
   }, [])
   if (game) return <Player level={game} close={() => setGame(undefined)} />
@@ -255,6 +260,15 @@ export function Launcher() {
       >
         <Play size={17} />
         Kıyı Tatbikatı
+      </button>
+      <button
+        onClick={() =>
+          void coast()
+            .then((l) => setGame(cinematic(l)))
+            .catch((e) => setError(String(e)))
+        }
+      >
+        <Play size={17} /> Sinematik kıyı
       </button>
       <button onClick={() => setGame(preset())}>
         <Play size={17} />

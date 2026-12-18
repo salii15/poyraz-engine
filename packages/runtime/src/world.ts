@@ -8,6 +8,8 @@ import { GroundLighting, bakeGround } from './bake'
 import { baked, fixed } from './lighting'
 import { Detail, ready, defaults, ShadowMeter } from './lod'
 import { budget, defaultGraphics } from './graphics'
+import { Effects } from './effects'
+import { SceneShaders } from './sceneShaders'
 import { Radiance } from './panorama'
 import { Animator } from './animator'
 import { checkpoint } from './environment/convoy'
@@ -43,6 +45,8 @@ export class World implements GameModule {
   readonly nodes = new Map<string, T.Group>()
   readonly details = new Map<string, Detail>()
   readonly meter = new ShadowMeter()
+  private effects = new Effects()
+  private shaders = new SceneShaders()
   private radiance = new Radiance()
   private mobile = matchMedia('(pointer: coarse)').matches
   pixelBudget() {
@@ -142,6 +146,7 @@ export class World implements GameModule {
     this.level = p
     this.selected = selected
     if (!this.scene) return
+    this.shaders.clear()
     this.radiance.restore(this.scene)
     const key = JSON.stringify([p.light, p.theme, p.coast])
     if (this.scene.userData.terrain !== key) {
@@ -239,6 +244,12 @@ export class World implements GameModule {
       p.coast || graphics.environment !== 'scene' || graphics.exposure !== 1
         ? T.ACESFilmicToneMapping
         : T.NoToneMapping
+    if (graphics.tone !== 'auto')
+      this.renderer.toneMapping = {
+        aces: T.ACESFilmicToneMapping,
+        agx: T.AgXToneMapping,
+        neutral: T.NeutralToneMapping,
+      }[graphics.tone]
     this.groundLight.apply(
       p,
       this.coast ? [this.coast.terrain.ground, this.coast.terrain.road] : [this.terrain!],
@@ -288,6 +299,7 @@ export class World implements GameModule {
                 this.level,
               )
               this.details.set(e.id, new Detail(dest, this.meter))
+              this.bindShaders(dest)
               this.onError?.('')
             })
             .catch((err) => {
@@ -304,6 +316,25 @@ export class World implements GameModule {
       surface(o, e, this.environment, p)
       this.place(e)
     }
+    this.bindShaders(this.scene)
+  }
+  private bindShaders(root: T.Object3D) {
+    this.shaders.bind(
+      root,
+      !!budget(this.level.graphics ?? defaultGraphics, this.mobile).reflectionSteps,
+    )
+  }
+  draw(renderer: T.WebGLRenderer) {
+    const g = this.level.graphics ?? defaultGraphics
+    this.effects.draw(
+      renderer,
+      this.scene,
+      this.camera,
+      g,
+      budget(g, this.mobile),
+      this.coast?.direction ?? this.sun.position,
+      this.time,
+    )
   }
   place(e: Entity) {
     const o = this.nodes.get(e.id)!
@@ -507,6 +538,8 @@ export class World implements GameModule {
     this.target = undefined
   }
   dispose() {
+    this.shaders.clear()
+    this.effects.dispose()
     this.radiance.restore(this.scene)
     this.radiance.clear()
     this.groundLight.clear()

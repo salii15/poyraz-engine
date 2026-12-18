@@ -27,6 +27,7 @@ export interface GameModule {
   resize(aspect: number): void
   update(dt: number, input: Actions): void
   render(alpha: number): void
+  draw?(renderer: WebGLRenderer): void
   audio?(context: AudioContext): void
   pause?(): void
   resume?(): void
@@ -164,7 +165,8 @@ export class Engine {
 
   private draw(alpha: number) {
     this.game.render(alpha)
-    this.renderer.render(this.scene, this.game.camera)
+    if (this.game.draw) this.game.draw(this.renderer)
+    else this.renderer.render(this.scene, this.game.camera)
   }
 
   private frame = (now: number) => {
