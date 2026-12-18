@@ -14,6 +14,10 @@ for label, hexcode in zip(('cloth','armor','rubber','visor','tape','canvas','ste
     mat.diffuse_color = [pow(c/255, 2.2) for c in bytes.fromhex(hexcode)] + [1]
     mat.metallic = .58 if label in ('visor','steel') else .08
     mat.roughness = .18 if label == 'visor' else .67
+    shader = mat.node_tree.nodes.get('Principled BSDF')
+    shader.inputs['Base Color'].default_value = mat.diffuse_color
+    shader.inputs['Metallic'].default_value = mat.metallic
+    shader.inputs['Roughness'].default_value = mat.roughness
     materials[label] = mat
 
 bones = {}

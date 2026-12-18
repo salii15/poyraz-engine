@@ -1,3 +1,4 @@
+import { coast } from './coast'
 import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
 import { Engine } from '@platform/engine'
@@ -164,6 +165,10 @@ export function Launcher() {
       .catch(() => setError('Cihaz kütüphanesine erişilemiyor.'))
   useEffect(() => {
     void refresh()
+    if (new URLSearchParams(location.search).has('coast'))
+      void coast()
+        .then(setGame)
+        .catch((e) => setError(String(e)))
   }, [])
   if (game) return <Player level={game} close={() => setGame(undefined)} />
   return (
@@ -200,6 +205,16 @@ export function Launcher() {
             }
         }}
       />
+      <button
+        onClick={() =>
+          void coast()
+            .then(setGame)
+            .catch((e) => setError(String(e)))
+        }
+      >
+        <Play size={17} />
+        Kıyı Tatbikatı
+      </button>
       <button onClick={() => setGame(preset())}>
         <Play size={17} />
         Kristal Vadisi’ni oyna

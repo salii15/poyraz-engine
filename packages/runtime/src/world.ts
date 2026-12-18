@@ -5,6 +5,7 @@ import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
 import { Animator } from './animator'
+import { createCoast } from './environment/coast'
 import { Round } from './simulation'
 export { asset } from './art'
 export { Round } from './simulation'
@@ -22,7 +23,13 @@ export interface Hud {
 }
 export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
 export class World implements GameModule {
-  readonly camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
+  private coast?: ReturnType<typeof createCoast>
+  private renderer!: T.WebGLRenderer
+  private perspective = new T.PerspectiveCamera(59, 1, 0.08, 600)
+  get camera() {
+    return this.coast ? this.perspective : this.ortho
+  }
+  private ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   readonly bindings: Record<string, string>
   readonly nodes = new Map<string, T.Group>()
   private animators = new Map<string, Animator>()
@@ -79,6 +86,7 @@ export class World implements GameModule {
   }
   async load(ctx: GameContext) {
     this.scene = ctx.scene
+    this.renderer = ctx.renderer
     this.sun.position.set(-7, 13, 6)
     this.sun.castShadow = true
     Object.assign(this.sun.shadow.camera, {
@@ -102,38 +110,81 @@ export class World implements GameModule {
     this.level = p
     this.selected = selected
     if (!this.scene) return
-    const [fog, sun, sky, power] = palette[p.light]
-    if (this.scene.userData.sky !== p.light) {
-      const skybox = document.createElement('canvas')
-      skybox.width = 2
-      skybox.height = 256
-      const ctx = skybox.getContext('2d')!
-      const gradient = ctx.createLinearGradient(0, 0, 0, 256)
-      gradient.addColorStop(0, fog)
-      gradient.addColorStop(0.72, { day: '#e5faff', sunset: '#ffe0c4', night: '#929acc' }[p.light])
-      gradient.addColorStop(1, { day: '#aedcff', sunset: '#f6a8bc', night: '#313669' }[p.light])
-      ctx.fillStyle = gradient
-      ctx.fillRect(0, 0, 2, 256)
-      const tex = new T.CanvasTexture(skybox)
-      tex.colorSpace = T.SRGBColorSpace
-      if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
-      this.scene.background = tex
-      this.scene.userData.sky = p.light
-    }
-    this.scene.fog = new T.Fog(fog, 40, 83)
-    this.sun.color.set(sun)
-    this.sun.intensity = power
-    this.ambient.color.set(sky)
-    this.ambient.groundColor.set(p.light === 'night' ? '#8378ac' : '#ffdfd0')
-    this.ambient.intensity = p.light === 'night' ? 1.07 : 1.88
-    if (this.terrain?.userData.theme !== p.theme) {
-      if (this.terrain) {
-        this.terrain.removeFromParent()
-        releaseTree(this.terrain)
+    const key = JSON.stringify([p.light, p.theme, p.coast])
+    if (this.scene.userData.terrain !== key) {
+      this.scene.userData.terrain = key
+      if (this.coast) {
+        this.coast.root.removeFromParent()
+        releaseTree(this.coast.root)
+        this.coast = undefined
       }
-      this.terrain = environment(p.theme)
-      this.terrain.userData.theme = p.theme
-      this.scene.add(this.terrain)
+      this.renderer.toneMapping = p.coast ? T.ACESFilmicToneMapping : T.NoToneMapping
+      this.renderer.toneMappingExposure = p.coast?.exposure ?? 1
+      this.scene.environment = p.coast ? this.environment() : null
+      this.scene.environmentIntensity = 0.24
+      this.sun.shadow.camera.far = p.coast ? 115 : 38
+      this.sun.shadow.bias = p.coast ? -0.00008 : -0.00032
+      this.sun.shadow.camera.updateProjectionMatrix()
+      if (p.coast) {
+        if (this.terrain) {
+          this.terrain.removeFromParent()
+          releaseTree(this.terrain)
+          this.terrain = undefined
+        }
+        this.coast = createCoast(p)
+        this.scene.add(this.coast.root)
+        if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
+        this.scene.userData.sky = undefined
+        this.scene.background = this.coast.haze
+        this.scene.fog = new T.FogExp2(this.coast.haze, p.coast.fog)
+        this.sun.color.set(
+          p.light === 'sunset' ? 0xffc078 : p.light === 'night' ? 0xbacfff : 0xfff1d8,
+        )
+        this.sun.intensity = p.light === 'night' ? 1.1 : p.light === 'day' ? 3.1 : 4.2
+        this.ambient.color.set(0xc3dcff)
+        this.ambient.intensity = p.light === 'night' ? 0.36 : 1.32
+        this.ambient.groundColor.set(0xb99171)
+      } else {
+        this.sun.target.position.set(0, 0, 0)
+        this.sun.target.updateMatrixWorld()
+        this.sun.position.set(-7, 13, 6)
+        const [fog, sun, sky, power] = palette[p.light]
+        if (this.scene.userData.sky !== p.light) {
+          const skybox = document.createElement('canvas')
+          skybox.width = 2
+          skybox.height = 256
+          const ctx = skybox.getContext('2d')!
+          const gradient = ctx.createLinearGradient(0, 0, 0, 256)
+          gradient.addColorStop(0, fog)
+          gradient.addColorStop(
+            0.72,
+            { day: '#e5faff', sunset: '#ffe0c4', night: '#929acc' }[p.light],
+          )
+          gradient.addColorStop(1, { day: '#aedcff', sunset: '#f6a8bc', night: '#313669' }[p.light])
+          ctx.fillStyle = gradient
+          ctx.fillRect(0, 0, 2, 256)
+          const tex = new T.CanvasTexture(skybox)
+          tex.colorSpace = T.SRGBColorSpace
+          if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
+          this.scene.background = tex
+          this.scene.userData.sky = p.light
+        }
+        this.scene.fog = new T.Fog(fog, 40, 83)
+        this.sun.color.set(sun)
+        this.sun.intensity = power
+        this.ambient.color.set(sky)
+        this.ambient.groundColor.set(p.light === 'night' ? '#8378ac' : '#ffdfd0')
+        this.ambient.intensity = p.light === 'night' ? 1.07 : 1.88
+        if (this.terrain?.userData.theme !== p.theme) {
+          if (this.terrain) {
+            this.terrain.removeFromParent()
+            releaseTree(this.terrain)
+          }
+          this.terrain = environment(p.theme)
+          this.terrain.userData.theme = p.theme
+          this.scene.add(this.terrain)
+        }
+      }
     }
     const keep = new Set(p.entities.map((e) => e.id))
     for (const [id, o] of this.nodes)
@@ -264,22 +315,40 @@ export class World implements GameModule {
     const t = this.time + alpha / 60
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
-    const cam = this.camera
-    const half =
-      (this.editing
-        ? Math.max(7.0, 8.75 / this.aspect)
-        : Math.min(10.4, Math.max(7.95, 9.72 / this.aspect))) / zoom
-    cam.top = half
-    cam.bottom = -half
-    cam.left = -half * this.aspect
-    cam.right = -cam.left
-    cam.updateProjectionMatrix()
-    const x = this.editing ? this.view.x : hero.x * Math.max(0.1, 1 - (half * this.aspect) / 10.8)
-    const z = this.editing ? this.view.z : hero.z * 0.29
-    const y = this.editing ? 1.04 : 0.72
-    cam.position.setFromSphericalCoords(42, Math.PI / 2 - tilt, yaw)
-    cam.position.add(new T.Vector3(x, y, z))
-    cam.lookAt(x, y, z)
+    if (this.coast) {
+      const cam = this.perspective
+      cam.aspect = this.aspect
+      cam.updateProjectionMatrix()
+      const x = this.editing ? this.view.x : hero.x
+      const z = this.editing ? this.view.z : hero.z
+      this.coast.frame(t, x, z, this.sun)
+      if (this.editing) {
+        cam.position
+          .setFromSphericalCoords(15 / zoom, Math.PI / 2 - tilt, yaw)
+          .add(new T.Vector3(x, 1, z))
+        cam.lookAt(x, 1, z)
+      } else {
+        cam.position.set(x + 0.85, 2.32, z + 4.15)
+        cam.lookAt(x + 0.65, 1.55, z - 3)
+      }
+    } else {
+      const cam = this.ortho
+      const half =
+        (this.editing
+          ? Math.max(7.0, 8.75 / this.aspect)
+          : Math.min(10.4, Math.max(7.95, 9.72 / this.aspect))) / zoom
+      cam.top = half
+      cam.bottom = -half
+      cam.left = -half * this.aspect
+      cam.right = -cam.left
+      cam.updateProjectionMatrix()
+      const x = this.editing ? this.view.x : hero.x * Math.max(0.1, 1 - (half * this.aspect) / 10.8)
+      const z = this.editing ? this.view.z : hero.z * 0.29
+      const y = this.editing ? 1.04 : 0.72
+      cam.position.setFromSphericalCoords(42, Math.PI / 2 - tilt, yaw)
+      cam.position.add(new T.Vector3(x, y, z))
+      cam.lookAt(x, y, z)
+    }
     for (const e of this.level.entities) {
       const o = this.nodes.get(e.id)!
       if (!this.editing) {

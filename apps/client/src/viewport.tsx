@@ -129,6 +129,7 @@ export function Viewport(props: Props) {
     if (w && props.focus && target)
       w.view = { ...initialCamera(), x: target.x, z: target.z, zoom: 2.25 }
   }, [props.focus])
+  const limit = props.level.coast ? 80 : 8
   function finish(cancel = false) {
     const w = runtime.current?.world
     if (!w) return
@@ -150,7 +151,7 @@ export function Viewport(props: Props) {
             k = e.dataTransfer.getData('poyraz') as Kind
           if (!w || !Object.hasOwn(labels, k)) return
           const p = w.ground(w.ray(e.currentTarget, e.clientX, e.clientY))
-          if (p) props.drop(k, round(clamp(p.x, -8, 8)), round(clamp(p.z, -8, 8)))
+          if (p) props.drop(k, round(clamp(p.x, -8, 8)), round(clamp(p.z, -limit, limit)))
         }}
         onPointerDown={(e) => {
           const w = runtime.current?.world
@@ -192,7 +193,7 @@ export function Viewport(props: Props) {
             if (!p) return
             const quant = e.shiftKey ? Math.round : round
             next.x = quant(clamp(p.x - g.offset.x, -8, 8))
-            next.z = quant(clamp(p.z - g.offset.z, -8, 8))
+            next.z = quant(clamp(p.z - g.offset.z, -limit, limit))
           }
           g.next = next
           w.place(next)

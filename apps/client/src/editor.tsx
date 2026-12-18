@@ -1,3 +1,4 @@
+import { coast } from './coast'
 import { importModel } from '@platform/runtime/model'
 import { bodySettings, type ModelData } from '@platform/runtime/format'
 import { initial, drafts, write, removeDraft } from './workspace'
@@ -86,6 +87,7 @@ const library: Kind[] = [
   'spike',
 ]
 const templates = [
+  ['coast', 'Kıyı Tatbikatı'],
   ['forest', 'Kristal Vadisi'],
   ['snow', 'Karlı Zirveler'],
   ['desert', 'Kanyon Koşusu'],
@@ -612,7 +614,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   key={t}
                   className={'tile template ' + t}
                   onClick={() =>
-                    propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
+                    t === 'coast'
+                      ? void coast()
+                          .then((p) => propose(source(p)))
+                          .catch((e) => notify(String(e)))
+                      : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
                   }
                 >
                   {t === 'empty' ? (

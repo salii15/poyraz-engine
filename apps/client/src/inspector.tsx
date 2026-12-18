@@ -212,6 +212,10 @@ export function Inspector({
   graph,
   focus,
 }: Props) {
+  const coast = level.coast
+  const tuneCoast = (v: Partial<Level['coast']>) => {
+    if (coast) edit({ ...level, coast: { ...coast, ...v } })
+  }
   const body = bodySettings(e)
   const tune = (v: Partial<BodyConfig>) => set({ ...e, body: { ...body, ...v } })
   const param = (
@@ -275,6 +279,49 @@ export function Inspector({
               onChange={(v) => edit({ ...level, light: v as Level['light'] })}
             />
           </section>
+          {coast && (
+            <section>
+              <h3>
+                <Globe2 /> Kıyı ortamı
+              </h3>
+              {(
+                [
+                  ['sky', 'Gökyüzü'],
+                  ['sea', 'Deniz'],
+                  ['trees', 'Bitki örtüsü'],
+                ] as const
+              ).map(([k, label]) => (
+                <label key={k} className="prop">
+                  <span>{label}</span>
+                  <input
+                    type="checkbox"
+                    className="switch"
+                    checked={coast[k]}
+                    onChange={() => tuneCoast({ [k]: !coast[k] })}
+                  />
+                </label>
+              ))}
+              {(
+                [
+                  ['exposure', 'Pozlama', 0.4, 2],
+                  ['swell', 'Dalga', 0, 2],
+                  ['fog', 'Sis × 1000', 0, 40],
+                ] as const
+              ).map(([k, label, min, max]) => (
+                <label key={k} className="prop">
+                  <span>{label}</span>
+                  <Num
+                    label={label}
+                    min={min}
+                    max={max}
+                    step={k === 'fog' ? 1 : 0.05}
+                    value={coast[k] * (k === 'fog' ? 1000 : 1)}
+                    set={(n) => tuneCoast({ [k]: n / (k === 'fog' ? 1000 : 1) })}
+                  />
+                </label>
+              ))}
+            </section>
+          )}
           <section>
             <h3>
               <Settings2 /> Oyun ayarları
@@ -339,8 +386,8 @@ export function Inspector({
                   <b>{axis.toUpperCase()}</b>
                   <Num
                     label={'Konum ' + axis.toUpperCase()}
-                    min={i === 1 ? 0 : -8}
-                    max={i === 1 ? 5 : 8}
+                    min={i === 1 ? 0 : coast && i === 2 ? -80 : -8}
+                    max={i === 1 ? 5 : coast && i === 2 ? 80 : 8}
                     value={e[axis]}
                     set={(n) => set({ ...e, [axis]: n })}
                   />

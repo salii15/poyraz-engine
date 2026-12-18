@@ -13,6 +13,7 @@ export interface FrameStats {
   triangles: number
 }
 export interface GameContext {
+  renderer: WebGLRenderer
   scene: Scene
   signal: AbortSignal
   loadModel: (url: string) => ReturnType<typeof loadGLB>
@@ -82,7 +83,12 @@ export class Engine {
     this.started = true
     const { signal } = this.lifetime
     try {
-      await this.game.load({ scene: this.scene, signal, loadModel: (url) => loadGLB(url, signal) })
+      await this.game.load({
+        renderer: this.renderer,
+        scene: this.scene,
+        signal,
+        loadModel: (url) => loadGLB(url, signal),
+      })
       if (signal.aborted) return false
       this.game.start()
       this.ready = true

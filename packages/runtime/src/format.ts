@@ -103,7 +103,7 @@ const entity = z.strictObject({
   name: text,
   x: axis,
   y: z.number().min(0).max(5),
-  z: axis,
+  z: z.number().min(-80).max(80),
   yaw: z.number().min(-360).max(360),
   scale: z.number().min(0.3).max(3),
   color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
@@ -136,12 +136,23 @@ const level = z
     light: z.enum(keys(lights)),
     speed: z.number().min(1).max(12),
     gravity: z.number().min(1).max(40).optional(),
+    coast: z
+      .strictObject({
+        sky: z.boolean(),
+        trees: z.boolean(),
+        sea: z.boolean(),
+        swell: z.number().min(0).max(2),
+        fog: z.number().min(0).max(0.04),
+        exposure: z.number().min(0.4).max(2),
+      })
+      .optional(),
     goal: z.int().min(0).max(999),
     models: z.array(modelData).max(20).optional(),
     entities: z.array(entity).min(1).max(120),
   })
   .refine(
     (p) =>
+      (p.coast || p.entities.every((e) => Math.abs(e.z) <= 8)) &&
       p.entities.filter((e) => e.model).length <= 20 &&
       p.entities.every((e) =>
         e.kind === 'model' || (e.kind === 'hero' && e.model)

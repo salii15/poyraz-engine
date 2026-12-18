@@ -8,8 +8,10 @@ export class Dynamics {
   player: BodyInfo
   bodies = new Map<string, BodyInfo>()
   private lookup = new Map<number, string>()
+  limit = 8
   grounded = false
   constructor(level: Level) {
+    this.limit = level.coast ? 80 : 8
     this.world = new World({ gravity: new Vec3(0, -(level.gravity ?? 18), 0), allowSleep: true })
     this.world.broadphase = new SAPBroadphase(this.world)
     const ground = new Body({
@@ -90,8 +92,8 @@ export class Dynamics {
       for (const { body } of this.bodies.values())
         if (body.mass) {
           for (const k of ['x', 'z'] as const)
-            if (Math.abs(body.position[k]) > 8) {
-              body.position[k] = Math.sign(body.position[k]) * 8
+            if (Math.abs(body.position[k]) > (k === 'z' ? this.limit : 8)) {
+              body.position[k] = Math.sign(body.position[k]) * (k === 'z' ? this.limit : 8)
               body.velocity[k] = 0
               body.aabbNeedsUpdate = true
             }
