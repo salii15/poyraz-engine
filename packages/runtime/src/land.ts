@@ -10,6 +10,10 @@ const layer = z.strictObject({
 })
 const colors = ['#80964d', '#ab7950', '#817d75', '#e0edff']
 const patch = z.strictObject({
+  mask: z
+    .array(z.int().min(0).max(100))
+    .length(side * side)
+    .optional(),
   paint: z
     .array(z.int().min(0).max(16777216))
     .length(side * side)
@@ -21,6 +25,25 @@ const patch = z.strictObject({
 })
 export const landSchema = z
   .strictObject({
+    nature: z
+      .strictObject({
+        trees: z.number().min(0).max(100),
+        grass: z.number().min(0).max(100),
+        rocks: z.number().min(0).max(100),
+        slope: z.number().min(0).max(85),
+        seed: z.int().min(1).max(99999),
+        scale: z.number().min(0.5).max(2),
+        solid: z.boolean(),
+      })
+      .default(() => ({
+        trees: 62,
+        grass: 72,
+        rocks: 38,
+        slope: 42,
+        seed: 95,
+        scale: 1,
+        solid: true,
+      })),
     layers: z
       .array(layer)
       .length(4)

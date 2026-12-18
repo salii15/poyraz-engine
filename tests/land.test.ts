@@ -10,6 +10,7 @@ import {
 import { highlands } from '../packages/runtime/src/presets.ts'
 import { buildGame, openGame } from '../packages/runtime/src/format.ts'
 import { dab, defaultBrush } from '../packages/runtime/src/brush.ts'
+import { scatter } from '../packages/runtime/src/scatter.ts'
 import { Round } from '../packages/runtime/src/simulation.ts'
 test('brush crosses tile borders, supports smoothing, flatten and restores source without mutating snapshots', () => {
   const flat = landSchema.parse({ relief: 0 }),
@@ -42,6 +43,24 @@ test('PBR painting preserves heights, blends weights and packs the fourth layer'
   const cleared = dab(loaded, { ...defaultBrush, mode: 'erase' }, point, 0)
   assert.deepEqual(weights(cleared, 1, 2), weights(original, 1, 2))
   assert.equal(weights(rock, 1, 2)[2], 1)
+})
+test('scatter is reproducible across quality tiers, exclusions and masking', () => {
+  const l = landSchema.parse({ relief: 0 })
+  const list = scatter(l, 0, 0, 'trees', [])
+  assert.ok(list.length > 6)
+  const reduced = scatter(l, 0, 0, 'trees', [], 0.4)
+  assert.ok(reduced.length < list.length)
+  assert.ok(reduced.every((q) => list.some((t) => q.x === t.x && q.z === t.z && q.size === t.size)))
+  const place = list[0]!
+  const masked = dab(l, { ...defaultBrush, mode: 'clear', strength: 1 }, place, 0)
+  assert.ok(!scatter(masked, 0, 0, 'trees', []).some((q) => q.x === place.x && q.z === place.z))
+  const restored = dab(masked, { ...defaultBrush, mode: 'grow', strength: 1 }, place, 0)
+  assert.deepEqual(scatter(restored, 0, 0, 'trees', []), list)
+  assert.deepEqual(scatter({ ...l, nature: { ...l.nature, grass: 0 } }, 0, 0, 'grass', []), [])
+  const hero = { ...highlands().entities[0]!, x: place.x, z: place.z }
+  assert.ok(!scatter(l, 0, 0, 'trees', [hero]).some((q) => q.x === place.x && q.z === place.z))
+  const changed = dab(l, { ...defaultBrush, mode: 'paint', layer: 1, strength: 1 }, place, 0)
+  assert.ok(!scatter(changed, 0, 0, 'trees', []).some((q) => q.x === place.x && q.z === place.z))
 })
 test('open world stays bounded with 4096 tiles and downshifts distant geometry', () => {
   const land = landSchema.parse({ size: 2048 })

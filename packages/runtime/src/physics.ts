@@ -14,10 +14,12 @@ export class Dynamics {
   rover?: Rover
   limit = 8
   private boundX = 8
+  private entities: Entity[]
   private field?: Land
   private terrain = new LandPhysics()
   grounded = false
   constructor(level: Level) {
+    this.entities = level.entities
     this.field = level.land
     if (this.field) this.boundX = landLimit(this.field)
     this.limit = level.coast ? 80 : this.boundX
@@ -106,7 +108,8 @@ export class Dynamics {
         p.velocity.x = x
         p.velocity.z = z
       }
-      if (this.field) this.terrain.update(this.world, this.field, this.bodies.values())
+      if (this.field)
+        this.terrain.update(this.world, this.field, this.entities, this.bodies.values())
       this.world.step(dt / steps)
       if (this.rover) {
         const b = this.rover.body

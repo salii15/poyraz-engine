@@ -1,3 +1,21 @@
+.land-panel .biome-panel {
+  border: 1px solid #36504b;
+  background: #1f2c2c;
+  padding: 0 9px;
+  border-radius: 8px;
+  margin: 12px 0;
+  color: #c0ecd9;
+}
+.biome-panel summary {
+  margin: 11px 0;
+}
+.biome-panel svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.biome-panel[open] {
+  padding-bottom: 10px;
+}
 .land-paint {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

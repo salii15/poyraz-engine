@@ -296,6 +296,18 @@ export function Viewport(props: Props) {
       </button>
       {meter && (
         <div className="render-meter">
+          {runtime.current?.world.landscape &&
+            (() => {
+              const s = runtime.current.world.landscape.stats
+              return (
+                <small data-land={s.active}>
+                  Arazi · {s.active} / {s.total} parça
+                  <br />
+                  {s.geometry.toLocaleString('tr-TR')} üçgen · {s.instances.toLocaleString('tr-TR')}{' '}
+                  örnek
+                </small>
+              )
+            })()}
           <strong>Render analizi · {fps} FPS</strong>
           <div>
             <span>Geçiş</span>

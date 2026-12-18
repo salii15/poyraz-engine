@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { Vegetation } from './vegetation'
 import { Soil } from './landMaterial'
 import { weights, elevation, lattice, visibleTiles, side, type Land } from './land.ts'
 import { atmosphere } from './environment/sky'
@@ -6,6 +7,7 @@ import type { Level } from './format'
 
 type Tile = {
   mesh: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
+  batches: T.InstancedMesh[]
   stitch: number
   step: number
   i: number
@@ -55,7 +57,20 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
 }
 export class Landscape {
   root = new T.Group()
+  private vegetation = new Vegetation()
+  private entities: Level['entities']
   private soil: Soil
+  private low = false
+  onBatch?: (mesh: T.InstancedMesh) => void
+  get stats() {
+    let instances = 0,
+      geometry = 0
+    for (const t of this.tiles.values()) {
+      geometry += (t.mesh.geometry.index?.count ?? 0) / 3
+      for (const m of t.batches) instances += m.count
+    }
+    return { instances, geometry, active: this.tiles.size, total: (this.data.size / side) ** 2 }
+  }
   sky: ReturnType<typeof atmosphere>
   tiles = new Map<string, Tile>()
   data: Land
@@ -85,6 +100,7 @@ export class Landscape {
     pos.needsUpdate = true
   }
   constructor(level: Level) {
+    this.entities = level.entities
     this.data = level.land!
     this.soil = new Soil(this.data)
     this.sky = atmosphere(level.light, 0.008)
@@ -93,10 +109,12 @@ export class Landscape {
     this.ring.renderOrder = 50
     this.root.add(this.sky.sky, this.ring)
   }
-  sync(next: Land) {
+  sync(next: Land, entities = this.entities) {
+    const moved = entities !== this.entities
+    this.entities = entities
     const old = this.data
     this.data = next
-    if (old === next) return
+    if (old === next && !moved) return
     if (old.layers !== next.layers) this.soil.sync(next)
     this.last = ''
     const all = old.relief !== next.relief || old.seed !== next.seed
@@ -108,9 +126,31 @@ export class Landscape {
           if (old.tiles[key] !== next.tiles[key]) changed = true
         }
       if (changed) tile.step = 0
+      else if (moved || old.nature !== next.nature) this.populate(tile)
     }
   }
+  private clearPlants(tile: Tile) {
+    for (const batch of tile.batches) {
+      batch.removeFromParent()
+      batch.dispose()
+    }
+    tile.batches = []
+  }
+  private populate(tile: Tile) {
+    this.clearPlants(tile)
+    tile.batches = this.vegetation.populate(
+      this.root,
+      this.data,
+      tile.i,
+      tile.j,
+      tile.step,
+      this.low,
+      this.entities,
+    )
+    for (const batch of tile.batches) this.onBatch?.(batch)
+  }
   private drop(id: string, tile: Tile) {
+    this.clearPlants(tile)
     tile.mesh.removeFromParent()
     tile.mesh.geometry.dispose()
     this.tiles.delete(id)
@@ -119,6 +159,9 @@ export class Landscape {
     const key = Math.floor(x / side) + ',' + Math.floor(z / side) + ':' + radius
     if (this.last === key) return
     this.last = key
+    const low = radius <= 3,
+      refresh = this.low !== low
+    this.low = low
     const needed = visibleTiles(this.data, x, z, radius)
     const keep = new Map(needed.map((t) => [t.id, t.step]))
     for (const [id, tile] of this.tiles) if (!keep.has(id)) this.drop(id, tile)
@@ -130,11 +173,16 @@ export class Landscape {
         [i, j - 1],
         [i, j + 1],
       ].reduce((mask, p, k) => mask | ((keep.get(p.join(',')) ?? 0) > step ? 1 << k : 0), 0)
-      if (old?.step === step && old.stitch === stitch) continue
+      if (old?.step === step && old.stitch === stitch) {
+        if (refresh) this.populate(old)
+        continue
+      }
       if (old) this.drop(id, old)
       const mesh = new T.Mesh(surface(this.data, i, j, step, stitch), this.soil.material)
       mesh.receiveShadow = true
-      this.tiles.set(id, { i, j, mesh, step, stitch })
+      const tile = { i, j, mesh, step, stitch, batches: [] }
+      this.populate(tile)
+      this.tiles.set(id, tile)
       this.root.add(mesh)
     }
   }
@@ -150,6 +198,7 @@ export class Landscape {
     for (const [id, tile] of this.tiles) this.drop(id, tile)
     this.ring.material.dispose()
     this.ring.geometry.dispose()
+    this.vegetation.dispose()
     this.soil.dispose()
     this.sky.sky.geometry.dispose()
     this.sky.sky.material.dispose()

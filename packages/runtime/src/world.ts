@@ -186,6 +186,14 @@ export class World implements GameModule {
           this.terrain = undefined
         }
         this.landscape = new Landscape(p)
+        this.landscape.onBatch = (mesh) => {
+          this.meter.bind(mesh)
+          if (
+            this.cascades.count ===
+            budget(this.level.graphics ?? defaultGraphics, this.mobile).cascades
+          )
+            this.bindShaders(mesh)
+        }
         this.scene.add(this.landscape.root)
         if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
         this.scene.userData.sky = undefined
@@ -275,7 +283,7 @@ export class World implements GameModule {
         !!p.coast?.sky && !(graphics.backdrop && graphics.environment !== 'scene')
     if (this.landscape && p.land) {
       this.landscape.sky.sky.visible = !(graphics.backdrop && graphics.environment !== 'scene')
-      this.landscape.sync(p.land)
+      this.landscape.sync(p.land, p.entities)
       this.pan(0, 0)
       const r = this.radius()
       this.scene.fog = new T.Fog(this.landscape.sky.uniforms.haze.value, 20, r * 30)

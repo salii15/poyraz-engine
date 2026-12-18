@@ -9,6 +9,8 @@ import {
   untouched,
 } from './land.ts'
 export const tools = {
+  clear: 'Temizle',
+  grow: 'Geri ekle',
   paint: 'Boya',
   erase: 'Boyayı sil',
   raise: 'Yükselt',
@@ -66,6 +68,15 @@ export function dab(l: Land, b: Brush, point: Point, target: number, previous?: 
         let tile = next.tiles[id]
         if (!tile || tile === l.tiles[id]) {
           tile = next.tiles[id] = { ...tile }
+        }
+        if (b.mode === 'clear' || b.mode === 'grow') {
+          if (tile.mask === l.tiles[id]?.mask)
+            tile.mask = tile.mask?.slice() ?? Array(side * side).fill(0)
+          const n = tile.mask![idx]!
+          tile.mask![idx] = Math.round(
+            Math.min(100, Math.max(0, n + (b.mode === 'clear' ? 1 : -1) * weight * 200)),
+          )
+          continue
         }
         if (b.mode === 'paint' || b.mode === 'erase') {
           if (tile.paint === l.tiles[id]?.paint)

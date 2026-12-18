@@ -1,4 +1,7 @@
 import {
+  Trees,
+  Sprout,
+  Scissors,
   Paintbrush,
   Eraser,
   ArrowUp,
@@ -17,6 +20,8 @@ import './land.css'
 
 export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
 const icons = {
+  clear: Scissors,
+  grow: Sprout,
   paint: Paintbrush,
   erase: Eraser,
   raise: ArrowUp,
@@ -35,6 +40,8 @@ export function LandPanel({
 }: LandTools & { level: Level; edit: (level: Level) => void }) {
   const land = level.land!
   const patch = (changes: Partial<Land>) => edit({ ...level, land: { ...land, ...changes } })
+  const nature = land.nature
+  const scatter = (values: Partial<Land['nature']>) => patch({ nature: { ...nature, ...values } })
   const layer = land.layers[brush.layer]!
   const tune = (changes: Partial<typeof layer>) =>
     patch({ layers: land.layers.map((l, i) => (i === brush.layer ? { ...l, ...changes } : l)) })
@@ -86,6 +93,36 @@ export function LandPanel({
         {tool('pan')}
         {tool('orbit')}
       </div>
+      <details className="biome-panel">
+        <summary>
+          <Trees /> Otomatik dağıtım
+        </summary>
+        {slider('Ağaç yoğunluğu', nature.trees, 0, 100, 1, (trees) => scatter({ trees }), '%')}
+        {slider('Çimen yoğunluğu', nature.grass, 0, 100, 1, (grass) => scatter({ grass }), '%')}
+        {slider('Kaya yoğunluğu', nature.rocks, 0, 100, 1, (rocks) => scatter({ rocks }), '%')}
+        {slider('Eğim sınırı', nature.slope, 0, 85, 1, (slope) => scatter({ slope }), '°')}
+        {slider('Boyut çarpanı', nature.scale, 0.5, 2, 0.05, (scale) => scatter({ scale }))}
+        <label className="prop">
+          Ağaç ve kaya fiziği
+          <input
+            type="checkbox"
+            className="switch"
+            checked={nature.solid}
+            onChange={() => scatter({ solid: !nature.solid })}
+          />
+        </label>
+        <button className="new-seed" onClick={() => scatter({ seed: (nature.seed % 99999) + 1 })}>
+          Yeniden dağıt · {nature.seed}
+        </button>
+        <p>
+          Çayırda bitkiler, taşlık zeminde kayalar çoğalır. Yolları açmak için temizleme fırçasını
+          kullan.
+        </p>
+        <div className="land-tools cameras">
+          {tool('clear')}
+          {tool('grow')}
+        </div>
+      </details>
       <h4>Şekillendir</h4>
       <div className="land-tools">
         {tool('raise')}
