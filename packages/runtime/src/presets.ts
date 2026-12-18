@@ -1,5 +1,6 @@
 import { labels, type Kind, type Level, type Entity, type Rule } from './format.ts'
 const defaults: Record<Kind, [string, Rule]> = {
+  model: ['#ffffff', 'block'],
   hero: ['#ff9f25', 'none'],
   crystal: ['#ffcd24', 'collect'],
   gate: ['#8c5bff', 'finish'],

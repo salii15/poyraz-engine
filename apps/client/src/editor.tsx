@@ -1,8 +1,11 @@
+import { importModel } from '@platform/runtime/model'
+import { bodySettings, type ModelData } from '@platform/runtime/format'
 import { initial, drafts, write, removeDraft } from './workspace'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
+  FileBox,
   ArrowUpFromLine,
   Box,
   Check,
@@ -55,6 +58,7 @@ import { GraphEditor } from './graph'
 import { Inspector } from './inspector'
 import './studio.css'
 const icons = {
+  model: FileBox,
   hero: Bot,
   gate: DoorOpen,
   crystal: Gem,
@@ -92,11 +96,10 @@ function source(level: Level): Source {
   return { level, version: 1, selected: level.entities[0]!.id }
 }
 
-function Editor() {
-  const [opened] = useState(initial)
+function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [id, setId] = useState(opened.id)
   const [doc, setDoc] = useState(opened.doc)
-  const [listing, list] = useState<ReturnType<typeof drafts>>([])
+  const [listing, list] = useState<Awaited<ReturnType<typeof drafts>>>([])
   const [deleting, confirmDelete] = useState('')
   const [saved, save] = useState(true)
   const [playing, play] = useState(false)
@@ -112,6 +115,7 @@ function Editor() {
   const [previews, setPreviews] = useState<Partial<Record<Kind, string>>>({})
   const [phone, setPhone] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const modelFile = useRef<HTMLInputElement>(null)
   const shelf = useRef<HTMLDivElement>(null)
   const undo = useRef<Source[]>([]),
     redo = useRef<Source[]>([])
@@ -125,11 +129,19 @@ function Editor() {
     }
   }, [])
   useEffect(() => {
-    try {
-      write(id, doc)
-      save(true)
-    } catch {
-      save(false)
+    let valid = true
+    void write(id, doc)
+      .then(() => {
+        if (valid) save(true)
+      })
+      .catch(() => {
+        if (valid) {
+          save(false)
+          notify('Yerel kayıt başarısız. Projeyi dosyaya kaydedin.')
+        }
+      })
+    return () => {
+      valid = false
     }
   }, [doc, id])
   useEffect(() => {
@@ -161,12 +173,24 @@ function Editor() {
       openPanel('')
     }
   }
-  function append(o: Entity) {
+  function append(o: Entity, model?: ModelData) {
+    if (o.model && p.entities.filter((e) => e.model).length >= 20) {
+      notify('En fazla 20 model kullanılabilir.')
+      return
+    }
+    const models =
+      model && !(p.models ?? []).some((m) => m.id === model.id)
+        ? [...(p.models ?? []), model]
+        : p.models
+    if (models && models.reduce((n, m) => n + m.data.length, 0) > 23 * 1024 * 1024) {
+      notify('Modellerin toplam paket boyutu çok büyük.')
+      return
+    }
     if (p.entities.length >= 120) {
       notify('Bu sürümde sahne sınırı 120 nesne.')
       return
     }
-    change({ ...p, entities: [...p.entities, o] }, o.id)
+    change({ ...p, models, entities: [...p.entities, o] }, o.id)
     toggle(false)
     filter('')
     collapse(false)
@@ -177,7 +201,7 @@ function Editor() {
     )
   }
   function add(kind: Kind, x?: number, z?: number) {
-    if (kind === 'hero') return
+    if (kind === 'hero' || kind === 'model') return
     const n = p.entities.filter((ent) => ent.kind === kind).length
     const o = make(kind, x ?? 0, z ?? 0)
     if (n) o.name += ' ' + (n + 1)
@@ -204,7 +228,13 @@ function Editor() {
   function remove() {
     if (e.kind !== 'hero')
       change(
-        { ...p, entities: p.entities.filter((o) => o.id !== e.id) },
+        {
+          ...p,
+          models: p.models?.filter((m) =>
+            p.entities.some((o) => o.model === m.id && o.id !== e.id),
+          ),
+          entities: p.entities.filter((o) => o.id !== e.id),
+        },
         p.entities.find((o) => o.kind === 'hero')!.id,
       )
   }
@@ -475,6 +505,53 @@ function Editor() {
               Hazır sahneler
             </button>
           </div>
+          <input
+            hidden
+            ref={modelFile}
+            aria-label="3B model dosyası"
+            type="file"
+            accept=".obj,.glb"
+            onChange={async (ev) => {
+              const file = ev.target.files?.[0]
+              ev.target.value = ''
+              if (!file) return
+              try {
+                openPanel('loading')
+                const { data, size, triangles } = await importModel(file)
+                const entity = make('model', 0, 0)
+                entity.name =
+                  file.name
+                    .replace(/\.[^.]+$/, '')
+                    .trim()
+                    .slice(0, 56) || 'Model'
+                entity.model = data.id
+                const dim = (v: number) => Math.max(0.1, round(v))
+                entity.body = {
+                  ...bodySettings(entity),
+                  size: dim(size.x),
+                  depth: dim(size.z),
+                  height: dim(size.y),
+                }
+                append(entity, data)
+                notify(
+                  entity.name + ' · ' + Math.round(triangles).toLocaleString('tr-TR') + ' üçgen',
+                )
+              } catch (err) {
+                notify((err as Error).message)
+              } finally {
+                openPanel('')
+              }
+            }}
+          />
+          <button
+            className="import3d"
+            aria-label="Model aktar"
+            title="GLB veya OBJ dosyası içe aktar"
+            onClick={() => modelFile.current?.click()}
+          >
+            <FileBox />
+            <span>Model aktar</span>
+          </button>
           <small>
             {tab === 'objects' ? 'Tıkla veya sahneye sürükle' : 'Başlangıç şablonu seç'}
           </small>
@@ -562,7 +639,7 @@ function Editor() {
             <div className="menu">
               <button
                 onClick={() => {
-                  list(drafts())
+                  void drafts().then(list)
                   confirmDelete('')
                   openPanel('drafts')
                 }}
@@ -601,6 +678,7 @@ function Editor() {
               <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
                 <X />
               </button>
+              {panel === 'loading' && <h2>Model işleniyor…</h2>}
               {panel === 'drafts' && (
                 <>
                   <h2>Projelerim</h2>
@@ -628,7 +706,7 @@ function Editor() {
                               return
                             }
                             removeDraft(row.id)
-                            list(drafts())
+                            void drafts().then(list)
                             confirmDelete('')
                           }}
                         >
@@ -724,4 +802,6 @@ function Editor() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<Editor />)
+void initial().then((opened) =>
+  createRoot(document.getElementById('root')!).render(<Editor opened={opened} />),
+)

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
 import type { Entity, Level } from './format'
 import { asset, environment } from './art'
+import { decodeModel } from './model'
 import { Round } from './simulation'
 export { asset } from './art'
 export { Round } from './simulation'
@@ -42,6 +43,8 @@ export class World implements GameModule {
   stick = { x: 0, z: 0 }
   target?: T.Vector3
   jumpHeld = false
+  onError?: (s: string) => void
+  private pending: Promise<void>[] = []
   onHud?: (hud: Hud) => void
   constructor(level: Level, editing: boolean) {
     this.level = level
@@ -80,6 +83,7 @@ export class World implements GameModule {
     this.marker.rotation.x = -Math.PI / 2
     this.scene.add(this.sun, this.ambient, this.marker)
     this.sync(this.level, this.selected)
+    await Promise.all(this.pending)
   }
   start() {}
   sync(p: Level, selected: string) {
@@ -129,13 +133,30 @@ export class World implements GameModule {
     this.marker.visible = false
     for (const e of p.entities) {
       let o = this.nodes.get(e.id)
-      const key = e.kind + e.color + p.theme
+      const key = e.model ?? e.kind + e.color + p.theme
       if (!o || o.userData.key !== key) {
         if (o) {
           o.removeFromParent()
           releaseTree(o)
         }
-        o = asset(e, p.theme)
+        o = e.model ? new T.Group() : asset(e, p.theme)
+        if (e.model) {
+          const dest = o
+          const request = decodeModel(p.models!.find((m) => m.id === e.model)!)
+            .then(({ root }) => {
+              if (this.nodes.get(e.id) !== dest) {
+                releaseTree(root)
+                return
+              }
+              dest.add(root)
+              this.onError?.('')
+            })
+            .catch((err) => {
+              if (this.editing) this.onError?.(String(err))
+              else throw err
+            })
+          if (!this.editing) this.pending.push(request)
+        }
         o.userData = { id: e.id, key }
         this.nodes.set(e.id, o)
         this.scene.add(o)

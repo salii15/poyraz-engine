@@ -28,6 +28,7 @@ export function thumbnails() {
   const camera = new T.OrthographicCamera(-1.33, 1.33, 1, -1, 0.1, 60)
   const result: Partial<Record<Kind, string>> = {}
   for (const kind of Object.keys(labels) as Kind[]) {
+    if (kind === 'model') continue
     const obj = asset(make(kind), 'forest')
     const box = new T.Box3().setFromObject(obj)
     const size = box.getSize(new T.Vector3())
@@ -100,6 +101,7 @@ export function Viewport(props: Props) {
     }
     try {
       const world = new World(live.current.level, true)
+      world.onError = setError
       const engine = new Engine(canvas.current!, world, {
         stats: (s) => setFps(s.fps),
         error: (e) => setError(String(e)),

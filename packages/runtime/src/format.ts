@@ -2,6 +2,7 @@ import { graph } from './graph.ts'
 import { z } from 'zod'
 
 export const labels = {
+  model: '3B model',
   hero: 'Gezgin',
   crystal: 'Kristal',
   pine: 'Çam ağacı',
@@ -70,6 +71,17 @@ export function bodySettings(e: Entity): BodyConfig {
     fixed: hero,
   }
 }
+const modelId = z.string().regex(/^[a-f0-9]{64}$/)
+const modelData = z.strictObject({
+  id: modelId,
+  type: z.enum(['glb', 'obj']),
+  data: z
+    .string()
+    .min(4)
+    .max(11184812)
+    .regex(/^[a-zA-Z0-9+/]+={0,2}$/),
+})
+export type ModelData = z.infer<typeof modelData>
 const entity = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   kind: z.enum(keys(labels)),
@@ -86,6 +98,7 @@ const entity = z.strictObject({
   spin: z.boolean(),
   graph: graph.optional(),
   body: body.optional(),
+  model: modelId.optional(),
 })
 const level = z
   .strictObject({
@@ -95,10 +108,15 @@ const level = z
     speed: z.number().min(1).max(12),
     gravity: z.number().min(1).max(40).optional(),
     goal: z.int().min(0).max(999),
+    models: z.array(modelData).max(20).optional(),
     entities: z.array(entity).min(1).max(120),
   })
   .refine(
     (p) =>
+      p.entities.filter((e) => e.kind === 'model').length <= 20 &&
+      p.entities.every((e) =>
+        e.kind === 'model' ? p.models?.some((m) => m.id === e.model) : !e.model,
+      ) &&
       new Set(p.entities.map((e) => e.id)).size === p.entities.length &&
       p.entities.filter((e) => e.kind === 'hero').length === 1,
   )
@@ -130,9 +148,10 @@ export function checkPlayable(p: Level) {
     throw Error('Sahnede yeterli puan yok. Kristal ekleyin veya hedefi azaltın.')
 }
 
-const limit = 512 * 1024
+const limit = 24 * 1024 * 1024
 async function pack(magic: string, data: unknown) {
   const body = new TextEncoder().encode(JSON.stringify(data))
+  if (body.length + 36 > limit) throw Error('Paket boyutu 24 MiB sınırını aşıyor.')
   const bytes = new Uint8Array(36 + body.length)
   bytes.set(new TextEncoder().encode(magic))
   bytes.set(new Uint8Array(await crypto.subtle.digest('SHA-256', body)), 4)
@@ -145,6 +164,8 @@ export function saveProject(source: Source) {
 export function buildGame(p: Level) {
   checkPlayable(p)
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
+  if (p.models)
+    playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack('PZG1', game.parse({ version: 1, runtime: 2, library: 1, level: playable }))
 }
 async function read(file: Blob, magic: string) {

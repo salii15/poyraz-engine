@@ -649,6 +649,18 @@ body {
   display: flex;
   flex-direction: column;
 }
+.studio .shelfbar .import3d {
+  padding: 5px 10px;
+  background: #38304f;
+  color: #ccbaff;
+  margin-right: 8px;
+  font-size: 12px;
+}
+@media (max-width: 1050px) {
+  .import3d span {
+    display: none;
+  }
+}
 .shelfbar {
   height: 44px;
   min-height: 44px;
