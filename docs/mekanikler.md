@@ -50,7 +50,7 @@ Bir kasa ekle. Konum Y değerini 3, gövdeyi Dinamik, kütleyi 1,5 ve esnekliği
 
 ## Teknik doğrulama
 
-- Yeni oyunlar motor sürümü 5 ile paketlenir. Poyraz Arcade önceki 1–4 sürümlerinin paketlerini de okur.
+- [Açık arazi](arazi.md) kullanan oyunlar motor 6, diğer oyunlar motor 5 biçiminde paketlenir. Poyraz Arcade önceki sürümlerin paketlerini de okur.
 - `node scripts/mechanics.mjs` örneği üretir ve iki formatta da okuma doğrulaması yapar.
 - `pnpm test`, `pnpm build` ve `pnpm test:e2e` ile birim ve tarayıcı testlerini çalıştır.
 - `pnpm mobile:sync` ve `node scripts/check-mobile.mjs` iki mobil kabuktaki web dosyalarını karşılaştırıp Chromium ile [mobil örneği](mobile-mechanics.png) açar. Fiziksel cihaz ve mağaza doğrulaması ayrıca gerekir.

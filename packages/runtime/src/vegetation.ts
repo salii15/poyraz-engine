@@ -23,7 +23,8 @@ function treeOrGrass(plant: boolean, far: boolean) {
       triangle(circle(a, -0.55, 0.2), circle(b, -0.55, 0.2), circle(a, 3.9, 0.055), tone, 0.6)
       triangle(circle(a, 3.9, 0.055), circle(b, -0.55, 0.2), circle(b, 3.9, 0.055), tone, 0.6)
     }
-    const levels = far ? 3 : 7,
+    const crown = new T.Color('#799d54')
+    const levels = far ? 4 : 7,
       branches = far ? 5 : 12
     for (let level = 0; level < levels; level++) {
       const t = level / levels,
@@ -35,9 +36,9 @@ function treeOrGrass(plant: boolean, far: boolean) {
         const variation = hash(k, level, 64)
         tone
           .set('#18492f')
-          .lerp(new T.Color('#67944b'), 0.48 * t + 0.25 * variation)
+          .lerp(crown, 0.48 * t + 0.25 * variation)
           .multiplyScalar(0.75 + variation * 0.42)
-        const peak: V = [0.045, y + 1.45 - 0.35 * t, 0]
+        const peak: V = [0.045, y + (far ? 2.05 : 1.45) - 0.35 * t, 0]
         const left = circle(a, y, r * 0.82),
           right = circle(a + step, y, r * 0.82)
         if (far) triangle(left, right, peak, tone, 1.4)

@@ -1,8 +1,8 @@
 import * as T from 'three'
-import { Vegetation } from './vegetation'
-import { Soil } from './landMaterial'
+import { Vegetation } from './vegetation.ts'
+import { Soil } from './landMaterial.ts'
 import { weights, elevation, lattice, visibleTiles, side, type Land } from './land.ts'
-import { atmosphere } from './environment/sky'
+import { atmosphere } from './environment/sky.ts'
 import type { Level } from './format'
 
 type Tile = {

@@ -1,6 +1,6 @@
 # Poyraz Studio ve Poyraz Arcade
 
-[Grafik ayarları, mobil kalite ve Sinematik Kıyı](grafikler.md)
+[Arazi atölyesi ve Çam Geçidi](arazi.md) · [Grafik ayarları, mobil kalite ve Sinematik Kıyı](grafikler.md)
 
 ![Kristal Vadisi editörde](studio.png)
 
@@ -9,7 +9,7 @@
 ## Kodsuz ilk oyun
 
 1. Node 24+ ve pnpm 10.4.1 ile ana klasörde `pnpm install --frozen-lockfile` ve `pnpm dev` çalıştırın. Vite'ın verdiği yerel adresi açın. Uzaktan erişim için HTTPS kullanın. WebGL 2 ve Web Crypto gerekir.
-2. Alt rafta **Hazır sahneler** bölümünden Kristal Vadisi, Karlı Zirveler, Kanyon Koşusu veya Boş sahne seçin. Bir şablonu açtığınızda ayrı yerel proje oluşur. Üstte proje adına tıklayarak yeniden adlandırın veya **Projelerim** ile önceki taslağa dönün.
+2. Alt rafta **Hazır sahneler** bölümünden Çam Geçidi, Kıyı Tatbikatı, Kristal Vadisi, Karlı Zirveler, Kanyon Koşusu veya Boş sahne seçin. Bir şablonu açtığınızda ayrı yerel proje oluşur. Üstte proje adına tıklayarak yeniden adlandırın veya **Projelerim** ile önceki taslağa dönün.
 3. Nesneyi raftan sürükleyin veya eklemek için tıklayın. Sahne ağacından ya da 3B görünümden seçin. Boş alanı sürüklemek kamerayı döndürür. Fare tekerleği ve iki parmak yakınlaştırır. Nesne adına çift tıklama odaklar. Üstteki hedef düğmesi kamerayı sıfırlar.
 4. **Özellikler** panelinde adı, konumu, açıyı, ölçeği ve rengi ayarlayın. Sayısal alanlarda Enter ile onaylayın. Nesne sürüklerken Shift, X ve Z konumunu tam sayıya yuvarlar. E veya R ile nesne üzerinde yatay sürüklemek nesneyi döndürür ya da boyutlandırır. Q veya W ile konumlandırmaya dönün.
 5. **Davranış** bölümünde teması puan kazanma, engel, hızlanma, kaybetme veya bitiş eylemine bağlayın. Örneğin boş sahneye bir kristal ve geçit ekleyin. Kristali 3 puan yapıp **Dünya** altında hedefi 3 olarak belirleyin. Geçidi kristalin arkasına taşıyın.
@@ -36,7 +36,7 @@ Bu sürüm tek sahne, tek oyuncu, en fazla 120 nesne ve üstten görünümlü to
 
 ## Yerel saklama
 
-- Studio, taslakları UUID ile kaydeder. Model, HDRI veya doku içeren projeleri IndexedDB içinde, proje dizinini ve küçük projeleri localStorage içinde tutar. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
+- Studio, taslakları UUID ile kaydeder. Açık arazi, model, lightmap, HDRI veya doku içeren projeleri IndexedDB içinde, proje dizinini ve küçük projeleri localStorage içinde tutar. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
 - Arcade, paketleri içerik özetiyle IndexedDB'de saklar. Aynı dosyayı tekrar açmak yeni kopya oluşturmaz. Oyuncu ilerlemesi henüz kaydedilmez.
 - Tarayıcı verilerinin silinmesi yerel dosyaları kaldırır. Ayrı bir .poyproj yedeği indirin. Bu sürümde hesap, oyun indirme sunucusu ve bulut eşitlemesi bulunmuyor.
 

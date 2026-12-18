@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  trail,
   weights,
   landSchema,
   visibleTiles,
@@ -10,6 +11,7 @@ import {
 import { highlands } from '../packages/runtime/src/presets.ts'
 import { buildGame, openGame } from '../packages/runtime/src/format.ts'
 import { dab, defaultBrush } from '../packages/runtime/src/brush.ts'
+import { Landscape } from '../packages/runtime/src/landscape.ts'
 import { scatter } from '../packages/runtime/src/scatter.ts'
 import { Round } from '../packages/runtime/src/simulation.ts'
 test('brush crosses tile borders, supports smoothing, flatten and restores source without mutating snapshots', () => {
@@ -61,6 +63,46 @@ test('scatter is reproducible across quality tiers, exclusions and masking', () 
   assert.ok(!scatter(l, 0, 0, 'trees', [hero]).some((q) => q.x === place.x && q.z === place.z))
   const changed = dab(l, { ...defaultBrush, mode: 'paint', layer: 1, strength: 1 }, place, 0)
   assert.ok(!scatter(changed, 0, 0, 'trees', []).some((q) => q.x === place.x && q.z === place.z))
+})
+test('the generated route remains playable past a tile seam with solid trees and boulders', () => {
+  const r = new Round(highlands())
+  for (let i = 0; i < 700; i++) r.step(1 / 60, (trail(r.z - 1) - r.x) * 0.85, -1)
+  assert.equal(r.score, 3)
+  assert.equal(r.status, 'won')
+})
+test('render tiles stitch across LOD boundaries and evict their GPU data on travel', () => {
+  const level = highlands()
+  level.land!.size = 2048
+  const scene = new Landscape(level)
+  scene.update(0, 0, 5)
+  const full = scene.stats
+  assert.equal(full.total, 4096)
+  assert.equal(full.active, 121)
+  assert.equal(full.geometry, 35072)
+  const edge = scene.tiles.get('1,0')!.mesh.geometry
+  const position = edge.getAttribute('position')
+  for (let i = 1; i < 32; i += 2) {
+    const idx = 33 * i + 32
+    assert.ok(
+      Math.abs(position.getY(idx) - (position.getY(idx - 33) + position.getY(idx + 33)) * 0.5) <
+        0.00001,
+    )
+  }
+  let disposed = false
+  edge.addEventListener('dispose', () => {
+    disposed = true
+  })
+  scene.update(0, 0, 3)
+  const eco = scene.stats
+  assert.ok(eco.active === 49 && eco.geometry < full.geometry && eco.instances < full.instances)
+  scene.update(640, 470, 3)
+  assert.equal(scene.tiles.has('1,0'), false)
+  assert.ok(disposed)
+  scene.update(0, 0, 5)
+  assert.deepEqual(scene.stats, full)
+  scene.dispose()
+  assert.equal(scene.tiles.size, 0)
+  console.log({ full, eco })
 })
 test('open world stays bounded with 4096 tiles and downshifts distant geometry', () => {
   const land = landSchema.parse({ size: 2048 })

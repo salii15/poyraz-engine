@@ -1,3 +1,46 @@
+.viewport .terrain-map {
+  bottom: 53px;
+  left: 14px;
+  border-radius: 9px;
+  padding: 5px;
+  background: #191b24ee;
+  box-shadow: 0 4px 18px #0b0c1435;
+  border: 1px solid #fff2;
+}
+.viewport .terrain-map button {
+  font-size: 10px;
+  padding: 3px;
+  justify-content: space-between;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.viewport .terrain-map button svg {
+  width: 13px;
+  height: 13px;
+  color: #d1baff;
+}
+.terrain-map > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: 5px;
+  margin-top: 5px;
+}
+.viewport .terrain-map canvas {
+  cursor: crosshair;
+  width: clamp(112px, 10vw, 160px);
+  height: auto;
+}
+.terrain-map i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  background: #a462ef;
+  box-shadow: 0 0 0 3px #17072e6b;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  pointer-events: none;
+}
 .land-panel .biome-panel {
   border: 1px solid #36504b;
   background: #1f2c2c;
@@ -36,16 +79,10 @@
   border-color: #ba99ff;
   background: #433267;
 }
-.land-paint i {
+.land-paint canvas {
   width: 100%;
   height: 32px;
   border-radius: 4px;
-  background-image:
-    repeating-radial-gradient(ellipse at 25% 70%, #ffffff1a 0 1px, #0000000a 1px 3px),
-    linear-gradient(145deg, #ffffff22, #00000030);
-  background-size:
-    9px 13px,
-    100%;
 }
 .studio .template.land {
   background: linear-gradient(140deg, #36544d, #212e36);

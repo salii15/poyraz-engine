@@ -4,7 +4,7 @@ import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
 import { Engine } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
-import { preset } from '@platform/runtime/presets'
+import { highlands, preset } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
 import './player.css'
@@ -247,7 +247,8 @@ export function Launcher() {
   useEffect(() => {
     void refresh()
     const params = new URLSearchParams(location.search)
-    if (params.has('coast') || params.has('cinema'))
+    if (params.has('land')) setGame(highlands())
+    else if (params.has('coast') || params.has('cinema'))
       void coast()
         .then((level) => setGame(params.has('cinema') ? cinematic(level) : level))
         .catch((e) => setError(String(e)))
@@ -305,6 +306,9 @@ export function Launcher() {
         }
       >
         <Play size={17} /> Sinematik kıyı
+      </button>
+      <button onClick={() => setGame(highlands())}>
+        <Play size={17} /> Çam Geçidi
       </button>
       <button onClick={() => setGame(preset())}>
         <Play size={17} />

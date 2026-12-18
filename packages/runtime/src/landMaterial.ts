@@ -2,7 +2,9 @@ import * as T from 'three'
 import { hash, type Land } from './land.ts'
 
 // Four periodic micro-height fields share a filtered RGBA sampler.
-function grain() {
+let cached: Uint8Array<ArrayBuffer> | undefined
+export function soilPixels() {
+  if (cached) return cached
   const size = 256,
     data = new Uint8Array(size * size * 4)
   function octave(x: number, y: number, n: number) {
@@ -31,7 +33,11 @@ function grain() {
       data[k + 2] = 255 * (0.34 * a + 0.33 * ridges + 0.18 * c + 0.15 * d)
       data[k + 3] = 255 * (0.56 * a + 0.28 * b + 0.16 * d)
     }
-  const tex = new T.DataTexture(data, size, size, T.RGBAFormat)
+  cached = data
+  return data
+}
+function grain() {
+  const tex = new T.DataTexture(soilPixels(), 256, 256, T.RGBAFormat)
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   tex.magFilter = T.LinearFilter
   tex.minFilter = T.LinearMipmapLinearFilter

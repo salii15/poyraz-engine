@@ -7,6 +7,7 @@ if (
   import.meta.env.MODE === 'mobile' ||
   query.has('player') ||
   query.has('coast') ||
+  query.has('land') ||
   query.has('cinema')
 ) {
   document.title = 'Poyraz Arcade'

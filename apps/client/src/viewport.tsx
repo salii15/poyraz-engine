@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LandMap } from './landMap'
 import { useLandPointer } from './landPointer'
 import { tools, type Brush } from '@platform/runtime/brush'
 import type { Land } from '@platform/runtime/land'
@@ -342,6 +343,7 @@ export function Viewport(props: Props) {
           </label>
         </div>
       )}
+      {props.level.land && !meter && <LandMap land={props.level.land} world={props.instance} />}
       <div className="scene-status">
         <Box size={14} />
         3B <i /> <b />

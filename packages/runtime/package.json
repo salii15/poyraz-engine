@@ -5,6 +5,7 @@
   "private": true,
   "exports": {
     "./brush": "./src/brush.ts",
+    "./landMaterial": "./src/landMaterial.ts",
     "./land": "./src/land.ts",
     "./graphics": "./src/graphics.ts",
     "./panorama": "./src/panorama.ts",

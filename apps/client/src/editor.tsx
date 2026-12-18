@@ -97,6 +97,18 @@ const templates = [
   ['empty', 'Boş sahne'],
 ] as const
 
+// Reuse the byte count for unchanged terrain patches across history snapshots.
+const patchSizes = new WeakMap<object, number>()
+function terrainBytes(level: Level) {
+  if (!level.land) return 0
+  let total = 0
+  for (const tile of Object.values(level.land.tiles)) {
+    const size = patchSizes.get(tile) ?? JSON.stringify(tile).length
+    patchSizes.set(tile, size)
+    total += size + 14
+  }
+  return total
+}
 function source(level: Level): Source {
   return { level, version: 1, selected: level.entities[0]!.id }
 }
@@ -192,10 +204,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       0,
     )
     if (
-      size + (next.panorama?.data.length ?? 0) + (next.bake?.data.length ?? 0) > 23 * 1024 * 1024 ||
+      size +
+        terrainBytes(next) +
+        (next.panorama?.data.length ?? 0) +
+        (next.bake?.data.length ?? 0) >
+        23 * 1024 * 1024 ||
       (next.textures?.length ?? 0) > 64
     ) {
-      notify('Paket bütçesi dolu. Daha küçük dokular seçin.')
+      if (p.land) viewWorld.current?.landscape?.sync(p.land)
+      notify('Paket bütçesi dolu. Bu değişiklik kaydedilmedi.')
       return
     }
     commit({ level: next, selected: id, version: 1 })

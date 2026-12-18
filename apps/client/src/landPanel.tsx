@@ -14,10 +14,38 @@ import {
   Mountain,
 } from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
+import { useEffect, useRef } from 'react'
+import { soilPixels } from '@platform/runtime/landMaterial'
 import { soilNames, type Land } from '@platform/runtime/land'
 import { tools, type Brush } from '@platform/runtime/brush'
 import './land.css'
 
+function Swatch({ index, layer }: { index: number; layer: Land['layers'][number] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = ref.current!.getContext('2d')!
+    const data = soilPixels(),
+      image = ctx.createImageData(104, 64)
+    const rgb = parseInt(layer.color.slice(1), 16)
+    const read = (x: number, y: number) => data[((x & 255) + 256 * (y & 255)) * 4 + index]! / 255
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 104; x++) {
+        const u = Math.floor(x * layer.repeat),
+          v = Math.floor(y * layer.repeat),
+          k = 4 * (x + 104 * y)
+        const light =
+          1 +
+          (read(u, v) - 0.5) * 0.5 +
+          layer.relief * (read(u - 1, v - 1) - read(u + 1, v + 1)) * 0.95
+        image.data[k] = (rgb >> 16) * light
+        image.data[k + 1] = ((rgb >> 8) & 255) * light
+        image.data[k + 2] = (rgb & 255) * light
+        image.data[k + 3] = 255
+      }
+    ctx.putImageData(image, 0, 0)
+  }, [layer, index])
+  return <canvas ref={ref} aria-hidden="true" width={104} height={64} />
+}
 export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
 const icons = {
   clear: Scissors,
@@ -140,7 +168,7 @@ export function LandPanel({
             aria-pressed={brush.mode === 'paint' && i === brush.layer}
             onClick={() => apply({ ...brush, layer: i, mode: 'paint' })}
           >
-            <i style={{ backgroundColor: land.layers[i]!.color }} />
+            <Swatch index={i} layer={land.layers[i]!} />
             {name}
           </button>
         ))}

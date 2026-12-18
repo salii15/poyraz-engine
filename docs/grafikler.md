@@ -23,7 +23,7 @@
 | Volumetrik sis | Renk, yoğunluk, yükseklik ve türbülansı ayarlayın. Örnekler kamera ışını boyunca ilk yüzeye veya en fazla 115 birime kadar toplanır. Saçılım güneş yönünü izler. Hacim içinde gölge haritası örneklenmez. Kıyı sahnesinin uzaklık sisi ayrıca çalışır. |
 | Post-processing | ACES Filmic, AgX veya Neutral ton eşleme, kenar yumuşatma, eşikli bloom ve renk düzenleme mevcuttur. Kontrast, doygunluk, sıcaklık, köşe karartma ve film grenini renk düzenleme altında ayarlayın. |
 
-HDR dosyası 2:1 oranında, 64 × 32 ile 4096 × 2048 arasında ve en fazla 12 MiB olmalıdır. Standart `-Y … +X …` yönü desteklenir. Proje ve oyun paketlerinin boyut sınırı 24 MiB'dir. Gömülü dosyalar Base64 ile büyüdüğü için diğer modeller ve dokulara da yer ayırın. Proje kaynak HDR dosyasını tutar. Oyun paketine yalnızca etkin özel HDR eklenir. Motor 5, sürüm 1–4 oyunlarını da açar. Efekt ayarları bulunmayan projelerde yeni ekran efektleri kapalıdır.
+HDR dosyası 2:1 oranında, 64 × 32 ile 4096 × 2048 arasında ve en fazla 12 MiB olmalıdır. Standart `-Y … +X …` yönü desteklenir. Proje ve oyun paketlerinin boyut sınırı 24 MiB'dir. Gömülü dosyalar Base64 ile büyüdüğü için diğer modeller ve dokulara da yer ayırın. Proje kaynak HDR dosyasını tutar. Oyun paketine yalnızca etkin özel HDR eklenir. Motor 6, sürüm 1–5 oyunlarını da açar. [Açık arazi](arazi.md) paketleri motor 6 gerektirir. Efekt ayarları bulunmayan projelerde yeni ekran efektleri kapalıdır.
 
 ## Profil sınırları
 
