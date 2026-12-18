@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Poyraz</string>
+    <string name="title_activity_main">Poyraz</string>
+    <string name="package_name">dev.poyraz.lab</string>
+    <string name="custom_url_scheme">dev.poyraz.lab</string>
+</resources>

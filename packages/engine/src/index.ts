@@ -1,0 +1,201 @@
+import { Scene, WebGLRenderer, type Camera } from 'three'
+import { FixedClock } from './clock'
+import { Input, type Actions } from './input'
+import { releaseTree, loadGLB } from './resources'
+
+export type { Actions }
+export type Quality = 'low' | 'auto' | 'high'
+export interface FrameStats {
+  fps: number
+  width: number
+  height: number
+  calls: number
+  triangles: number
+}
+export interface GameContext {
+  scene: Scene
+  signal: AbortSignal
+  loadModel: (url: string) => ReturnType<typeof loadGLB>
+}
+export interface GameModule {
+  readonly camera: Camera
+  readonly bindings: Record<string, string>
+  load(context: GameContext): Promise<void>
+  start(): void
+  resize(aspect: number): void
+  update(dt: number, input: Actions): void
+  render(alpha: number): void
+  audio?(context: AudioContext): void
+  pause?(): void
+  resume?(): void
+  dispose(): void
+}
+
+type Hooks = {
+  stats: (data: FrameStats) => void
+  error: (error: unknown) => void
+}
+export class Engine {
+  private readonly clock = new FixedClock()
+  private readonly renderer: WebGLRenderer
+  private readonly scene = new Scene()
+  private readonly input: Input
+  private readonly observer: ResizeObserver
+  private readonly lifetime = new AbortController()
+  private sound?: AudioContext
+  private muted = true
+  private started = false
+  private ready = false
+  private paused = false
+  private running = false
+  private lastSample = 0
+  private frames = 0
+  private quality: Quality = 'auto'
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private game: GameModule,
+    private hooks: Hooks,
+  ) {
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+    if (!context) throw Error('Bu cihazda WebGL 2 kullanılamıyor.')
+    this.renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true })
+    this.renderer.shadowMap.enabled = true
+    this.input = new Input(canvas, game.bindings)
+    this.observer = new ResizeObserver(this.resize)
+    this.observer.observe(canvas)
+    const { signal } = this.lifetime
+    document.addEventListener('visibilitychange', this.reconcile, { signal })
+    canvas.addEventListener(
+      'webglcontextlost',
+      (e) => {
+        e.preventDefault()
+        this.fail(Error('Grafik bağlantısı kesildi.'))
+      },
+      { signal },
+    )
+  }
+
+  async start() {
+    if (this.started || this.lifetime.signal.aborted)
+      throw Error('Bu motor oturumu yeniden başlatılamaz.')
+    this.started = true
+    const { signal } = this.lifetime
+    try {
+      await this.game.load({ scene: this.scene, signal, loadModel: (url) => loadGLB(url, signal) })
+      if (signal.aborted) return false
+      this.game.start()
+      this.ready = true
+      this.resize()
+      this.reconcile()
+      return true
+    } catch (error) {
+      if (!signal.aborted) this.fail(error)
+      return false
+    }
+  }
+
+  refresh() {
+    if (this.ready && !this.running) this.draw(0)
+  }
+
+  setPaused(value: boolean) {
+    this.paused = value
+    this.reconcile()
+  }
+
+  setQuality(value: Quality) {
+    this.quality = value
+    this.renderer.shadowMap.enabled = value !== 'low'
+    this.resize()
+  }
+
+  async setSound(enabled: boolean) {
+    if (enabled && !this.sound) {
+      this.sound = new AudioContext()
+      this.game.audio?.(this.sound)
+    }
+    this.muted = !enabled
+    await this.syncSound()
+  }
+
+  private syncSound() {
+    if (!this.sound || this.sound.state === 'closed') return
+    return this.running && !this.muted ? this.sound.resume() : this.sound.suspend()
+  }
+
+  private reconcile = () => {
+    const next = this.ready && !document.hidden && !this.paused
+    if (next === this.running) return
+    this.running = next
+    this.clock.reset()
+    this.input.reset()
+    this.frames = 0
+    this.lastSample = performance.now()
+    if (next) this.game.resume?.()
+    else this.game.pause?.()
+    this.renderer.setAnimationLoop(next ? this.frame : null)
+    void this.syncSound()?.catch(() => {
+      this.muted = true
+    })
+  }
+
+  private resize = () => {
+    if (!this.ready) return
+    const { clientWidth: w, clientHeight: h } = this.canvas
+    if (!w || !h) return
+    const limit = { low: 900000, auto: 2400000, high: 4500000 }[this.quality]
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(limit / (w * h))))
+    this.renderer.setSize(w, h, false)
+    this.game.resize(w / h)
+    this.draw(0)
+  }
+
+  private draw(alpha: number) {
+    this.game.render(alpha)
+    this.renderer.render(this.scene, this.game.camera)
+  }
+
+  private frame = (now: number) => {
+    if (!this.running) return
+    try {
+      const alpha = this.clock.advance(now, (dt) => this.game.update(dt, this.input.consume()))
+      this.draw(alpha)
+      if (this.frames === 0) this.lastSample = now
+      this.frames++
+      if (now - this.lastSample >= 600) {
+        const { calls, triangles } = this.renderer.info.render
+        const { width, height } = this.canvas
+        this.hooks.stats({
+          fps: Math.round(((this.frames - 1) * 1000) / (now - this.lastSample)),
+          width,
+          height,
+          calls,
+          triangles,
+        })
+        this.frames = 0
+        this.lastSample = now
+      }
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+
+  private fail(error: unknown) {
+    this.dispose()
+    this.hooks.error(error)
+  }
+
+  dispose() {
+    if (this.lifetime.signal.aborted) return
+    this.lifetime.abort()
+    this.ready = false
+    this.reconcile()
+    this.observer.disconnect()
+    this.input.dispose()
+    void this.sound?.close()
+    this.game.dispose()
+    releaseTree(this.scene)
+    this.renderer.dispose()
+  }
+}

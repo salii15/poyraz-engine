@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "name": "@platform/island",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@platform/engine": "workspace:*",
+    "three": "0.187.0"
+  }
+}
