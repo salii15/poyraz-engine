@@ -351,7 +351,8 @@ export function Viewport(props: Props) {
       </div>
       {props.brush ? (
         <div className="land-active">
-          <b>{tools[props.brush.mode]}</b> · {props.brush.radius} m
+          <b>{tools[props.brush.mode]}</b> ·{' '}
+          {props.brush.mode === 'path' ? 'Tıkla / sürükle' : props.brush.radius + ' m'}
         </div>
       ) : (
         <div className="tips">

@@ -1,3 +1,4 @@
+import { crossing } from './paths.ts'
 import {
   hash,
   noise,
@@ -43,6 +44,7 @@ export function scatter(
       if (hash(a, b, seed + 1) > density * fraction) continue
       const x = (i + (u + 0.15 + 0.7 * hash(a, b, seed + 2)) / count) * side,
         z = (j + (v + 0.15 + 0.7 * hash(a, b, seed + 3)) / count) * side
+      if ((crossing(l.paths, x, z)?.edge ?? 10) < 0.6) continue
       const tx = Math.round(x),
         tz = Math.round(z)
       const mask = l.tiles[tileKey(tx, tz)]?.mask?.[indexAt(tx, tz)] ?? 0

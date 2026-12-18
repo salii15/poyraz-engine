@@ -1,3 +1,4 @@
+import { graded, pathSchema } from './paths.ts'
 import { heightSchema, sampleHeight } from './height.ts'
 import { z } from 'zod'
 export const side = 32
@@ -40,6 +41,11 @@ const patch = z.strictObject({
 })
 export const landSchema = z
   .strictObject({
+    paths: z
+      .array(pathSchema)
+      .max(24)
+      .default([])
+      .refine((ps) => new Set(ps.map((p) => p.id)).size === ps.length),
     heightmap: heightSchema.optional(),
     nature: z
       .strictObject({
@@ -129,7 +135,8 @@ export function baseHeight(l: Land, x: number, z: number) {
 }
 export function lattice(l: Land, x: number, z: number) {
   const value = l.tiles[tileKey(x, z)]?.heights?.[indexAt(x, z)]
-  return value === undefined || value === untouched ? baseHeight(l, x, z) : value / 100
+  const raw = value === undefined || value === untouched ? baseHeight(l, x, z) : value / 100
+  return l.paths.length ? graded(l.paths, x, z, raw) : raw
 }
 // Match the diagonal of the two triangles in each Cannon heightfield cell.
 export function elevation(l: Land | undefined, x: number, z: number) {

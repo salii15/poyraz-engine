@@ -9,6 +9,7 @@ import {
   untouched,
 } from './land.ts'
 export const tools = {
+  path: 'Spline',
   clear: 'Temizle',
   grow: 'Geri ekle',
   paint: 'Boya',
@@ -23,6 +24,7 @@ export const tools = {
 }
 export type Brush = {
   mode: keyof typeof tools
+  pathId?: string
   layer: number
   radius: number
   strength: number
@@ -38,7 +40,7 @@ export const defaultBrush: Brush = {
 type Point = { x: number; z: number }
 // Copy only painted channels. Old snapshots stay safe for undo and project saves.
 export function dab(l: Land, b: Brush, point: Point, target: number, previous?: Point): Land {
-  if (b.mode === 'pan' || b.mode === 'orbit') return l
+  if (b.mode === 'path' || b.mode === 'pan' || b.mode === 'orbit') return l
   const base = previous ?? point
   const delta = Math.hypot(point.x - base.x, point.z - base.z)
   const spacing = Math.max(0.48, b.radius * 0.24)

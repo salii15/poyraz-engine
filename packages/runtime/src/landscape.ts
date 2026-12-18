@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { crossing } from './paths.ts'
+import { Waterways, PathGuide } from './waterways.ts'
 import { Vegetation } from './vegetation.ts'
 import { Soil } from './landMaterial.ts'
 import { weights, elevation, lattice, visibleTiles, side, type Land } from './land.ts'
@@ -14,6 +16,7 @@ type Tile = {
   j: number
 }
 function surface(l: Land, i: number, j: number, step: number, stitch: number) {
+  const roads: number[] = []
   const splat: number[] = []
   const verts: number[] = [],
     normals: number[] = [],
@@ -35,6 +38,8 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
             ? (lattice(l, x - step, z) + lattice(l, x + step, z)) / 2
             : lattice(l, x, z)
       verts.push(x, y, z)
+      const path = crossing(l.paths, x, z)
+      roads.push(path?.path.kind === 'road' ? path.edge : 3)
       vector
         .set(
           lattice(l, x - 1, z) - lattice(l, x + 1, z),
@@ -50,6 +55,7 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
   geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
+  geo.setAttribute('roadEdge', new T.Float32BufferAttribute(roads, 1))
   geo.setAttribute('blend', new T.Float32BufferAttribute(splat, 4))
   geo.setIndex(indices)
   geo.computeBoundingSphere()
@@ -57,6 +63,8 @@ function surface(l: Land, i: number, j: number, step: number, stitch: number) {
 }
 export class Landscape {
   root = new T.Group()
+  guide = new PathGuide()
+  private water: Waterways
   private vegetation = new Vegetation()
   private entities: Level['entities']
   private soil: Soil
@@ -107,7 +115,9 @@ export class Landscape {
     this.ring.visible = false
     this.ring.frustumCulled = false
     this.ring.renderOrder = 50
-    this.root.add(this.sky.sky, this.ring)
+    this.water = new Waterways(this.sky.uniforms.time)
+    this.water.sync(this.data.paths)
+    this.root.add(this.sky.sky, this.ring, this.water.root, this.guide.root)
   }
   textures(level: Level, low: boolean) {
     return this.soil.maps.update(this.data, level.textures ?? [], low ? 256 : 512)
@@ -120,7 +130,9 @@ export class Landscape {
     if (old === next && !moved) return
     if (old.layers !== next.layers) this.soil.sync(next)
     this.last = ''
+    if (old.paths !== next.paths) this.water.sync(next.paths)
     const all =
+      old.paths !== next.paths ||
       old.heightmap !== next.heightmap ||
       old.size !== next.size ||
       old.relief !== next.relief ||
@@ -206,6 +218,8 @@ export class Landscape {
     this.ring.material.dispose()
     this.ring.geometry.dispose()
     this.vegetation.dispose()
+    this.guide.dispose()
+    this.water.clear()
     this.soil.dispose()
     this.sky.sky.geometry.dispose()
     this.sky.sky.material.dispose()

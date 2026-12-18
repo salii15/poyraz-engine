@@ -75,12 +75,12 @@ export class Soil {
         soilDepth: { value: this.detail },
       })
       shader.vertexShader =
-        'attribute vec4 blend; varying vec4 vBlend; varying vec3 vTerrain;\n' +
+        'attribute float roadEdge; varying float vEdge; attribute vec4 blend; varying vec4 vBlend; varying vec3 vTerrain;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `
         #include <begin_vertex>
-        vBlend=blend;vTerrain=position;`,
+        vEdge=roadEdge;vBlend=blend;vTerrain=position;`,
         )
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <aomap_fragment>',
@@ -90,7 +90,7 @@ export class Soil {
       )
       shader.fragmentShader =
         `
-        varying vec4 vBlend; varying vec3 vTerrain;
+        varying float vEdge; varying vec4 vBlend; varying vec3 vTerrain;
         uniform vec3 soilColors[4];
         uniform highp sampler2DArray soilBase,soilN,soilORM;
         uniform vec4 soilFlags[4];
@@ -131,7 +131,11 @@ export class Soil {
           metalnessFactor+=w[idx]*orm.b;
           soilOcclusion+=w[idx]*orm.r;
         }
-        roughnessFactor=clamp(roughnessFactor,.04,1.);
+        float asphalt=1.-smoothstep(-.12,.12,vEdge);
+        float stripe=1.-smoothstep(.045,.1,abs(vEdge+.32));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.049,.056)*(.55+grains.x)+vec3(.72,.68,.5)*stripe,asphalt);
+        metalnessFactor*=1.-asphalt;
+        roughnessFactor=mix(clamp(roughnessFactor,.04,1.),.82,asphalt);
         vec3 axisX=mat3(viewMatrix)*vec3(1.,0.,0.);
         vec3 tangentX=normalize(axisX-normal*dot(axisX,normal));
         normal=normalize(normal+tangentX*slopes.x+cross(normal,tangentX)*slopes.y);

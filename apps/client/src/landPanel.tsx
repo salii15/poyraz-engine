@@ -1,4 +1,6 @@
+import { PathPanel } from './pathPanel'
 import {
+  Spline,
   Trees,
   Sprout,
   Scissors,
@@ -49,6 +51,7 @@ function Swatch({ index, layer }: { index: number; layer: Land['layers'][number]
 }
 export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
 const icons = {
+  path: Spline,
   clear: Scissors,
   grow: Sprout,
   paint: Paintbrush,
@@ -122,6 +125,12 @@ export function LandPanel({
         {tool('pan')}
         {tool('orbit')}
       </div>
+      <PathPanel
+        brush={brush}
+        apply={apply}
+        paths={land.paths}
+        save={(paths) => patch({ paths })}
+      />
       <HeightImport level={level} edit={edit} />
       <details className="biome-panel">
         <summary>

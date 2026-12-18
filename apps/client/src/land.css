@@ -1,3 +1,20 @@
+.curve-select {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.curve-select select {
+  flex: 1;
+  min-width: 0;
+  background: #171c25;
+  color: #cdd7e4;
+  border: 1px solid #374253;
+  padding: 6px;
+  border-radius: 5px;
+}
+.spline-panel summary small {
+  margin-left: auto;
+}
 .map-load,
 .soil-uploads label {
   display: flex;

@@ -9,6 +9,7 @@ type Active = {
   original: Land
   value: Land
   tool: Brush
+  index?: number
   target: number
   last?: Vector3
   x: number
@@ -28,12 +29,19 @@ export function useLandPointer(
     active.current = null
     w.dragBlocked = false
     w.landscape?.cursor()
-    if (cancel || land !== g.original) w.landscape?.sync(land ?? g.original)
-    else if (g.value !== g.original) save(g.value)
+    if (cancel || land !== g.original) {
+      w.landscape?.sync(land ?? g.original)
+      w.landscape?.guide.show(
+        g.tool.mode === 'path' ? land?.paths.find((p) => p.id === g.tool.pathId) : undefined,
+      )
+    } else if (g.value !== g.original) save(g.value)
   }
   useEffect(() => {
     finish(true)
     instance.current?.landscape?.cursor()
+    instance.current?.landscape?.guide.show(
+      brush?.mode === 'path' ? land?.paths.find((p) => p.id === brush.pathId) : undefined,
+    )
   }, [brush, land])
   // Sample the pre-stroke heightfield so a growing hill cannot drag the brush toward the camera.
   function hit(w: World, e: Event) {
@@ -59,6 +67,22 @@ export function useLandPointer(
     return null
   }
   function stamp(w: World, g: Active, p: Vector3) {
+    if (g.tool.mode === 'path') {
+      const path = g.original.paths.find((s) => s.id === g.tool.pathId)
+      if (!path) return
+      if (g.index === undefined) {
+        const near = path.points.findIndex((v) => Math.hypot(v.x - p.x, v.z - p.z) < 0.9)
+        g.index = near < 0 ? path.points.length : near
+      }
+      if (g.index >= 64) return
+      const points = path.points.slice()
+      const bare = { ...g.original, paths: g.original.paths.filter((s) => s !== path) }
+      points[g.index] = { x: p.x, z: p.z, y: elevation(bare, p.x, p.z) }
+      const next = { ...path, points }
+      g.value = { ...g.original, paths: g.original.paths.map((s) => (s === path ? next : s)) }
+      w.landscape!.guide.show(next)
+      return
+    }
     const next = dab(g.value, g.tool, p, g.target, g.last)
     if (next === g.value) return
     g.value = next
@@ -93,6 +117,26 @@ export function useLandPointer(
         x: e.clientX,
         y: e.clientY,
       }
+      if (tool.mode === 'path') {
+        const path = land.paths.find((p) => p.id === tool.pathId)
+        if (path) {
+          const rect = e.currentTarget.getBoundingClientRect()
+          const i = path.points.findIndex((p) => {
+            const pos = new Vector3(
+              p.x,
+              (path.kind === 'lake' ? path.points[0]!.y : p.y) + path.offset,
+              p.z,
+            ).project(w.camera)
+            return (
+              Math.hypot(
+                rect.left + (pos.x + 1) * rect.width * 0.5 - e.clientX,
+                rect.top + (1 - pos.y) * rect.height * 0.5 - e.clientY,
+              ) < 13
+            )
+          })
+          if (i >= 0) g.index = i
+        }
+      }
       active.current = g
       if (point && tool.mode !== 'pan') stamp(w, g, point)
     },
@@ -110,7 +154,7 @@ export function useLandPointer(
       } else if (brush.mode !== 'orbit' && brush.mode !== 'pan') {
         const p = hit(w, e)
         if (p && g) stamp(w, g, p)
-        else w.landscape.cursor(p ?? undefined, brush.radius)
+        else w.landscape.cursor(p ?? undefined, brush.mode === 'path' ? 0.5 : brush.radius)
       }
     },
     onPointerLeave: () => instance.current?.landscape?.cursor(),
