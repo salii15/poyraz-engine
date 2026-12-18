@@ -1,3 +1,4 @@
+import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
 import { coast } from './coast'
 import { importModel } from '@platform/runtime/model'
@@ -107,7 +108,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [deleting, confirmDelete] = useState('')
   const [saved, save] = useState(true)
   const [playing, play] = useState(false)
-  const [world, toggle] = useState(false)
+  const [brush, applyBrush] = useState(defaultBrush)
+  const [landTab, openLand] = useState(!!opened.doc.level.land)
+  const [world, toggle] = useState(!!opened.doc.level.land)
   const [expanded, expand] = useState(false)
   const [search, filter] = useState('')
   const [tab, setTab] = useState('objects')
@@ -312,6 +315,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     redo.current = []
     setId(nextId)
     setDoc(next)
+    openLand(!!next.level.land)
+    applyBrush(defaultBrush)
     toggle(!!next.level.land)
     filter('')
     setPhone('')
@@ -514,6 +519,12 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         level={p}
         selected={e.id}
         paused={playing || panel === 'graph'}
+        brush={world && landTab && p.land ? brush : undefined}
+        sculpt={(land) => change({ ...p, land })}
+        exitBrush={() => {
+          toggle(false)
+          openLand(false)
+        }}
         choose={select}
         change={update}
         drop={add}
@@ -528,7 +539,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         graph={() => openPanel('graph')}
         thumb={previews[e.kind]}
         world={world}
-        toggle={toggle}
+        terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
+        openLand={() => {
+          toggle(true)
+          openLand(true)
+        }}
+        toggle={(v) => {
+          toggle(v)
+          openLand(false)
+        }}
         set={update}
         edit={change}
         duplicate={duplicate}

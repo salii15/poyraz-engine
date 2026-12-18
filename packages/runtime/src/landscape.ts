@@ -1,15 +1,16 @@
 import * as T from 'three'
-import { lattice, visibleTiles, side, type Land } from './land.ts'
+import { elevation, lattice, visibleTiles, side, type Land } from './land.ts'
 import { atmosphere } from './environment/sky'
 import type { Level } from './format'
 
 type Tile = {
   mesh: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
+  stitch: number
   step: number
   i: number
   j: number
 }
-function surface(l: Land, i: number, j: number, step: number) {
+function surface(l: Land, i: number, j: number, step: number, stitch: number) {
   const verts: number[] = [],
     normals: number[] = [],
     indices: number[] = []
@@ -20,7 +21,16 @@ function surface(l: Land, i: number, j: number, step: number) {
     for (let u = 0; u <= n; u++) {
       const x = i * side + u * step,
         z = j * side + v * step
-      verts.push(x, lattice(l, x, z), z)
+      // Collapse odd edge samples onto the straight edge of the next coarser tile.
+      const edgeZ = (u === 0 && stitch & 1) || (u === n && stitch & 2)
+      const edgeX = (v === 0 && stitch & 4) || (v === n && stitch & 8)
+      const y =
+        edgeZ && v % 2
+          ? (lattice(l, x, z - step) + lattice(l, x, z + step)) / 2
+          : edgeX && u % 2
+            ? (lattice(l, x - step, z) + lattice(l, x + step, z)) / 2
+            : lattice(l, x, z)
+      verts.push(x, y, z)
       vector
         .set(
           lattice(l, x - 1, z) - lattice(l, x + 1, z),
@@ -32,23 +42,6 @@ function surface(l: Land, i: number, j: number, step: number) {
       const a = v * stride + u
       if (u < n && v < n) indices.push(a, a + stride, a + stride + 1, a, a + stride + 1, a + 1)
     }
-  // Vertical skirts cover transitions between different grid resolutions.
-  const edges = [
-    (k: number) => k,
-    (k: number) => n + k * stride,
-    (k: number) => stride * stride - 1 - k,
-    (k: number) => (n - k) * stride,
-  ]
-  for (const edge of edges) {
-    const start = verts.length / 3
-    for (let k = 0; k <= n; k++) {
-      const a = edge(k),
-        p = 3 * a
-      verts.push(verts[p]!, verts[p + 1]! - 16, verts[p + 2]!)
-      normals.push(normals[p]!, normals[p + 1]!, normals[p + 2]!)
-      if (k < n) indices.push(a, edge(k + 1), start + k, start + k, edge(k + 1), start + k + 1)
-    }
-  }
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
   geo.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
@@ -63,10 +56,37 @@ export class Landscape {
   tiles = new Map<string, Tile>()
   data: Land
   private last = ''
+  private ring = new T.LineLoop(
+    new T.BufferGeometry().setAttribute(
+      'position',
+      new T.BufferAttribute(new Float32Array(96 * 3), 3),
+    ),
+    new T.LineBasicMaterial({
+      color: 0xffed96,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  )
+  cursor(p?: T.Vector3, radius = 1) {
+    this.ring.visible = !!p
+    if (!p) return
+    const pos = this.ring.geometry.getAttribute('position')
+    for (let i = 0; i < pos.count; i++) {
+      const a = (i * Math.PI * 2) / pos.count,
+        x = p.x + Math.cos(a) * radius,
+        z = p.z + Math.sin(a) * radius
+      pos.setXYZ(i, x, elevation(this.data, x, z) + 0.08, z)
+    }
+    pos.needsUpdate = true
+  }
   constructor(level: Level) {
     this.data = level.land!
     this.sky = atmosphere(level.light, 0.008)
-    this.root.add(this.sky.sky)
+    this.ring.visible = false
+    this.ring.frustumCulled = false
+    this.ring.renderOrder = 50
+    this.root.add(this.sky.sky, this.ring)
   }
   sync(next: Land) {
     const old = this.data
@@ -74,14 +94,14 @@ export class Landscape {
     if (old === next) return
     this.last = ''
     const all = old.relief !== next.relief || old.seed !== next.seed
-    for (const [id, tile] of this.tiles) {
+    for (const tile of this.tiles.values()) {
       let changed = all
       for (let x = tile.i - 1; x <= tile.i + 1 && !changed; x++)
         for (let z = tile.j - 1; z <= tile.j + 1; z++) {
           const key = x + ',' + z
           if (old.tiles[key] !== next.tiles[key]) changed = true
         }
-      if (changed) this.drop(id, tile)
+      if (changed) tile.step = 0
     }
   }
   private drop(id: string, tile: Tile) {
@@ -94,15 +114,21 @@ export class Landscape {
     if (this.last === key) return
     this.last = key
     const needed = visibleTiles(this.data, x, z, radius)
-    const keep = new Set(needed.map((t) => t.id))
+    const keep = new Map(needed.map((t) => [t.id, t.step]))
     for (const [id, tile] of this.tiles) if (!keep.has(id)) this.drop(id, tile)
     for (const { id, i, j, step } of needed) {
       const old = this.tiles.get(id)
-      if (old?.step === step) continue
+      const stitch = [
+        [i - 1, j],
+        [i + 1, j],
+        [i, j - 1],
+        [i, j + 1],
+      ].reduce((mask, p, k) => mask | ((keep.get(p.join(',')) ?? 0) > step ? 1 << k : 0), 0)
+      if (old?.step === step && old.stitch === stitch) continue
       if (old) this.drop(id, old)
-      const mesh = new T.Mesh(surface(this.data, i, j, step), this.material)
+      const mesh = new T.Mesh(surface(this.data, i, j, step, stitch), this.material)
       mesh.receiveShadow = true
-      this.tiles.set(id, { i, j, mesh, step })
+      this.tiles.set(id, { i, j, mesh, step, stitch })
       this.root.add(mesh)
     }
   }
@@ -116,6 +142,8 @@ export class Landscape {
   }
   dispose() {
     for (const [id, tile] of this.tiles) this.drop(id, tile)
+    this.ring.material.dispose()
+    this.ring.geometry.dispose()
     this.material.dispose()
     this.sky.sky.geometry.dispose()
     this.sky.sky.material.dispose()

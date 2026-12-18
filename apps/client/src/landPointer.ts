@@ -1,0 +1,121 @@
+import { useRef, useEffect, type PointerEvent } from 'react'
+import { dab, type Brush } from '@platform/runtime/brush'
+import { elevation, type Land } from '@platform/runtime/land'
+import type { World } from '@platform/runtime/world'
+import { Vector3 } from 'three'
+type Event = PointerEvent<HTMLCanvasElement>
+type Active = {
+  pointer: number
+  original: Land
+  value: Land
+  tool: Brush
+  target: number
+  last?: Vector3
+  x: number
+  y: number
+}
+export function useLandPointer(
+  instance: { current: World | null },
+  brush: Brush | undefined,
+  land: Land | undefined,
+  save: (l: Land) => void,
+) {
+  const active = useRef<Active | null>(null)
+  function finish(cancel: boolean, pointer?: number) {
+    const g = active.current,
+      w = instance.current
+    if (!g || !w || (pointer !== undefined && pointer !== g.pointer)) return
+    active.current = null
+    w.dragBlocked = false
+    w.landscape?.cursor()
+    if (cancel || land !== g.original) w.landscape?.sync(land ?? g.original)
+    else if (g.value !== g.original) save(g.value)
+  }
+  useEffect(() => {
+    finish(true)
+    instance.current?.landscape?.cursor()
+  }, [brush, land])
+  // Sample the pre-stroke heightfield so a growing hill cannot drag the brush toward the camera.
+  function hit(w: World, e: Event) {
+    const ray = w.ray(e.currentTarget, e.clientX, e.clientY)
+    const src = active.current?.original
+    if (!src) return w.ground(ray)
+    const p = new Vector3()
+    const below = (t: number) => {
+      ray.ray.at(t, p)
+      return p.y <= elevation(src, p.x, p.z)
+    }
+    for (let d = 0.5; d <= 180; d += 0.5) {
+      if (!below(d)) continue
+      let a = d - 0.5,
+        b = d
+      for (let i = 0; i < 8; i++) {
+        const m = (a + b) / 2
+        if (below(m)) b = m
+        else a = m
+      }
+      return Math.max(Math.abs(p.x), Math.abs(p.z)) <= src.size / 2 ? p : null
+    }
+    return null
+  }
+  function stamp(w: World, g: Active, p: Vector3) {
+    const next = dab(g.value, g.tool, p, g.target, g.last)
+    if (next === g.value) return
+    g.value = next
+    g.last = p
+    w.landscape!.sync(next)
+    w.landscape!.cursor(p, g.tool.radius)
+  }
+  return {
+    onContextMenu: (e: React.MouseEvent) => {
+      if (land) e.preventDefault()
+    },
+    onPointerDownCapture: (e: Event) => {
+      const w = instance.current
+      if (!w?.landscape || !land || !brush || !(e.button === 0 || e.button === 2)) return
+      if (active.current) {
+        finish(true)
+        return
+      }
+      if (brush.mode === 'orbit' && e.button === 0) return
+      e.stopPropagation()
+      const tool = e.button === 2 ? { ...brush, mode: 'pan' as const } : brush
+      const point = hit(w, e)
+      if (!point && tool.mode !== 'pan') return
+      e.currentTarget.setPointerCapture(e.pointerId)
+      w.dragBlocked = true
+      const g: Active = {
+        tool,
+        original: land,
+        value: land,
+        pointer: e.pointerId,
+        target: point?.y ?? 0,
+        x: e.clientX,
+        y: e.clientY,
+      }
+      active.current = g
+      if (point && tool.mode !== 'pan') stamp(w, g, point)
+    },
+    onPointerMoveCapture: (e: Event) => {
+      const w = instance.current,
+        g = active.current
+      if (!w?.landscape || !brush) return
+      if (g && g.pointer !== e.pointerId) return
+      if (g?.tool.mode === 'pan') {
+        const scale = 30 / e.currentTarget.clientHeight
+        w.pan((g.x - e.clientX) * scale, (g.y - e.clientY) * scale * 1.5)
+        g.x = e.clientX
+        g.y = e.clientY
+        w.landscape.cursor()
+      } else if (brush.mode !== 'orbit' && brush.mode !== 'pan') {
+        const p = hit(w, e)
+        if (p && g) stamp(w, g, p)
+        else w.landscape.cursor(p ?? undefined, brush.radius)
+      }
+    },
+    onPointerLeave: () => instance.current?.landscape?.cursor(),
+    onPointerUpCapture: (e: Event) => finish(false, e.pointerId),
+    onPointerCancelCapture: (e: Event) => finish(true, e.pointerId),
+    onLostPointerCapture: (e: Event) => finish(true, e.pointerId),
+  }
+}

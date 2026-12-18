@@ -97,7 +97,12 @@ function Field({
     </label>
   )
 }
+import { LandPanel, type LandTools } from './landPanel'
+import { landSchema } from '@platform/runtime/land'
+import { Mountain } from 'lucide-react'
 type Props = {
+  terrain?: LandTools
+  openLand: () => void
   instance: { current: import('@platform/runtime/world').World | null }
   level: Level
   e: Entity
@@ -206,6 +211,8 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
 }
 export function Inspector({
   instance,
+  terrain,
+  openLand,
   level,
   e,
   thumb,
@@ -260,32 +267,56 @@ export function Inspector({
   )
   return (
     <aside className="inspector panel">
-      <div className="tabs">
+      <div className={'tabs' + (level.land ? ' land-tabs' : '')}>
         <button aria-pressed={!world} onClick={() => toggle(false)}>
           <SlidersHorizontal /> Özellikler
         </button>
-        <button aria-pressed={world} onClick={() => toggle(true)}>
+        <button aria-pressed={world && !terrain} onClick={() => toggle(true)}>
           <Globe2 /> Dünya
         </button>
+        {level.land && (
+          <button aria-pressed={!!terrain} onClick={openLand}>
+            <Mountain />
+            Arazi
+          </button>
+        )}
       </div>
-      {world ? (
+      {terrain ? (
+        <LandPanel {...terrain} level={level} edit={edit} />
+      ) : world ? (
         <>
           <section>
             <h3>
               <SunMedium /> Ortam
             </h3>
-            <Field
-              label="Arazi"
-              options={themes}
-              value={level.theme}
-              onChange={(v) => edit({ ...level, theme: v as Level['theme'] })}
-            />
+            {!level.land && (
+              <Field
+                label="Arazi"
+                options={themes}
+                value={level.theme}
+                onChange={(v) => edit({ ...level, theme: v as Level['theme'] })}
+              />
+            )}
             <Field
               label="Işık"
               options={lights}
               value={level.light}
               onChange={(v) => edit({ ...level, light: v as Level['light'] })}
             />
+            {!level.coast && !level.land && (
+              <button
+                className="new-seed"
+                onClick={() => {
+                  edit({ ...level, land: landSchema.parse({ relief: 0 }), bake: undefined })
+                  openLand()
+                }}
+              >
+                <Mountain /> Açık araziye dönüştür
+              </button>
+            )}
+            {!level.coast && !level.land && level.bake && (
+              <p>Araziye dönüştürmek düz zemin lightmap'ini kaldırır.</p>
+            )}
           </section>
           <GraphicsPanel level={level} edit={edit} />
           <section>

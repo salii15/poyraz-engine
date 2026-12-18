@@ -276,6 +276,7 @@ export class World implements GameModule {
     if (this.landscape && p.land) {
       this.landscape.sky.sky.visible = !(graphics.backdrop && graphics.environment !== 'scene')
       this.landscape.sync(p.land)
+      this.pan(0, 0)
       const r = this.radius()
       this.scene.fog = new T.Fog(this.landscape.sky.uniforms.haze.value, 20, r * 30)
       this.landscape.update(this.view.x, this.view.z, r)
@@ -499,7 +500,7 @@ export class World implements GameModule {
         z = this.editing ? this.view.z : hero.z
       land.update(x, z, this.radius())
       land.sky.uniforms.time.value = t
-      const y = elevation(land.data, x, z)
+      const y = elevation(this.level.land, x, z)
       this.sun.target.position.set(x, y, z)
       this.sun.target.updateMatrixWorld()
       this.sun.position.copy(this.sunDirection).multiplyScalar(55).add(this.sun.target.position)

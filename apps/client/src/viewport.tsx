@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLandPointer } from './landPointer'
+import { tools, type Brush } from '@platform/runtime/brush'
+import type { Land } from '@platform/runtime/land'
 import { Engine, releaseTree } from '@platform/engine'
 import { asset, initialCamera, World } from '@platform/runtime/world'
 import { type Kind, type Entity, type Level, labels } from '@platform/runtime/format'
@@ -59,6 +62,9 @@ type Mode = keyof typeof modes
 const clamp = T.MathUtils.clamp
 export const round = (v: number) => Math.round(v * 100) / 100
 type Props = {
+  brush?: Brush
+  sculpt: (land: Land) => void
+  exitBrush: () => void
   instance: { current: World | null }
   level: Level
   selected: string
@@ -73,6 +79,7 @@ type Props = {
 export function Viewport(props: Props) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const runtime = useRef<{ world: World; engine: Engine } | null>(null)
+  const terrainInput = useLandPointer(props.instance, props.brush, props.level.land, props.sculpt)
   const live = useRef(props)
   live.current = props
   const [mode, setMode] = useState<Mode>('select')
@@ -111,7 +118,10 @@ export function Viewport(props: Props) {
       const k = ({ q: 'select', w: 'move', e: 'rotate', r: 'size' } as Record<string, Mode>)[
         e.key.toLowerCase()
       ]
-      if (k) setMode(k)
+      if (k) {
+        if (live.current.brush) live.current.exitBrush()
+        setMode(k)
+      }
     }
     try {
       const world = new World(live.current.level, true)
@@ -175,6 +185,7 @@ export function Viewport(props: Props) {
     <section className={'viewport' + (props.expanded ? ' expanded' : '')}>
       <canvas
         ref={canvas}
+        {...terrainInput}
         aria-label="Sahne görünümü"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -187,7 +198,7 @@ export function Viewport(props: Props) {
         }}
         onPointerDown={(e) => {
           const w = runtime.current?.world
-          if (!w || e.button !== 0) return
+          if (!w || props.brush || e.button !== 0) return
           if (gesture.current) {
             finish(true)
             return
@@ -242,8 +253,11 @@ export function Viewport(props: Props) {
               key={k}
               title={label}
               aria-label={label}
-              aria-pressed={mode === k}
-              onClick={() => setMode(k)}
+              aria-pressed={!props.brush && mode === k}
+              onClick={() => {
+                if (props.brush) props.exitBrush()
+                setMode(k)
+              }}
             >
               <Icon size={17} />
             </button>
@@ -321,10 +335,16 @@ export function Viewport(props: Props) {
         3B <i /> <b />
         {fps || '–'} FPS
       </div>
-      <div className="tips">
-        <Orbit size={15} /> Sürükle · Döndür <span />
-        <Mouse size={14} /> Kaydır · Yakınlaş
-      </div>
+      {props.brush ? (
+        <div className="land-active">
+          <b>{tools[props.brush.mode]}</b> · {props.brush.radius} m
+        </div>
+      ) : (
+        <div className="tips">
+          <Orbit size={15} /> Sürükle · Döndür <span />
+          <Mouse size={14} /> Kaydır · Yakınlaş
+        </div>
+      )}
     </section>
   )
 }

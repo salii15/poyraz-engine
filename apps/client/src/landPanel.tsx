@@ -1,0 +1,141 @@
+import { ArrowUp, ArrowDown, Waves, Minus, Undo2, Hand, Orbit, Mountain } from 'lucide-react'
+import type { Level } from '@platform/runtime/format'
+import type { Land } from '@platform/runtime/land'
+import { tools, type Brush } from '@platform/runtime/brush'
+import './land.css'
+
+export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
+const icons = {
+  raise: ArrowUp,
+  lower: ArrowDown,
+  smooth: Waves,
+  flatten: Minus,
+  restore: Undo2,
+  pan: Hand,
+  orbit: Orbit,
+}
+export function LandPanel({
+  level,
+  edit,
+  brush,
+  apply,
+}: LandTools & { level: Level; edit: (level: Level) => void }) {
+  const land = level.land!
+  const patch = (changes: Partial<Land>) => edit({ ...level, land: { ...land, ...changes } })
+  const tool = (key: keyof typeof tools) => {
+    const Icon = icons[key]
+    return (
+      <button
+        key={key}
+        aria-pressed={brush.mode === key}
+        onClick={() => apply({ ...brush, mode: key })}
+      >
+        <Icon />
+        {tools[key]}
+      </button>
+    )
+  }
+  const slider = (
+    label: string,
+    value: number,
+    min: number,
+    max: number,
+    step: number,
+    set: (v: number) => void,
+    unit = '',
+  ) => (
+    <label className="land-slider">
+      {label}
+      <output>
+        {Number(value.toFixed(2))}
+        {unit}
+      </output>
+      <input
+        aria-label={label}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => set(e.target.valueAsNumber)}
+      />
+    </label>
+  )
+  return (
+    <section className="land-panel">
+      <h3>
+        <Mountain /> Arazi atölyesi <small>{land.size} m</small>
+      </h3>
+      <div className="land-tools cameras">
+        {tool('pan')}
+        {tool('orbit')}
+      </div>
+      <h4>Şekillendir</h4>
+      <div className="land-tools">
+        {tool('raise')}
+        {tool('lower')}
+        {tool('smooth')}
+        {tool('flatten')}
+        {tool('restore')}
+      </div>
+      <h4>Fırça</h4>
+      {slider('Yarıçap', brush.radius, 1, 24, 0.5, (radius) => apply({ ...brush, radius }), ' m')}
+      {slider(
+        'Güç',
+        brush.strength * 100,
+        1,
+        100,
+        1,
+        (v) => apply({ ...brush, strength: v / 100 }),
+        '%',
+      )}
+      {slider(
+        'Yumuşak kenar',
+        brush.softness * 100,
+        0,
+        100,
+        1,
+        (v) => apply({ ...brush, softness: v / 100 }),
+        '%',
+      )}
+      <p>
+        {brush.mode === 'flatten'
+          ? 'İlk dokunduğun yükseklik, sürükleme boyunca hedef olur.'
+          : brush.mode === 'restore'
+            ? 'Fırçanın altındaki zemini ilk yüksekliğine döndürür.'
+            : 'Sahneye dokun veya sürükle. Sağ tuşla kaydır, tekerlekle yakınlaş.'}
+      </p>
+      <details open>
+        <summary>Dünya ayarları</summary>
+        <label className="prop">
+          Harita boyutu
+          <select
+            value={land.size}
+            onChange={(e) => patch({ size: Number(e.target.value) as Land['size'] })}
+          >
+            {[256, 1024, 2048].map((n) => (
+              <option
+                key={n}
+                value={n}
+                disabled={
+                  level.entities.some((o) => Math.max(Math.abs(o.x), Math.abs(o.z)) > n / 2 - 1) ||
+                  (Object.keys(land.tiles).some((key) =>
+                    key.split(',').some((i) => Math.abs(Number(i)) >= n / 64),
+                  ) &&
+                    n < land.size)
+                }
+              >
+                {n} × {n} m
+              </option>
+            ))}
+          </select>
+        </label>
+        {slider('Yer şekilleri', land.relief, 0, 2, 0.05, (relief) => patch({ relief }))}
+        <button className="new-seed" onClick={() => patch({ seed: (land.seed % 99999) + 1 })}>
+          Yeni arazi üret · {land.seed}
+        </button>
+        <p>Kaynak değiştiğinde fırçayla düzenlediğin noktalar korunur.</p>
+      </details>
+    </section>
+  )
+}

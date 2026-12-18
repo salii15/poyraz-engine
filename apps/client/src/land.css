@@ -1,0 +1,113 @@
+.studio .template.land {
+  background: linear-gradient(140deg, #36544d, #212e36);
+}
+.inspector .tabs.land-tabs button {
+  font-size: 11px;
+  padding: 0 4px;
+  gap: 4px;
+}
+.land-panel h3 small {
+  margin-left: auto;
+  font-weight: 600;
+  color: #a8e0d2;
+}
+.land-panel h4,
+.land-panel summary {
+  font-size: 12px;
+  margin: 16px 0 9px;
+  font-weight: 750;
+}
+.land-tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.land-tools.cameras {
+  grid-template-columns: 1fr 1fr;
+}
+.studio .land-tools button,
+.studio .new-seed,
+.land-panel select {
+  background: #272934;
+  border: 1px solid #3d404d;
+  border-radius: 7px;
+  font-size: 11px;
+  padding: 8px 2px;
+  gap: 5px;
+}
+.studio .land-tools button {
+  flex-direction: column;
+}
+.studio .land-tools.cameras button {
+  flex-direction: row;
+}
+.studio .land-tools button[aria-pressed='true'] {
+  border-color: #a987ff;
+  background: #433267;
+  color: #e3d8ff;
+}
+.studio .new-seed {
+  width: 100%;
+  margin-top: 12px;
+}
+.land-slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 9px 0;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+}
+.land-slider output {
+  font-variant-numeric: tabular-nums;
+  color: #cdb6ff;
+}
+.studio .land-slider input {
+  width: 100%;
+  grid-column: span 2;
+  accent-color: #ac91ff;
+  margin: 0;
+  cursor: pointer;
+}
+.land-panel p {
+  line-height: 1.55;
+  font-size: 11px;
+  color: #b7bdcf;
+}
+.land-panel details {
+  border-top: 1px solid var(--line);
+}
+.studio .land-panel select {
+  background: #30323e;
+  font-size: 11px;
+  padding: 5px;
+  border-radius: 6px;
+}
+.viewport .land-active {
+  bottom: 13px;
+  right: 14px;
+  font-size: 11px;
+  color: #ebdeff;
+  background: #221d35ed;
+  padding: 8px 10px;
+  pointer-events: none;
+  border-radius: 7px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.land-active b {
+  color: #c3a4ff;
+}
+@media (max-width: 520px) {
+  .viewport .land-active {
+    font-size: 10px;
+    right: 7px;
+  }
+  .land-tabs button svg {
+    display: none;
+  }
+  .land-tools {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -3,7 +3,24 @@ import assert from 'node:assert/strict'
 import { landSchema, visibleTiles, lattice, elevation } from '../packages/runtime/src/land.ts'
 import { highlands } from '../packages/runtime/src/presets.ts'
 import { buildGame, openGame } from '../packages/runtime/src/format.ts'
+import { dab, defaultBrush } from '../packages/runtime/src/brush.ts'
 import { Round } from '../packages/runtime/src/simulation.ts'
+test('brush crosses tile borders, supports smoothing, flatten and restores source without mutating snapshots', () => {
+  const flat = landSchema.parse({ relief: 0 }),
+    p = { x: 0, z: 0 }
+  const hill = dab(flat, defaultBrush, p, 0)
+  assert.equal(lattice(flat, 0, 0), 0)
+  assert.equal(Object.keys(hill.tiles).length, 4)
+  const line = dab(hill, defaultBrush, { x: 42, z: 0 }, 0, p)
+  for (let i = 1; i <= 42; i++) assert.ok(lattice(line, i, 0) > 0)
+  const lower = dab(line, { ...defaultBrush, mode: 'lower' }, p, 0)
+  assert.ok(lattice(lower, 0, 0) < lattice(line, 0, 0))
+  const table = dab(hill, { ...defaultBrush, mode: 'flatten', strength: 1 }, p, 3.5)
+  assert.equal(lattice(table, 0, 0), 3.5)
+  const soft = dab(table, { ...defaultBrush, mode: 'smooth' }, p, 0)
+  assert.ok(lattice(soft, 1, 0) < lattice(table, 1, 0))
+  assert.equal(lattice(dab(soft, { ...defaultBrush, mode: 'restore' }, p, 0), 0, 0), 0)
+})
 test('open world stays bounded with 4096 tiles and downshifts distant geometry', () => {
   const land = landSchema.parse({ size: 2048 })
   const near = visibleTiles(land, 0, 0, 5),
