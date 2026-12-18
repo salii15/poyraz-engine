@@ -22,6 +22,12 @@
   padding: 25px 0;
   justify-content: safe center;
 }
+.pz-play .jump.fast {
+  transform: translateY(-54px);
+}
+.pz-play .fast[aria-pressed='true'] {
+  background: #3c7b52;
+}
 .pz-play .jump {
   position: absolute;
   bottom: calc(58px + env(safe-area-inset-bottom));

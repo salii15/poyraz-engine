@@ -51,6 +51,7 @@ export class World implements GameModule {
   level: Level
   stick = { x: 0, z: 0 }
   target?: T.Vector3
+  sprint = false
   jumpHeld = false
   onError?: (s: string) => void
   private pending: Promise<void>[] = []
@@ -62,6 +63,8 @@ export class World implements GameModule {
     this.bindings = editing
       ? {}
       : {
+          ShiftLeft: 'sprint',
+          ShiftRight: 'sprint',
           Space: 'jump',
           KeyA: 'left',
           KeyD: 'right',
@@ -198,8 +201,25 @@ export class World implements GameModule {
   update(dt: number, a: Actions) {
     this.time += dt
     if (this.animators.size)
-      for (const e of this.level.entities)
-        this.animators.get(e.id)?.update(dt, e.motion?.preview ?? 0, e.motion?.rate ?? 1)
+      for (const e of this.level.entities) {
+        const controlled = !this.editing && e.kind === 'hero'
+        const override = this.round.overrides.get(e.id)
+        const clip =
+          override?.clip ?? (controlled ? e.motion?.[this.round.state] : e.motion?.preview) ?? 0
+        this.animators
+          .get(e.id)
+          ?.update(
+            dt,
+            clip,
+            e.motion?.rate ?? 1,
+            controlled &&
+              !override &&
+              this.round.state === 'airborne' &&
+              clip !== e.motion?.idle &&
+              clip !== e.motion?.walk &&
+              clip !== e.motion?.run,
+          )
+      }
     if (this.editing) {
       if (!this.dragBlocked) {
         this.view.yaw -= a.dragX * 4
@@ -224,9 +244,9 @@ export class World implements GameModule {
         z /= d
       }
     }
-    if (a.held('jump') && !this.jumpHeld) r.physics.jump(7.6)
+    if (a.held('jump') && !this.jumpHeld) r.jump()
     this.jumpHeld = a.held('jump')
-    r.step(dt, x, z)
+    r.step(dt, x, z, this.sprint || a.held('sprint'))
     const hud = {
       message: r.message,
       score: r.score,
@@ -277,11 +297,12 @@ export class World implements GameModule {
             hero.physics.player.body.position.y - hero.physics.player.offset + 0.08,
             hero.z,
           )
-          o.rotation.y = hero.heading
+          o.rotation.y = hero.heading + ((e.motion?.facing ?? 0) * Math.PI) / 180
         }
       }
       if (e.spin) o.rotation.y = (e.yaw * Math.PI) / 180 + t * 1.85
       if (
+        !e.model &&
         (this.editing || (!e.body && e.kind === 'crystal')) &&
         (e.kind === 'crystal' || e.kind === 'hero')
       )

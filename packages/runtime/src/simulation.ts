@@ -1,8 +1,16 @@
+import type { State } from './motion.ts'
 import { Dynamics } from './physics.ts'
 import { execute, type Op } from './graph.ts'
 import type { Level, Entity } from './format'
 export type Status = 'playing' | 'won' | 'lost'
 export class Round {
+  hero: Entity
+  state: State = 'idle'
+  sprintUntil = 0
+  overrides = new Map<string, { clip: number; until: number }>()
+  jump() {
+    this.physics.jump(this.hero.motion?.jump ?? 7.6)
+  }
   x: number
   z: number
   heading: number
@@ -26,6 +34,15 @@ export class Round {
       () => this.score,
       (b) => {
         switch (b.op) {
+          case 'sprint':
+            this.sprintUntil = this.elapsed + b.amount
+            break
+          case 'playClip':
+            this.overrides.set(e.id, { clip: b.clip ?? 0, until: this.elapsed + b.amount })
+            break
+          case 'resumeMotion':
+            this.overrides.delete(e.id)
+            break
           case 'jump':
             this.physics.jump(b.amount, true)
             break
@@ -61,14 +78,16 @@ export class Round {
     this.physics = new Dynamics(level)
     this.level = level
     const hero = level.entities.find((e) => e.kind === 'hero')!
+    this.hero = hero
     this.x = hero.x
     this.z = hero.z
     this.heading = (hero.yaw * Math.PI) / 180
   }
-  step(dt: number, dx: number, dz: number) {
+  step(dt: number, dx: number, dz: number, sprint = false) {
     if (this.status !== 'playing') return
     const prev = this.elapsed
     this.elapsed += dt
+    for (const [id, v] of this.overrides) if (v.until <= this.elapsed) this.overrides.delete(id)
     if (this.elapsed >= this.until) this.message = ''
     for (const e of this.level.entities)
       if (e.visible && e.graph) {
@@ -77,12 +96,36 @@ export class Round {
       }
     if (this.status !== 'playing') return
     const len = Math.hypot(dx, dz)
-    const move = (this.level.speed * (this.boosted > 0 ? 1.6 : 1)) / Math.max(1, len)
+    const running = sprint || this.elapsed < this.sprintUntil
+    const move =
+      (this.level.speed *
+        (running ? (this.hero.motion?.sprint ?? 1.65) : 1) *
+        (this.boosted > 0 ? 1.6 : 1)) /
+      Math.max(1, len)
     this.boosted = Math.max(0, this.boosted - dt)
     if (len > 0.01) this.heading = Math.atan2(dx, dz)
     const collisions = this.physics.step(dt, dx * move, dz * move, this.taken)
-    this.x = this.physics.player.body.position.x
-    this.z = this.physics.player.body.position.z
+    const pos = this.physics.player.body.position
+    const moving = Math.hypot(pos.x - this.x, pos.z - this.z) > dt * 0.12
+    this.x = pos.x
+    this.z = pos.z
+    const state: State = !this.physics.grounded
+      ? 'airborne'
+      : !moving
+        ? 'idle'
+        : running
+          ? 'run'
+          : 'walk'
+    if (state !== this.state) {
+      const landed = this.state === 'airborne'
+      this.state = state
+      for (const e of this.level.entities)
+        if (e.visible && e.graph) {
+          if (landed) this.emit(e, 'land')
+          this.emit(e, state)
+        }
+      if (this.status !== 'playing') return
+    }
     this.locked = false
     for (const e of this.level.entities) {
       if (!e.visible || e.kind === 'hero' || this.taken.has(e.id)) continue

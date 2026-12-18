@@ -651,6 +651,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         >
           {panel === 'graph' ? (
             <GraphEditor
+              clips={p.models?.find((m) => m.id === e.model)?.clips?.map((c) => c.name) ?? []}
               entity={e}
               goal={p.goal}
               close={() => openPanel('')}

@@ -1,3 +1,4 @@
+import { promote, states, type State } from '@platform/runtime/motion'
 import { useState, useEffect } from 'react'
 import {
   Box,
@@ -99,40 +100,102 @@ type Props = {
   world: boolean
   toggle: (world: boolean) => void
   set: (e: Entity) => void
-  edit: (l: Level) => void
+  edit: (l: Level, id?: string) => void
   duplicate: () => void
   remove: () => void
   graph: () => void
   focus: () => void
 }
-function Motion({ e, level, set }: Pick<Props, 'e' | 'level' | 'set'>) {
+function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'edit'>) {
   const clips = level.models?.find((m) => m.id === e.model)?.clips
-  if (!clips?.length) return null
+  const hero = e.kind === 'hero'
+  if (!hero && !e.model) return null
   const update = (v: Entity['motion']) => set({ ...e, motion: { ...e.motion, ...v } })
   const options = Object.fromEntries(
-    clips.map((c, i) => [i, c.name + ' · ' + c.duration.toFixed(2) + ' sn']),
+    (clips ?? []).map((c, i) => [i, c.name + ' · ' + c.duration.toFixed(2) + ' sn']),
   )
   return (
     <section>
       <h3>
-        <Workflow /> Animasyon · {clips.length}
+        <Workflow /> {hero ? 'Karakter' : 'Animasyon'} {clips?.length ? ' · ' + clips.length : ''}
       </h3>
-      <Field
-        label="Önizleme"
-        value={String(e.motion?.preview ?? 0)}
-        options={{ '-1': 'Durdur', ...options }}
-        onChange={(v) => update({ preview: Number(v) })}
-      />
-      <label className="prop">
-        <span>Oynatma hızı</span>
-        <Num
-          label="Oynatma hızı"
-          min={0.1}
-          max={3}
-          value={e.motion?.rate ?? 1}
-          set={(rate) => update({ rate })}
-        />
-      </label>
+      {!hero && (
+        <button
+          className="primary"
+          onClick={() => edit(promote(level, e), level.entities.find((o) => o.kind === 'hero')!.id)}
+        >
+          Oyuncu yap
+        </button>
+      )}
+      {hero && (
+        <>
+          <label className="prop">
+            <span>Koşu çarpanı</span>
+            <Num
+              label="Koşu çarpanı"
+              min={1}
+              max={3}
+              step={0.05}
+              value={e.motion?.sprint ?? 1.65}
+              set={(sprint) => update({ sprint })}
+            />
+          </label>
+          <label className="prop">
+            <span>Zıplama hızı</span>
+            <Num
+              label="Zıplama hızı"
+              min={1}
+              max={16}
+              value={e.motion?.jump ?? 7.6}
+              set={(jump) => update({ jump })}
+            />
+          </label>
+          {e.model && (
+            <label className="prop">
+              <span>Ön yön (°)</span>
+              <Num
+                label="Ön yön"
+                min={-180}
+                max={180}
+                step={1}
+                value={e.motion?.facing ?? 0}
+                set={(facing) => update({ facing })}
+              />
+            </label>
+          )}
+          <p>WASD · Shift ile koş · Boşluk ile zıpla</p>
+        </>
+      )}
+      {clips?.length ? (
+        <>
+          {hero &&
+            (Object.keys(states) as State[]).map((k) => (
+              <Field
+                key={k}
+                label={states[k]}
+                options={{ ...options, '-1': 'Klip yok' }}
+                value={String(e.motion?.[k] ?? 0)}
+                onChange={(v) => update({ [k]: Number(v) })}
+              />
+            ))}
+          <Field
+            label="Önizleme"
+            value={String(e.motion?.preview ?? 0)}
+            options={{ '-1': 'Durdur', ...options }}
+            onChange={(v) => update({ preview: Number(v) })}
+          />
+          <label className="prop">
+            <span>Oynatma hızı</span>
+            <Num
+              label="Oynatma hızı"
+              min={0.1}
+              max={3}
+              value={e.motion?.rate ?? 1}
+              set={(rate) => update({ rate })}
+            />
+          </label>
+        </>
+      ) : null}
     </section>
   )
 }
@@ -265,7 +328,7 @@ export function Inspector({
               <Focus />
             </button>
           </section>
-          <Motion e={e} level={level} set={set} />
+          <Motion edit={edit} e={e} level={level} set={set} />
           <section>
             <h3>
               <Move3d /> Dönüşüm

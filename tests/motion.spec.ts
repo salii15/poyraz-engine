@@ -15,7 +15,22 @@ for (const type of ['glb', 'fbx']) {
     await page.waitForTimeout(700)
     await page.reload()
     await expect(preview).toHaveValue('2')
+    await page.getByText('Oyuncu yap', { exact: true }).click()
+    await expect(page.getByLabel('Yürü', { exact: true }).locator('option:checked')).toContainText(
+      'Walk',
+    )
+    await page.locator('.flow-btn').click()
+    await page.getByText('Klip oynat', { exact: true }).click()
+    await expect(page.getByLabel('Animasyon klibi')).toContainText('Jump')
+    await page.getByLabel('Akışı kapat').click()
+    await page.getByLabel('Oyna', { exact: true }).click()
+    await expect(page.locator('.pz-hud')).toBeVisible()
+    await page.keyboard.down('Shift')
+    await page.keyboard.down('w')
+    await page.waitForTimeout(500)
+    await page.getByRole('button', { name: 'Zıpla', exact: true }).click()
     await page.waitForTimeout(900)
+    await expect(page.locator('.pz-scrim')).toHaveCount(0)
     expect(issues).toEqual([])
   })
 }

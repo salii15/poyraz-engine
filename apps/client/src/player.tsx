@@ -13,6 +13,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   const [pause, setPause] = useState(false)
   const [run, restart] = useState(0)
   const [error, setError] = useState('')
+  const [fast, toggleFast] = useState(false)
   const [stick, setStick] = useState({ x: 0, z: 0 })
   const ended = hud && hud.status !== 'playing'
   useEffect(() => {
@@ -47,6 +48,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
     setStick(next)
   }
   function again() {
+    toggleFast(false)
     setHud(undefined)
     setPause(false)
     restart((n) => n + 1)
@@ -98,9 +100,20 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
             <i style={{ transform: 'translate(' + stick.x * 32 + 'px,' + stick.z * 32 + 'px)' }} />
           </div>
           <button
+            className="jump fast"
+            aria-pressed={fast}
+            title="Shift"
+            onClick={() => {
+              if (active.current) active.current.game.sprint = !fast
+              toggleFast(!fast)
+            }}
+          >
+            Koş
+          </button>
+          <button
             className="jump"
             aria-label="Zıpla"
-            onPointerDown={() => active.current?.game.round.physics.jump(7.6)}
+            onPointerDown={() => active.current?.game.round.jump()}
           >
             ↑ Zıpla
           </button>
@@ -225,7 +238,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 2'}</small>
+      <small>{error || '.poygame  ·  Motor 3'}</small>
     </div>
   )
 }

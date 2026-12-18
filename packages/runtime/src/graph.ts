@@ -4,6 +4,14 @@ export const blocks = {
   enter: 'Temas başladığında',
   exit: 'Temas bittiğinde',
   timer: 'Belirli aralıklarla',
+  idle: 'Oyuncu durduğunda',
+  walk: 'Yürümeye başladığında',
+  run: 'Koşmaya başladığında',
+  airborne: 'Havalandığında',
+  land: 'Yere indiğinde',
+  playClip: 'Klip oynat',
+  resumeMotion: 'Harekete dön',
+  sprint: 'Koştur',
   score: 'Puan yeterli mi?',
   bonus: 'Puan ekle',
   speed: 'Hızlandır',
@@ -15,9 +23,21 @@ export const blocks = {
   lose: 'Kaybettir',
 }
 export type Op = keyof typeof blocks
-export const events: Op[] = ['start', 'enter', 'exit', 'timer']
+export const events: Op[] = [
+  'start',
+  'enter',
+  'exit',
+  'timer',
+  'idle',
+  'walk',
+  'run',
+  'airborne',
+  'land',
+]
 export const terminal: Op[] = ['win', 'lose']
 export const args: Partial<Record<Op, string>> = {
+  playClip: 'Süre (sn)',
+  sprint: 'Süre (sn)',
   score: 'En az puan',
   timer: 'Aralık (sn)',
   bonus: 'Puan',
@@ -31,6 +51,7 @@ const node = z.strictObject({
   op: z.enum(Object.keys(blocks) as Op[]),
   x: z.number().min(-10000).max(10000),
   y: z.number().min(-10000).max(10000),
+  clip: z.int().min(0).max(127).optional(),
   amount: z.int().min(1).max(999),
   text: z.string().max(96),
 })

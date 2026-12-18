@@ -117,6 +117,13 @@ const entity = z.strictObject({
   model: modelId.optional(),
   motion: z
     .strictObject({
+      idle: z.int().min(-1).max(127).optional(),
+      walk: z.int().min(-1).max(127).optional(),
+      run: z.int().min(-1).max(127).optional(),
+      airborne: z.int().min(-1).max(127).optional(),
+      facing: z.number().min(-180).max(180).optional(),
+      jump: z.number().min(1).max(16).optional(),
+      sprint: z.number().min(1).max(3).optional(),
       preview: z.int().min(-1).max(127).optional(),
       rate: z.number().min(0.1).max(3).optional(),
     })
@@ -135,9 +142,11 @@ const level = z
   })
   .refine(
     (p) =>
-      p.entities.filter((e) => e.kind === 'model').length <= 20 &&
+      p.entities.filter((e) => e.model).length <= 20 &&
       p.entities.every((e) =>
-        e.kind === 'model' ? p.models?.some((m) => m.id === e.model) : !e.model,
+        e.kind === 'model' || (e.kind === 'hero' && e.model)
+          ? p.models?.some((m) => m.id === e.model)
+          : !e.model,
       ) &&
       new Set(p.entities.map((e) => e.id)).size === p.entities.length &&
       p.entities.filter((e) => e.kind === 'hero').length === 1,

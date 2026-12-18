@@ -42,8 +42,10 @@ const presets = {
 }
 const colors = { event: '#ff869b', test: '#f5c968', action: '#88afff' }
 type FlowNode = Node<Block, 'block'>
+const clipNames = createContext<string[]>([])
 const edit = createContext<(id: string, change?: Partial<Block>) => void>(() => {})
 function Card({ data: b, selected }: NodeProps<FlowNode>) {
+  const clips = useContext(clipNames)
   const patch = useContext(edit)
   const Icon = events.includes(b.op) ? Zap : b.op === 'score' ? GitFork : Play
   const amount = args[b.op]
@@ -75,6 +77,21 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
           <small>Hayır</small>
           <Handle id="else" type="source" position={Position.Right} />
         </div>
+      )}
+      {b.op === 'playClip' && (
+        <select
+          style={{ width: '100%' }}
+          className="nodrag"
+          aria-label="Animasyon klibi"
+          value={b.clip ?? 0}
+          onChange={(ev) => patch(b.id, { clip: Number(ev.target.value) })}
+        >
+          {clips.map((c, i) => (
+            <option key={i} value={i}>
+              {c}
+            </option>
+          ))}
+        </select>
       )}
       {amount && (
         <label>
@@ -132,8 +149,14 @@ function toGraph(nodes: FlowNode[], edges: Edge[]): Graph {
     })),
   }
 }
-type Props = { entity: Entity; goal: number; apply: (g?: Graph) => void; close: () => void }
-function Canvas({ entity: e, goal, apply, close }: Props) {
+type Props = {
+  clips: string[]
+  entity: Entity
+  goal: number
+  apply: (g?: Graph) => void
+  close: () => void
+}
+function Canvas({ clips, entity: e, goal, apply, close }: Props) {
   const flow = useReactFlow()
   const [state, set] = useState(() =>
     toFlow(
@@ -157,6 +180,9 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
   const g = toGraph(nodes, edges)
   const problem =
     issue(g) ||
+    (g.nodes.some((b) => b.op === 'playClip' && !clips[b.clip ?? 0])
+      ? 'Geçerli bir klip seçin.'
+      : '') ||
     (g.nodes.some((b) => b.op === 'impulse') && e.kind !== 'hero' && e.body?.mode !== 'dynamic'
       ? 'Yukarı it için önce dinamik gövde seçin.'
       : '')
@@ -250,6 +276,7 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
               .filter(
                 (op) =>
                   category(op) === c &&
+                  (clips.length > 0 || !['playClip', 'resumeMotion'].includes(op)) &&
                   !(e.kind === 'hero' && ['enter', 'exit', 'remove'].includes(op)),
               )
               .map((op) => (
@@ -315,7 +342,9 @@ function Canvas({ entity: e, goal, apply, close }: Props) {
 export function GraphEditor(props: Props) {
   return (
     <ReactFlowProvider>
-      <Canvas {...props} />
+      <clipNames.Provider value={props.clips}>
+        <Canvas {...props} />
+      </clipNames.Provider>
     </ReactFlowProvider>
   )
 }
