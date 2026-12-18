@@ -105,6 +105,17 @@ try {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(750)
   assert.equal(await page.locator('.pz-scrim').count(), 0)
+  await page.getByRole('button', { name: 'Oyundan çık' }).tap()
+  await page.getByLabel('Oyun dosyası').setInputFiles('examples/Kaya-Vadisi.poygame')
+  await page.getByText('Yolu takip et ve üç kristali topla').waitFor()
+  assert.equal(
+    await page.locator('.pz-hud').evaluate((el) => getComputedStyle(el).flexDirection),
+    'row-reverse',
+  )
+  await page.waitForTimeout(900)
+  await page.screenshot({ path: 'tmp/mobile-valley.png' })
+  await page.getByRole('button', { name: 'Zıpla' }).tap()
+  assert.equal(await page.locator('.pz-scrim').count(), 0)
   assert.deepEqual(errors, [])
   console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
 } finally {

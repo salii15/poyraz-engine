@@ -1,4 +1,5 @@
 import { useRef, useEffect, type PointerEvent } from 'react'
+import { curve } from '@platform/runtime/paths'
 import { dab, type Brush } from '@platform/runtime/brush'
 import { elevation, type Land } from '@platform/runtime/land'
 import type { World } from '@platform/runtime/world'
@@ -121,11 +122,11 @@ export function useLandPointer(
         const path = land.paths.find((p) => p.id === tool.pathId)
         if (path) {
           const rect = e.currentTarget.getBoundingClientRect()
-          const i = path.points.findIndex((p) => {
-            const pos = new Vector3(
-              p.x,
-              (path.kind === 'lake' ? path.points[0]!.y : p.y) + path.offset,
-              p.z,
+          const samples = curve(path)
+          const i = path.points.findIndex((p, k) => {
+            const pos = (
+              samples[k * 10] ??
+              new Vector3(p.x, (path.kind === 'lake' ? path.points[0]!.y : p.y) + path.offset, p.z)
             ).project(w.camera)
             return (
               Math.hypot(
@@ -138,7 +139,7 @@ export function useLandPointer(
         }
       }
       active.current = g
-      if (point && tool.mode !== 'pan') stamp(w, g, point)
+      if (point && tool.mode !== 'pan' && g.index === undefined) stamp(w, g, point)
     },
     onPointerMoveCapture: (e: Event) => {
       const w = instance.current,

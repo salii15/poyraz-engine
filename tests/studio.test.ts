@@ -116,3 +116,21 @@ test('local path edit retains distant chunk geometry', () => {
   assert.equal(scene.tiles.get('0,0') === near, false)
   scene.dispose()
 })
+import { readFile } from 'node:fs/promises'
+import { openProject } from '../packages/runtime/src/format.ts'
+test('valley project and package agree on HUD, cave trigger and playable route', async () => {
+  const file = async (ext: string) =>
+    new Blob([new Uint8Array(await readFile('examples/Kaya-Vadisi.' + ext))])
+  const project = await openProject(await file('poyproj'))
+  const game = await openGame(await file('poygame'))
+  assert.deepEqual(game.hud, project.level.hud)
+  assert.deepEqual(game.land, project.level.land)
+  const r = new Round(game)
+  let triggered = false
+  for (let i = 0; i < 700; i++) {
+    r.step(1 / 60, (trail(r.z - 1) - r.x) * 0.85, -1)
+    if (r.message.includes('Tünele')) triggered = true
+  }
+  assert.ok(triggered)
+  assert.equal(r.status, 'won')
+})

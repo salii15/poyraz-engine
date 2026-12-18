@@ -136,11 +136,12 @@ export class PathGuide {
     if (!p?.points.length) return
     this.handles.geometry.dispose()
     this.line.geometry.dispose()
+    const samples = curve(p)
     const pts = p.points.map(
-      ({ x, y, z }) => new T.Vector3(x, (p.kind === 'lake' ? p.points[0]!.y : y) + p.offset, z),
+      ({ x, y, z }, i) =>
+        samples[i * 10] ?? new T.Vector3(x, (p.kind === 'lake' ? p.points[0]!.y : y) + p.offset, z),
     )
     this.handles.geometry = new T.BufferGeometry().setFromPoints(pts)
-    const samples = curve(p)
     this.line.geometry = new T.BufferGeometry().setFromPoints(samples.length ? samples : pts)
   }
   dispose() {

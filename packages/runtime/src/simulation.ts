@@ -34,7 +34,7 @@ export class Round {
     let zone: typeof this.zone
     if (s && s.edge <= 0) {
       if (s.path.kind === 'road') zone = 'road'
-      else if (s.path.kind === 'cave' && feet < s.y + 3.5 && s.d <= s.path.width / 2) zone = 'cave'
+      else if (s.path.kind === 'cave' && feet < s.y + 3.5 && !s.outsidePortal) zone = 'cave'
       else if ((s.path.kind === 'lake' || s.path.kind === 'river') && feet <= s.y + 0.05)
         zone = 'water'
     }

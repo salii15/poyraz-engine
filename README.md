@@ -2,6 +2,10 @@
 
 **Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
 
+**Aşama 28–33** · [Heightmap, spline, mağara ve Studio modları](docs/dunya-tasarimi.md) · [Kaya Vadisi projesi](examples/Kaya-Vadisi.poyproj) · [Oyun paketi](examples/Kaya-Vadisi.poygame)
+
+![Poyraz Studio içinde Nehir Vadisi](docs/nehir-vadisi.png)
+
 **Aşama 23–27** · [Arazi atölyesi, PBR boyama ve otomatik dağıtım](docs/arazi.md) · [Çam Geçidi projesi](examples/Cam-Gecidi.poyproj) · [Oyun paketi](examples/Cam-Gecidi.poygame)
 
 ![Arazi düzenleme ve mini harita](docs/arazi.png)

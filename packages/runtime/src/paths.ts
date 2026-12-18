@@ -54,7 +54,7 @@ export function curve(path: Path) {
   return samples
 }
 type Segment = { a: Vector3; b: Vector3 }
-type Profile = { path: Path; cells: Map<number, Segment[]>; rows: Map<number, Segment[]> }
+type Profile = { points: Vector3[]; cells: Map<number, Segment[]>; rows: Map<number, Segment[]> }
 const profiles = new WeakMap<Path, Profile>()
 const cell = (x: number, z: number) => x + z * 512
 function profile(path: Path) {
@@ -91,13 +91,13 @@ function profile(path: Path) {
       )
         insert(rows, row, s)
   }
-  const p = { path, cells, rows }
+  const p = { points, cells, rows }
   profiles.set(path, p)
   return p
 }
-type Sample = { path: Path; y: number; d: number; edge: number; dx: number; dz: number }
+type Sample = { path: Path; y: number; edge: number; outsidePortal: boolean }
 function closest(path: Path, x: number, z: number): Sample | undefined {
-  const { cells, rows } = profile(path),
+  const { cells, rows, points } = profile(path),
     row = Math.floor(z / 32)
   const lake = path.kind === 'lake'
   let inside = false
@@ -109,8 +109,7 @@ function closest(path: Path, x: number, z: number): Sample | undefined {
   if (!inside && !nearby) return
   let min = Infinity,
     y = (path.points[0]?.y ?? 0) + path.offset,
-    dx = 0,
-    dz = 0
+    outsidePortal = false
   if (nearby)
     for (const { a, b } of nearby) {
       const u = b.x - a.x,
@@ -120,13 +119,14 @@ function closest(path: Path, x: number, z: number): Sample | undefined {
       if (distance < min) {
         min = distance
         y = a.y + t * (b.y - a.y)
-        dx = u
-        dz = v
+        outsidePortal =
+          (points[0] === a && t === 0 && (x - a.x) * u + (z - a.z) * v < 0) ||
+          (points.at(-1) === b && t === 1 && (x - b.x) * u + (z - b.z) * v > 0)
       }
     }
   const d = Math.sqrt(min),
     edge = lake ? (inside ? -d : d) : d - path.width / 2
-  if (edge <= 2.5) return { path, y, d, edge, dx, dz }
+  if (edge <= 2.5) return { path, y, edge, outsidePortal }
 }
 let active: Path[] | undefined
 const cache = new Map<number, Sample | null>()
