@@ -109,6 +109,9 @@ export class Landscape {
     this.ring.renderOrder = 50
     this.root.add(this.sky.sky, this.ring)
   }
+  textures(level: Level, low: boolean) {
+    return this.soil.maps.update(this.data, level.textures ?? [], low ? 256 : 512)
+  }
   sync(next: Land, entities = this.entities) {
     const moved = entities !== this.entities
     this.entities = entities
@@ -117,7 +120,11 @@ export class Landscape {
     if (old === next && !moved) return
     if (old.layers !== next.layers) this.soil.sync(next)
     this.last = ''
-    const all = old.relief !== next.relief || old.seed !== next.seed
+    const all =
+      old.heightmap !== next.heightmap ||
+      old.size !== next.size ||
+      old.relief !== next.relief ||
+      old.seed !== next.seed
     for (const tile of this.tiles.values()) {
       let changed = all
       for (let x = tile.i - 1; x <= tile.i + 1 && !changed; x++)

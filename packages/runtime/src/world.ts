@@ -288,6 +288,9 @@ export class World implements GameModule {
       const r = this.radius()
       this.scene.fog = new T.Fog(this.landscape.sky.uniforms.haze.value, 20, r * 30)
       this.landscape.update(this.view.x, this.view.z, r)
+      const loading = this.landscape.textures(p, this.mobile || r === 3)
+      if (this.editing) void loading.catch(() => this.onError?.('Arazi dokusu okunamadı.'))
+      else this.pending.push(loading)
     }
     this.renderer.toneMappingExposure = (p.coast?.exposure ?? 1) * graphics.exposure
     this.renderer.toneMapping =

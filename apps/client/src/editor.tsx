@@ -101,7 +101,7 @@ const templates = [
 const patchSizes = new WeakMap<object, number>()
 function terrainBytes(level: Level) {
   if (!level.land) return 0
-  let total = 0
+  let total = level.land.heightmap?.data.length ?? 0
   for (const tile of Object.values(level.land.tiles)) {
     const size = patchSizes.get(tile) ?? JSON.stringify(tile).length
     patchSizes.set(tile, size)

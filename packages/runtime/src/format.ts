@@ -250,6 +250,10 @@ const level = z
       p.entities.every((e) =>
         Object.values(e.material?.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
       ) &&
+      (!p.land ||
+        p.land.layers.every((s) =>
+          Object.values(s.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
+        )) &&
       !(p.land && (p.coast || p.bake)) &&
       p.entities.every((e) =>
         p.land
@@ -277,6 +281,7 @@ const game = z.strictObject({
     z.literal(4),
     z.literal(5),
     z.literal(6),
+    z.literal(7),
   ]),
   library: z.literal(1),
   level,
@@ -316,6 +321,8 @@ export function saveProject(source: Source) {
 export function pruneTextures(p: Level) {
   if (!p.textures) return p
   const used = new Set(p.entities.flatMap((e) => Object.values(e.material?.maps ?? {})))
+  for (const layer of p.land?.layers ?? [])
+    for (const id of Object.values(layer.maps ?? {})) used.add(id)
   return { ...p, textures: p.textures.filter((t) => used.has(t.id)) }
 }
 export function buildGame(p: Level) {
@@ -327,7 +334,7 @@ export function buildGame(p: Level) {
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack(
     'PZG1',
-    game.parse({ version: 1, runtime: p.land ? 6 : 5, library: 1, level: pruneTextures(playable) }),
+    game.parse({ version: 1, runtime: p.land ? 7 : 5, library: 1, level: pruneTextures(playable) }),
   )
 }
 async function read(file: Blob, magic: string) {

@@ -1,8 +1,23 @@
+import { heightSchema, sampleHeight } from './height.ts'
 import { z } from 'zod'
 export const side = 32
 export const untouched = -32768
 export const soilNames = ['Çayır', 'Toprak', 'Kaya', 'Kar']
+export const terrainChannels = {
+  albedo: 'Albedo',
+  normal: 'Normal',
+  orm: 'ORM',
+  ao: 'AO',
+  rough: 'Pürüzlülük',
+  metal: 'Metaliklik',
+}
 const layer = z.strictObject({
+  maps: z
+    .partialRecord(
+      z.enum(['albedo', 'normal', 'orm', 'ao', 'rough', 'metal']),
+      z.string().regex(/^[a-f0-9]{64}$/),
+    )
+    .optional(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   roughness: z.number().min(0.04).max(1),
   relief: z.number().min(0).max(2),
@@ -25,6 +40,7 @@ const patch = z.strictObject({
 })
 export const landSchema = z
   .strictObject({
+    heightmap: heightSchema.optional(),
     nature: z
       .strictObject({
         trees: z.number().min(0).max(100),
@@ -96,6 +112,7 @@ export function trail(z: number) {
   return 5 * Math.sin(z * 0.07) + 1.8 * Math.sin(z * 0.16)
 }
 export function baseHeight(l: Land, x: number, z: number) {
+  if (l.heightmap) return sampleHeight(l.heightmap, x, z, l.size)
   if (!l.relief) return 0
   const s = l.seed
   const ridge = Math.abs(x - trail(z))

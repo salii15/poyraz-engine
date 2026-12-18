@@ -18,6 +18,7 @@ import { useEffect, useRef } from 'react'
 import { soilPixels } from '@platform/runtime/landMaterial'
 import { soilNames, type Land } from '@platform/runtime/land'
 import { tools, type Brush } from '@platform/runtime/brush'
+import { HeightImport, LayerImports } from './landImport'
 import './land.css'
 
 function Swatch({ index, layer }: { index: number; layer: Land['layers'][number] }) {
@@ -121,6 +122,7 @@ export function LandPanel({
         {tool('pan')}
         {tool('orbit')}
       </div>
+      <HeightImport level={level} edit={edit} />
       <details className="biome-panel">
         <summary>
           <Trees /> Otomatik dağıtım
@@ -180,6 +182,7 @@ export function LandPanel({
       {brush.mode === 'paint' && (
         <details>
           <summary>{soilNames[brush.layer]} malzemesi</summary>
+          <LayerImports key={brush.layer} index={brush.layer} level={level} edit={edit} />
           <label className="prop">
             Albedo
             <input
@@ -245,11 +248,15 @@ export function LandPanel({
             ))}
           </select>
         </label>
-        {slider('Yer şekilleri', land.relief, 0, 2, 0.05, (relief) => patch({ relief }))}
-        <button className="new-seed" onClick={() => patch({ seed: (land.seed % 99999) + 1 })}>
-          Yeni arazi üret · {land.seed}
-        </button>
-        <p>Kaynak değiştiğinde fırçayla düzenlediğin noktalar korunur.</p>
+        {!land.heightmap && (
+          <>
+            {slider('Yer şekilleri', land.relief, 0, 2, 0.05, (relief) => patch({ relief }))}
+            <button className="new-seed" onClick={() => patch({ seed: (land.seed % 99999) + 1 })}>
+              Yeni arazi üret · {land.seed}
+            </button>
+            <p>Kaynak değiştiğinde fırçayla düzenlediğin noktalar korunur.</p>
+          </>
+        )}
       </details>
     </section>
   )

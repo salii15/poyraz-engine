@@ -1,3 +1,45 @@
+.map-load,
+.soil-uploads label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 6px;
+  background: #282d35;
+  border: 1px solid #393e48;
+  border-radius: 4px;
+}
+.soil-uploads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.soil-uploads > div {
+  position: relative;
+}
+.soil-uploads button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #111a !important;
+}
+.soil-uploads img {
+  width: 19px;
+  height: 19px;
+  object-fit: cover;
+}
+.soil-uploads p {
+  grid-column: span 2;
+  margin: 5px 0;
+}
+.terrain-import {
+  margin-top: 9px;
+}
+.land-panel p[role='alert'] {
+  color: #ffa393;
+}
 .viewport .terrain-map {
   bottom: 53px;
   left: 14px;

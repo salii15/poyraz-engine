@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { SoilMaps } from './soilMaps.ts'
 import { hash, type Land } from './land.ts'
 
 // Four periodic micro-height fields share a filtered RGBA sampler.
@@ -48,6 +49,7 @@ function grain() {
 export class Soil {
   material = new T.MeshStandardMaterial({ roughness: 1 })
   private texture = grain()
+  maps = new SoilMaps()
   private colors = [new T.Color(), new T.Color(), new T.Color(), new T.Color()]
   private rough = new T.Vector4()
   private detail = new T.Vector4()
@@ -65,6 +67,7 @@ export class Soil {
     this.material.customProgramCacheKey = () => 'pz-soil-1'
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
+        ...this.maps.uniforms,
         soilNoise: { value: this.texture },
         soilColors: { value: this.colors },
         soilRough: { value: this.rough },
@@ -79,10 +82,18 @@ export class Soil {
         #include <begin_vertex>
         vBlend=blend;vTerrain=position;`,
         )
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <aomap_fragment>',
+        `#include <aomap_fragment>
+        reflectedLight.indirectDiffuse*=soilOcclusion;
+        reflectedLight.indirectSpecular*=soilOcclusion;`,
+      )
       shader.fragmentShader =
         `
         varying vec4 vBlend; varying vec3 vTerrain;
         uniform vec3 soilColors[4];
+        uniform highp sampler2DArray soilBase,soilN,soilORM;
+        uniform vec4 soilFlags[4];
         uniform sampler2D soilNoise;
         uniform vec4 soilRough,soilRepeat,soilDepth;
       ` +
@@ -100,9 +111,31 @@ export class Soil {
         vec4 w=max(vBlend,vec4(0.))*(.32+grains+macro*.5);
         w/=max(dot(w,vec4(1.)),.001);
         vec4 tint=w*(.37+grains*.83+macro*.48);
-        diffuseColor.rgb=soilColors[0]*tint.x+soilColors[1]*tint.y+soilColors[2]*tint.z+soilColors[3]*tint.w;
-        roughnessFactor=clamp(dot(w,soilRough+(grains-.5)*.3),.04,1.);
-        float micro=dot(w*soilDepth,grains*vec4(.012,.016,.055,.012));
+        diffuseColor.rgb=vec3(0.);
+        float soilOcclusion=0.;
+        roughnessFactor=0.;
+        vec2 slopes=vec2(0.);
+        vec4 procedural=soilDepth;
+        for(int idx=0;idx<4;idx++){
+          vec3 coords=vec3(p*.25*soilRepeat[idx],float(idx));
+          vec4 flags=soilFlags[idx];
+          vec3 orm=vec3(1.,1.,0.);
+          if(flags.w>.5)orm=texture(soilORM,coords).rgb;
+          if(flags.x>.5)diffuseColor.rgb+=texture(soilBase,coords).rgb*soilColors[idx]*w[idx];
+          else diffuseColor.rgb+=soilColors[idx]*tint[idx];
+          if(flags.y>.5){
+            slopes+=(texture(soilN,coords).rg*2.-1.)*soilDepth[idx]*w[idx];
+            procedural[idx]=0.;
+          }
+          roughnessFactor+=w[idx]*mix(soilRough[idx]+(grains[idx]-.5)*.3,soilRough[idx]*orm.g,flags.z);
+          metalnessFactor+=w[idx]*orm.b;
+          soilOcclusion+=w[idx]*orm.r;
+        }
+        roughnessFactor=clamp(roughnessFactor,.04,1.);
+        vec3 axisX=mat3(viewMatrix)*vec3(1.,0.,0.);
+        vec3 tangentX=normalize(axisX-normal*dot(axisX,normal));
+        normal=normalize(normal+tangentX*slopes.x+cross(normal,tangentX)*slopes.y);
+        float micro=dot(w*procedural,grains*vec4(.012,.016,.055,.012));
         vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
         vec3 a=cross(dy,normal),b=cross(normal,dx);
         float det=dot(dx,a);
@@ -113,6 +146,7 @@ export class Soil {
     }
   }
   dispose() {
+    this.maps.dispose()
     this.texture.dispose()
     this.material.dispose()
   }
