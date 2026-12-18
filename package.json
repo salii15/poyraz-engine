@@ -14,7 +14,7 @@
     "build": "pnpm check && pnpm --filter @platform/client build",
     "preview": "pnpm --filter @platform/client preview",
     "test:e2e": "playwright test",
-    "mobile:sync": "pnpm build && pnpm --filter @platform/client exec cap sync android && node scripts/sync-ios.mjs",
+    "mobile:sync": "pnpm check && pnpm --filter @platform/client exec vite build --mode mobile --outDir dist-mobile && pnpm --filter @platform/client exec cap sync android && node scripts/sync-ios.mjs",
     "model": "node scripts/build-model.mjs"
   },
   "devDependencies": {

@@ -1,0 +1,243 @@
+import * as T from 'three'
+import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
+import type { Entity, Level } from './format'
+import { asset, environment } from './art'
+import { Round } from './simulation'
+export { asset } from './art'
+export { Round } from './simulation'
+const palette = {
+  day: ['#99d9ff', '#fff1cd', '#d5efff', 2.22],
+  sunset: ['#ffb794', '#ffb066', '#ffddec', 2.42],
+  night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
+} as const
+export interface Hud {
+  score: number
+  status: Round['status']
+  locked: boolean
+  boost: boolean
+}
+export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
+export class World implements GameModule {
+  readonly camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
+  readonly bindings: Record<string, string>
+  readonly nodes = new Map<string, T.Group>()
+  private scene!: T.Scene
+  private terrain?: T.Mesh
+  private sun = new T.DirectionalLight()
+  private ambient = new T.HemisphereLight()
+  private marker = new T.Mesh(
+    new T.RingGeometry(0.98, 1.055, 48),
+    new T.MeshBasicMaterial({ color: '#fff9bb', side: T.DoubleSide }),
+  )
+  view = initialCamera()
+  aspect = 1
+  time = 0
+  selected = ''
+  editing: boolean
+  dragBlocked = false
+  private last = ''
+  round: Round
+  level: Level
+  stick = { x: 0, z: 0 }
+  target?: T.Vector3
+  onHud?: (hud: Hud) => void
+  constructor(level: Level, editing: boolean) {
+    this.level = level
+    this.round = new Round(level)
+    this.editing = editing
+    this.bindings = editing
+      ? {}
+      : {
+          KeyA: 'left',
+          KeyD: 'right',
+          KeyW: 'up',
+          KeyS: 'down',
+          ArrowUp: 'up',
+          ArrowDown: 'down',
+          ArrowRight: 'right',
+          ArrowLeft: 'left',
+        }
+    if (!editing) this.view = { yaw: 0, tilt: 0.78, zoom: 1.04, x: 0, z: 0 }
+  }
+  async load(ctx: GameContext) {
+    this.scene = ctx.scene
+    this.sun.position.set(-7, 13, 6)
+    this.sun.castShadow = true
+    Object.assign(this.sun.shadow.camera, {
+      left: -14,
+      right: 14,
+      top: 14,
+      bottom: -14,
+      near: 0.1,
+      far: 38,
+    })
+    this.sun.shadow.mapSize.set(1536, 1536)
+    this.sun.shadow.normalBias = 0.026
+    this.sun.shadow.bias = -0.00032
+    this.marker.rotation.x = -Math.PI / 2
+    this.scene.add(this.sun, this.ambient, this.marker)
+    this.sync(this.level, this.selected)
+  }
+  start() {}
+  sync(p: Level, selected: string) {
+    this.level = p
+    this.selected = selected
+    if (!this.scene) return
+    const [fog, sun, sky, power] = palette[p.light]
+    this.scene.background = new T.Color(fog)
+    this.scene.fog = new T.Fog(fog, 40, 83)
+    this.sun.color.set(sun)
+    this.sun.intensity = power
+    this.ambient.color.set(sky)
+    this.ambient.groundColor.set(p.light === 'night' ? '#8378ac' : '#ffdfd0')
+    this.ambient.intensity = p.light === 'night' ? 1.07 : 1.88
+    if (this.terrain?.userData.theme !== p.theme) {
+      if (this.terrain) {
+        this.terrain.removeFromParent()
+        releaseTree(this.terrain)
+      }
+      this.terrain = environment(p.theme)
+      this.terrain.userData.theme = p.theme
+      this.scene.add(this.terrain)
+    }
+    const keep = new Set(p.entities.map((e) => e.id))
+    for (const [id, o] of this.nodes)
+      if (!keep.has(id)) {
+        o.removeFromParent()
+        releaseTree(o)
+        this.nodes.delete(id)
+      }
+    this.marker.visible = false
+    for (const e of p.entities) {
+      let o = this.nodes.get(e.id)
+      const key = e.kind + e.color + p.theme
+      if (!o || o.userData.key !== key) {
+        if (o) {
+          o.removeFromParent()
+          releaseTree(o)
+        }
+        o = asset(e, p.theme)
+        o.userData = { id: e.id, key }
+        this.nodes.set(e.id, o)
+        this.scene.add(o)
+      }
+      this.place(e)
+    }
+  }
+  place(e: Entity) {
+    const o = this.nodes.get(e.id)!
+    o.position.set(e.x, 0.08 + e.y, e.z)
+    o.rotation.y = (e.yaw * Math.PI) / 180
+    o.scale.setScalar(e.scale)
+    o.visible = e.visible
+    if (this.editing && this.selected === e.id) {
+      this.marker.visible = e.visible
+      this.marker.position.set(e.x, 0.095, e.z)
+      this.marker.scale.setScalar(
+        e.scale * (e.kind === 'gate' ? 1.8 : e.kind === 'hero' ? 0.83 : 1),
+      )
+    }
+  }
+  resize(aspect: number) {
+    this.aspect = aspect
+  }
+  update(dt: number, a: Actions) {
+    this.time += dt
+    if (this.editing) {
+      if (!this.dragBlocked) {
+        this.view.yaw -= a.dragX * 4
+        this.view.tilt = T.MathUtils.clamp(this.view.tilt + a.dragY * 1.8, 0.18, 1.48)
+        this.view.zoom = T.MathUtils.clamp(this.view.zoom * Math.exp(a.zoom), 0.55, 4.8)
+      }
+      return
+    }
+    const r = this.round
+    let x = Number(a.held('right')) - Number(a.held('left')) + this.stick.x
+    let z = Number(a.held('down')) - Number(a.held('up')) + this.stick.z
+    if (x || z) this.target = undefined
+    if (this.target) {
+      x = this.target.x - r.x
+      z = this.target.z - r.z
+      const d = Math.hypot(x, z)
+      if (d < 0.12) {
+        this.target = undefined
+        x = z = 0
+      } else {
+        x /= d
+        z /= d
+      }
+    }
+    r.step(dt, x, z)
+    const hud = { score: r.score, locked: r.locked, status: r.status, boost: r.boosted > 0 }
+    const key = JSON.stringify(hud)
+    if (key !== this.last) {
+      this.onHud?.(hud)
+      this.last = key
+    }
+  }
+  render(alpha: number) {
+    const t = this.time + alpha / 60
+    const { yaw, tilt, zoom } = this.view
+    const hero = this.round
+    const cam = this.camera
+    const half =
+      (this.editing
+        ? Math.max(7.0, 8.75 / this.aspect)
+        : Math.min(10.4, Math.max(7.95, 9.72 / this.aspect))) / zoom
+    cam.top = half
+    cam.bottom = -half
+    cam.left = -half * this.aspect
+    cam.right = -cam.left
+    cam.updateProjectionMatrix()
+    const x = this.editing ? this.view.x : hero.x * Math.max(0.1, 1 - (half * this.aspect) / 10.8)
+    const z = this.editing ? this.view.z : hero.z * 0.29
+    const y = this.editing ? 1.04 : 0.72
+    cam.position.setFromSphericalCoords(42, Math.PI / 2 - tilt, yaw)
+    cam.position.add(new T.Vector3(x, y, z))
+    cam.lookAt(x, y, z)
+    for (const e of this.level.entities) {
+      const o = this.nodes.get(e.id)!
+      if (!this.editing) {
+        o.visible = e.visible && !hero.taken.has(e.id)
+        if (e.kind === 'hero') {
+          o.position.set(hero.x, e.y + 0.08, hero.z)
+          o.rotation.y = hero.heading
+        }
+      }
+      if (e.spin) o.rotation.y = (e.yaw * Math.PI) / 180 + t * 1.85
+      if (e.kind === 'crystal' || e.kind === 'hero')
+        o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
+      if (e.kind === 'gate') {
+        const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
+        portal.material.uniforms.clock!.value = t
+      }
+    }
+  }
+  ray(canvas: HTMLCanvasElement, x: number, y: number) {
+    const r = canvas.getBoundingClientRect()
+    const caster = new T.Raycaster()
+    caster.setFromCamera(
+      new T.Vector2(((x - r.left) * 2) / r.width - 1, 1 - ((y - r.top) * 2) / r.height),
+      this.camera,
+    )
+    return caster
+  }
+  pick(ray: T.Raycaster) {
+    let hit = ray.intersectObjects(
+      [...this.nodes.values()].filter((o) => o.visible),
+      true,
+    )[0]?.object
+    while (hit && !hit.userData.id) hit = hit.parent ?? undefined
+    return hit?.userData.id as string | undefined
+  }
+  ground(ray: T.Raycaster, y = 0) {
+    return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3())
+  }
+  pause() {
+    this.stick = { x: 0, z: 0 }
+    this.target = undefined
+  }
+  dispose() {
+    this.nodes.clear()
+  }
+}

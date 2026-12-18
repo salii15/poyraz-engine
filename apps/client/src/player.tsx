@@ -1,0 +1,171 @@
+import { useState, useRef, useEffect } from 'react'
+import { Engine } from '@platform/engine'
+import { type Level, openGame } from '@platform/runtime/format'
+import { preset } from '@platform/runtime/presets'
+import { World, type Hud } from '@platform/runtime/world'
+import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
+import './player.css'
+export function Player({ level, close }: { level: Level; close: () => void }) {
+  const screen = useRef<HTMLCanvasElement>(null)
+  const active = useRef<{ game: World; engine: Engine } | null>(null)
+  const [hud, setHud] = useState<Hud>()
+  const [pause, setPause] = useState(false)
+  const [run, restart] = useState(0)
+  const [error, setError] = useState('')
+  const [stick, setStick] = useState({ x: 0, z: 0 })
+  const ended = hud && hud.status !== 'playing'
+  useEffect(() => {
+    const game = new World(level, false)
+    game.onHud = setHud
+    const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'Sahne açılamadı.')
+    try {
+      const engine = new Engine(screen.current!, game, { stats: () => {}, error: fail })
+      active.current = { engine, game }
+      void engine.start()
+      const key = (e: KeyboardEvent) => {
+        if (e.code === 'Escape') setPause((v) => !v)
+      }
+      window.addEventListener('keydown', key)
+      return () => {
+        window.removeEventListener('keydown', key)
+        active.current = null
+        engine.dispose()
+      }
+    } catch (err) {
+      fail(err)
+    }
+  }, [run, level])
+  useEffect(() => {
+    active.current?.engine.setPaused(Boolean(pause || ended))
+    setStick({ x: 0, z: 0 })
+  }, [pause, ended, run])
+  function move(x: number, z: number) {
+    const size = Math.max(1, Math.hypot(x, z))
+    const next = { x: x / size, z: z / size }
+    if (active.current) active.current.game.stick = next
+    setStick(next)
+  }
+  function again() {
+    setHud(undefined)
+    setPause(false)
+    restart((n) => n + 1)
+  }
+  return (
+    <div className="pz-play">
+      <canvas
+        ref={screen}
+        onPointerDown={(e) => {
+          if (pause || ended) return
+          const game = active.current?.game
+          if (game)
+            game.target = game.ground(game.ray(e.currentTarget, e.clientX, e.clientY)) ?? undefined
+        }}
+      />
+      <div className="pz-hud">
+        <strong>
+          <Gem size={21} color="#ffce54" />
+          {hud?.score ?? 0} / {level.goal}
+        </strong>
+        <div>
+          <button title="Yeniden başlat" aria-label="Yeniden başlat" onClick={again}>
+            <RotateCcw />
+          </button>
+          <button aria-label="Duraklat" onClick={() => setPause(!pause)}>
+            {pause ? <Play /> : <Pause />}
+          </button>
+          <button aria-label="Oyundan çık" onClick={close}>
+            <X />
+          </button>
+        </div>
+      </div>
+      {!ended && !pause && !error && (
+        <>
+          <div
+            className="pz-stick"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId)
+              const r = e.currentTarget.getBoundingClientRect()
+              move((e.clientX - r.left - 55) / 36, (e.clientY - r.top - 55) / 36)
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+              const r = e.currentTarget.getBoundingClientRect()
+              move((e.clientX - r.left - 55) / 36, (e.clientY - r.top - 55) / 36)
+            }}
+            onLostPointerCapture={() => move(0, 0)}
+          >
+            <i style={{ transform: 'translate(' + stick.x * 32 + 'px,' + stick.z * 32 + 'px)' }} />
+          </div>
+          <strong className="pz-tip">
+            {hud?.locked
+              ? 'Önce hedef puana ulaş'
+              : hud?.boost
+                ? 'Hız arttı!'
+                : (hud?.score ?? 0) >= level.goal
+                  ? 'Geçide ulaş'
+                  : 'Puanları topla ve geçide ulaş'}
+          </strong>
+        </>
+      )}
+      {(pause || ended || error) && (
+        <div className="pz-scrim">
+          <div>
+            <h2>
+              {error ||
+                (ended
+                  ? hud?.status === 'won'
+                    ? 'Kazandın!'
+                    : 'Oyun bitti'
+                  : 'Oyun duraklatıldı')}
+            </h2>
+            {!error && (
+              <button onClick={ended ? again : () => setPause(false)}>
+                <Play size={16} />
+                {ended ? 'Tekrar oyna' : 'Devam et'}
+              </button>
+            )}
+            <button onClick={close}>Çıkış</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+export function Launcher() {
+  const [game, setGame] = useState<Level>()
+  const [error, setError] = useState('')
+  const file = useRef<HTMLInputElement>(null)
+  if (game) return <Player level={game} close={() => setGame(undefined)} />
+  return (
+    <div className="pz-play pz-launch">
+      <Gamepad2 size={58} color="#b1a4ff" />
+      <h1>Poyraz Player</h1>
+      <button onClick={() => file.current?.click()}>
+        <FolderOpen size={18} />
+        Oyun paketi aç
+      </button>
+      <input
+        ref={file}
+        aria-label="Oyun dosyası"
+        hidden
+        type="file"
+        onChange={async (e) => {
+          const f = e.target.files?.[0]
+          e.target.value = ''
+          if (f)
+            try {
+              setGame(await openGame(f))
+              setError('')
+            } catch (err) {
+              setError((err as Error).message)
+            }
+        }}
+      />
+      <button onClick={() => setGame(preset())}>
+        <Play size={17} />
+        Kristal Vadisi’ni oyna
+      </button>
+      <small>{error || '.poygame  ·  Motor 1'}</small>
+    </div>
+  )
+}

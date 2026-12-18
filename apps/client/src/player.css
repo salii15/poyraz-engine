@@ -1,0 +1,139 @@
+.pz-play {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  color: white;
+  font:
+    600 15px 'Manrope Variable',
+    sans-serif;
+  background: #161720;
+  touch-action: none;
+  user-select: none;
+}
+.pz-play * {
+  box-sizing: border-box;
+}
+.pz-play canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.pz-play button,
+.pz-play strong {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: #171925e8;
+  color: white;
+  border: none;
+  border-radius: 15px;
+  min-height: 46px;
+  padding: 0 14px;
+  font: inherit;
+}
+.pz-play button {
+  cursor: pointer;
+}
+.pz-play button:hover {
+  background: #6141db;
+}
+.pz-hud {
+  position: absolute;
+  top: calc(18px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
+  right: calc(18px + env(safe-area-inset-right));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.pz-hud > div {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+.pz-hud svg {
+  width: 18px;
+}
+.pz-tip {
+  position: absolute;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-align: center;
+}
+.pz-stick {
+  position: absolute;
+  bottom: calc(32px + env(safe-area-inset-bottom));
+  left: calc(30px + env(safe-area-inset-left));
+  width: 110px;
+  height: 110px;
+  display: grid;
+  place-items: center;
+  background: #131b342e;
+  border: 2px solid #fffb;
+  border-radius: 50%;
+  touch-action: none;
+}
+.pz-stick i {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fffffff0;
+  box-shadow: 0 4px 12px #0003;
+  pointer-events: none;
+}
+.pz-scrim,
+.pz-launch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+}
+.pz-scrim {
+  position: absolute;
+  inset: 0;
+  background: #080b2288;
+  backdrop-filter: blur(5px);
+}
+.pz-scrim > div {
+  background: #191b25;
+  padding: 26px;
+  border-radius: 20px;
+  text-align: center;
+}
+.pz-scrim h2 {
+  margin: 0 0 20px;
+}
+.pz-scrim button,
+.pz-launch button {
+  width: 100%;
+  max-width: 260px;
+  background: #303141;
+  margin: 6px auto;
+}
+.pz-scrim button:first-of-type,
+.pz-launch button:first-of-type {
+  background: #7454e7;
+}
+.pz-launch {
+  background: radial-gradient(ellipse at 50% 0, #383566, #141520 65%);
+}
+.pz-launch small {
+  color: #b0afc2;
+}
+@media (max-width: 660px) {
+  .pz-tip {
+    left: 150px;
+    right: 18px;
+    transform: none;
+    font-size: 12px !important;
+  }
+  .pz-hud button {
+    padding: 0 12px;
+  }
+}

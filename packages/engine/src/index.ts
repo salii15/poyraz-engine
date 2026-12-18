@@ -199,3 +199,4 @@ export class Engine {
     this.renderer.dispose()
   }
 }
+export { releaseTree } from './resources'
