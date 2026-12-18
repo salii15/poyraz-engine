@@ -1,0 +1,135 @@
+import { z } from 'zod'
+
+export const labels = {
+  hero: 'Gezgin',
+  crystal: 'Kristal',
+  pine: 'Çam ağacı',
+  rock: 'Kaya',
+  gate: 'Geçit',
+  chest: 'Sandık',
+  mushroom: 'Mantar',
+  fence: 'Çit',
+  crate: 'Kasa',
+  pillar: 'Sütun',
+  bush: 'Çalı',
+  spike: 'Diken',
+}
+export const rules = {
+  none: 'Etkileşim yok',
+  block: 'Yolu kapat',
+  collect: 'Puan ekle ve kaldır',
+  finish: 'Hedefe ulaşınca kazan',
+  hurt: 'Oyunu kaybet',
+  speed: 'Hızlandır ve kaldır',
+}
+export const themes = { forest: 'Zümrüt vadi', desert: 'Kızıl kanyon', snow: 'Buz diyarı' }
+export const lights = { day: 'Gündüz', sunset: 'Gün batımı', night: 'Ay ışığı' }
+export type Kind = keyof typeof labels
+export type Rule = keyof typeof rules
+function keys<T extends object>(record: T) {
+  return Object.keys(record) as (keyof T & string)[]
+}
+const text = z.string().trim().min(1).max(56)
+const axis = z.number().min(-8).max(8)
+const entity = z.strictObject({
+  id: z.string().regex(/^[a-z0-9-]{1,48}$/),
+  kind: z.enum(keys(labels)),
+  name: text,
+  x: axis,
+  y: z.number().min(0).max(5),
+  z: axis,
+  yaw: z.number().min(-360).max(360),
+  scale: z.number().min(0.3).max(3),
+  color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+  visible: z.boolean(),
+  rule: z.enum(keys(rules)),
+  points: z.int().min(1).max(100),
+  spin: z.boolean(),
+})
+const level = z
+  .strictObject({
+    name: text,
+    theme: z.enum(keys(themes)),
+    light: z.enum(keys(lights)),
+    speed: z.number().min(1).max(12),
+    goal: z.int().min(0).max(999),
+    entities: z.array(entity).min(1).max(120),
+  })
+  .refine(
+    (p) =>
+      new Set(p.entities.map((e) => e.id)).size === p.entities.length &&
+      p.entities.filter((e) => e.kind === 'hero').length === 1,
+  )
+export type Entity = z.infer<typeof entity>
+export type Level = z.infer<typeof level>
+const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
+const game = z.strictObject({
+  version: z.literal(1),
+  runtime: z.literal(1),
+  library: z.literal(1),
+  level,
+})
+export type Source = z.infer<typeof project>
+
+export function checkPlayable(p: Level) {
+  const active = p.entities.filter((e) => e.visible)
+  if (!active.some((e) => e.kind === 'hero')) throw Error('Gezgini görünür yapın.')
+  if (!active.some((e) => e.kind !== 'hero' && e.rule === 'finish'))
+    throw Error('Kazanmak için bir geçit veya bitiş kuralı ekleyin.')
+  if (
+    active.reduce((sum, e) => sum + (e.rule === 'collect' && e.kind !== 'hero' ? e.points : 0), 0) <
+    p.goal
+  )
+    throw Error('Sahnede yeterli puan yok. Kristal ekleyin veya hedefi azaltın.')
+}
+
+const limit = 512 * 1024
+async function pack(magic: string, data: unknown) {
+  const body = new TextEncoder().encode(JSON.stringify(data))
+  const bytes = new Uint8Array(36 + body.length)
+  bytes.set(new TextEncoder().encode(magic))
+  bytes.set(new Uint8Array(await crypto.subtle.digest('SHA-256', body)), 4)
+  bytes.set(body, 36)
+  return bytes
+}
+export function saveProject(source: Source) {
+  return pack('PZP1', project.parse(source))
+}
+export function buildGame(p: Level) {
+  checkPlayable(p)
+  const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
+  return pack('PZG1', game.parse({ version: 1, runtime: 1, library: 1, level: playable }))
+}
+async function read(file: Blob, magic: string) {
+  if (file.size > limit || file.size <= 36) throw Error('Paket boyutu geçersiz.')
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const decode = new TextDecoder('utf-8', { fatal: true })
+  if (decode.decode(bytes.slice(0, 4)) !== magic)
+    throw Error(
+      magic === 'PZP1'
+        ? 'Düzenleme için .poyproj dosyası seçin.'
+        : 'Oynatmak için .poygame dosyası seçin.',
+    )
+  const body = bytes.slice(36)
+  const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', body))
+  if (sum.some((v, i) => bytes[i + 4] !== v)) throw Error('Paket bozuk veya eksik.')
+  try {
+    return JSON.parse(decode.decode(body)) as unknown
+  } catch {
+    throw Error('Paket içeriği geçersiz.')
+  }
+}
+export function validateSource(data: unknown): Source {
+  const result = project.safeParse(data)
+  if (!result.success) throw Error('Proje bu sürümle uyumlu değil.')
+  return result.data
+}
+export async function openProject(file: Blob) {
+  return validateSource(await read(file, 'PZP1'))
+}
+export async function openGame(file: Blob) {
+  const result = game.safeParse(await read(file, 'PZG1'))
+  if (!result.success) throw Error('Oyun paketi bu motorla uyumlu değil.')
+  checkPlayable(result.data.level)
+  return result.data.level
+}

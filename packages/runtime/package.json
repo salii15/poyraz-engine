@@ -1,0 +1,16 @@
+{
+  "name": "@platform/runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "exports": {
+    "./format": "./src/format.ts",
+    "./presets": "./src/presets.ts",
+    "./world": "./src/world.ts"
+  },
+  "dependencies": {
+    "@platform/engine": "workspace:*",
+    "three": "0.187.0",
+    "zod": "^4.3.0"
+  }
+}
