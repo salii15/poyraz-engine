@@ -1,5 +1,9 @@
 # Poyraz Studio · Three.js oyun platformu
 
+**Aşama 10** · [Görsel olay akışları, fizik, modeller ve materyaller](docs/mekanikler.md) · [Sıçrama Vadisi projesi](examples/Sicrama-Vadisi.poyproj) · [Oyun paketi](examples/Sicrama-Vadisi.poygame)
+
+![Olay akışı](docs/blueprint.png)
+
 **Aşama 05** · [Kodsuz editör ve oynatıcı rehberi](docs/studio.md) · [Örnek proje ve paketler](examples)
 
 Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Kök adres editörü, `/?player` oyun paketlerini açan oynatıcıyı, `/?demo` Fener Adası sahnesini sunar.

@@ -2,6 +2,8 @@
 
 ![Kristal Vadisi editörde](studio.png)
 
+[Yeni mekanikler ve örnek proje](mekanikler.md) · [Görsel olay akışları](blueprint.png)
+
 ## Kodsuz ilk oyun
 
 1. Node 24+ ve pnpm 10.4.1 ile ana klasörde `pnpm install --frozen-lockfile` ve `pnpm dev` çalıştırın. Vite'ın verdiği yerel adresi açın. Uzaktan erişim için HTTPS kullanın. WebGL 2 ve Web Crypto gerekir.
@@ -24,15 +26,15 @@ Kısayollar arasında Ctrl/Cmd + S, O, D, Z ve Shift + Z ile Delete ve F5 bulunu
 | İçerik | Düzenlenebilir sahne, seçim ve gizli nesneler | Görünür nesneler, kurallar, motor ve kütüphane sürümü |
 | Açan bileşen | Studio | Player |
 
-Okuyucu 512 KiB sınırını, türü, özeti ve alanları denetler. SHA-256, dosya hasarını belirler. Yayıncı kimliğini doğrulamaz. Genel bir içerik dağıtım servisi açılmadan önce imzalı katalog, yetkilendirme ve dağıtım kontrolleri tasarlanmalı. Kod dosyası veya çalıştırılabilir betik yüklenmez.
+Okuyucu 24 MiB sınırını, türü, özeti ve alanları denetler. SHA-256, dosya hasarını belirler. Yayıncı kimliğini doğrulamaz. Genel bir içerik dağıtım servisi açılmadan önce imzalı katalog, yetkilendirme ve dağıtım kontrolleri tasarlanmalı. Kod dosyası veya çalıştırılabilir betik yüklenmez.
 
-Hazır modeller kütüphane 1 içinde üretilir. Bu nedenle örnek paketler yaklaşık 5 KB. Oyun paketinin açılması için uyumlu oynatıcı gereklidir. Yeni seviye, yerleşim, puan ve mevcut davranış kombinasyonları dosyayla taşınabilir. Yeni bir davranış veya model türü için motor/kütüphane güncellemesi gerekir.
+Hazır modeller kütüphane 1 içinde üretilir. İçe aktarılan modeller ayrıca oyun paketine gömülür. Oyun paketinin açılması için uyumlu oynatıcı gereklidir. Yeni seviye, yerleşim, puan ve mevcut davranış kombinasyonları dosyayla taşınabilir. Yeni bir davranış veya model türü için motor/kütüphane güncellemesi gerekir.
 
-Bu sürüm tek sahne, tek oyuncu, en fazla 120 nesne ve üstten görünümlü toplama oyunlarına odaklanır. Temaslar X/Z düzleminde dairesel mesafeyle hesaplanır. Y görsel yüksekliktir. Platform zıplaması, özel model aktarımı ve serbest olay grafiği yoktur. Dışa aktarmada bitiş nesnesi ve puan toplamı denetlenir. Engellerin oluşturduğu yolun geçilebilirliği elle sınanmalıdır.
+Bu sürüm tek sahne, tek oyuncu, en fazla 120 nesne ve üstten görünümlü toplama oyunlarına odaklanır. 3B kutu ve küre çarpıştırıcıları, zıplama, statik model aktarımı ve olay grafikleri motor 2 ile kullanılabilir. Dışa aktarmada bitiş nesnesi ve puan toplamı denetlenir. Engellerin oluşturduğu yolun geçilebilirliği elle sınanmalıdır.
 
 ## Yerel saklama
 
-- Studio, taslakları UUID ile ayrı localStorage anahtarlarına kaydeder. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
+- Studio, taslakları UUID ile kaydeder. Model içeren projeleri IndexedDB içinde, proje dizinini ve küçük projeleri localStorage içinde tutar. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
 - Player, paketleri içerik özetiyle IndexedDB'de saklar. Aynı dosyayı tekrar açmak yeni kopya oluşturmaz. Oyuncu ilerlemesi henüz kaydedilmez.
 - Tarayıcı verilerinin silinmesi yerel dosyaları kaldırır. Ayrı bir .poyproj yedeği indirin. Bu sürümde hesap, oyun indirme sunucusu ve bulut eşitlemesi bulunmuyor.
 
