@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LandMap } from './landMap'
+import { HudPreview } from './workbench'
 import { useLandPointer } from './landPointer'
 import { tools, type Brush } from '@platform/runtime/brush'
 import type { Land } from '@platform/runtime/land'
@@ -63,6 +64,7 @@ type Mode = keyof typeof modes
 const clamp = T.MathUtils.clamp
 export const round = (v: number) => Math.round(v * 100) / 100
 type Props = {
+  previewHud?: boolean
   brush?: Brush
   sculpt: (land: Land) => void
   exitBrush: () => void
@@ -184,6 +186,7 @@ export function Viewport(props: Props) {
   }
   return (
     <section className={'viewport' + (props.expanded ? ' expanded' : '')}>
+      {props.previewHud && <HudPreview level={props.level} />}
       <canvas
         ref={canvas}
         {...terrainInput}

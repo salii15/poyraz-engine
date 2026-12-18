@@ -75,12 +75,44 @@ test('tunnel has two level portals, a sunken path and streamed wall and roof col
   step()
   assert.ok(w.bodies.every((b) => b.shapes.length === 1))
 })
-import {landscapePreset,landscapes} from '../packages/runtime/src/presets.ts'
-import {buildGame,openGame} from '../packages/runtime/src/format.ts'
-import {Round} from '../packages/runtime/src/simulation.ts'
-import {trail} from '../packages/runtime/src/land.ts'
-for(const k of Object.keys(landscapes) as (keyof typeof landscapes)[])test(k+' route is playable from a game package',async()=>{
- const r=new Round(await openGame(new Blob([await buildGame(landscapePreset(k))])))
- for(let i=0;i<700;i++)r.step(1/60,(trail(r.z-1)-r.x)*.85,-1)
- assert.equal(r.status,'won',k+' stopped at '+r.z+' score '+r.score)
+import { landscapePreset, landscapes } from '../packages/runtime/src/presets.ts'
+import { buildGame, openGame } from '../packages/runtime/src/format.ts'
+import { Round } from '../packages/runtime/src/simulation.ts'
+import { trail } from '../packages/runtime/src/land.ts'
+for (const k of Object.keys(landscapes) as (keyof typeof landscapes)[])
+  test(k + ' route is playable from a game package', async () => {
+    const r = new Round(await openGame(new Blob([await buildGame(landscapePreset(k))])))
+    for (let i = 0; i < 700; i++) r.step(1 / 60, (trail(r.z - 1) - r.x) * 0.85, -1)
+    assert.equal(r.status, 'won', k + ' stopped at ' + r.z + ' score ' + r.score)
+  })
+import { template } from '../packages/runtime/src/graph.ts'
+import { Landscape } from '../packages/runtime/src/landscape.ts'
+test('terrain event is emitted once per crossing and re-arms on exit', async () => {
+  const p = landscapePreset('sky')
+  const g = template('asphalt')
+  g.nodes[1]!.op = 'bonus'
+  g.nodes[1]!.amount = 1
+  p.entities[0]!.graph = g
+  p.land!.nature.solid = false
+  const r = new Round(await openGame(new Blob([await buildGame(p)])))
+  for (let i = 0; i < 20; i++) r.step(1 / 60, 0, 0)
+  assert.equal(r.score, 1)
+  r.physics.player.body.position.x = 15
+  r.step(1 / 60, 0, 0)
+  r.physics.player.body.position.x = 0
+  r.step(1 / 60, 0, 0)
+  assert.equal(r.score, 2)
+})
+test('local path edit retains distant chunk geometry', () => {
+  const p = landscapePreset('summit'),
+    land = p.land!
+  const scene = new Landscape(p)
+  scene.update(0, 0, 3)
+  const far = scene.tiles.get('2,2'),
+    near = scene.tiles.get('0,0')
+  scene.sync({ ...land, paths: [] })
+  scene.update(0, 0, 3)
+  assert.equal(scene.tiles.get('2,2') === far, true)
+  assert.equal(scene.tiles.get('0,0') === near, false)
+  scene.dispose()
 })

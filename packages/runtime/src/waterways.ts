@@ -47,8 +47,10 @@ function river(points: T.Vector3[], width: number) {
 export class Waterways {
   root = new T.Group()
   private meshes: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = []
-  private time:{value:number}
- constructor(time:{value:number}){this.time=time}
+  private time: { value: number }
+  constructor(time: { value: number }) {
+    this.time = time
+  }
   sync(paths: Path[]) {
     this.clear()
     for (const p of paths) {

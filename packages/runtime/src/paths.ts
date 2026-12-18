@@ -10,7 +10,28 @@ export const pathSchema = z.strictObject({
   points: z.array(z.strictObject({ x: coord, z: coord, y: z.number().min(-400).max(400) })).max(64),
 })
 export type Path = z.infer<typeof pathSchema>
-export type Point = Path['points'][number]
+// Include the shoulder and a neighbour for normals and LOD stitching.
+export function dirtyPaths(before: Path[], after: Path[]) {
+  const affected = [
+    ...before.filter((p) => !after.includes(p)),
+    ...after.filter((p) => !before.includes(p)),
+  ]
+  const reordered = before
+    .filter((p) => after.includes(p))
+    .some((p, i) => p !== after.filter((q) => before.includes(q))[i])
+  const regions = (reordered ? [...before, ...after] : affected).map((path) => {
+    const pts = curve(path),
+      pad = path.width / 2 + 6
+    return {
+      minX: Math.min(...pts.map((v) => v.x)) - pad,
+      maxX: Math.max(...pts.map((v) => v.x)) + pad,
+      minZ: Math.min(...pts.map((v) => v.z)) - pad,
+      maxZ: Math.max(...pts.map((v) => v.z)) + pad,
+    }
+  })
+  return (x: number, z: number, size: number) =>
+    regions.some((r) => x <= r.maxX && x + size >= r.minX && z <= r.maxZ && z + size >= r.minZ)
+}
 export function curve(path: Path) {
   const closed = path.kind === 'lake'
   if (path.points.length < (closed ? 3 : 2)) return []

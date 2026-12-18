@@ -1,6 +1,12 @@
 import { z } from 'zod'
 export const blocks = {
   start: 'Oyun başladığında',
+  roadEnter: 'Yola girildiğinde',
+  waterEnter: 'Suya girildiğinde',
+  caveEnter: 'Mağaraya girildiğinde',
+  caveExit: 'Mağaradan çıkıldığında',
+  waterExit: 'Sudan çıkıldığında',
+  roadExit: 'Yoldan çıkıldığında',
   enter: 'Temas başladığında',
   exit: 'Temas bittiğinde',
   timer: 'Belirli aralıklarla',
@@ -26,6 +32,12 @@ export const blocks = {
 }
 export type Op = keyof typeof blocks
 export const events: Op[] = [
+  'roadEnter',
+  'waterEnter',
+  'caveEnter',
+  'caveExit',
+  'waterExit',
+  'roadExit',
   'board',
   'dismount',
   'start',
@@ -115,24 +127,36 @@ export function block(op: Op, x: number, y: number, amount = 1, text = 'Harika!'
 }
 export function template(name: string, amount = 1): Graph {
   const ops: Op[] =
-    name === 'gate'
-      ? ['enter', 'score', 'win', 'message']
-      : name === 'gift'
-        ? ['enter', 'bonus', 'remove']
-        : name === 'clock'
-          ? ['timer', 'bonus']
-          : name === 'speed'
-            ? ['enter', 'speed', 'remove']
-            : name === 'hurt'
-              ? ['enter', 'lose']
-              : ['start', 'message']
+    name === 'tunnel'
+      ? ['caveEnter', 'message']
+      : name === 'current'
+        ? ['waterEnter', 'message']
+        : name === 'asphalt'
+          ? ['roadEnter', 'sprint']
+          : name === 'gate'
+            ? ['enter', 'score', 'win', 'message']
+            : name === 'gift'
+              ? ['enter', 'bonus', 'remove']
+              : name === 'clock'
+                ? ['timer', 'bonus']
+                : name === 'speed'
+                  ? ['enter', 'speed', 'remove']
+                  : name === 'hurt'
+                    ? ['enter', 'lose']
+                    : ['start', 'message']
   const nodes = ops.map((op, i) =>
     block(
       op,
       45 + Math.min(i, 2) * 290,
       i === 3 ? 290 : i === 2 && name === 'gate' ? 40 : 150,
-      op === 'timer' ? 3 : op === 'speed' ? 5 : Math.max(1, amount),
-      name === 'gate' ? 'Biraz daha puan topla!' : 'Macera başlıyor!',
+      op === 'sprint' ? 4 : op === 'timer' ? 3 : op === 'speed' ? 5 : Math.max(1, amount),
+      name === 'tunnel'
+        ? 'Tünele girdin. Işığı takip et.'
+        : name === 'current'
+          ? 'Suya girdin. Kıyıya doğru ilerle.'
+          : name === 'gate'
+            ? 'Biraz daha puan topla!'
+            : 'Macera başlıyor!',
     ),
   )
   const edges: Graph['edges'] = nodes

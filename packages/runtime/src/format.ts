@@ -199,6 +199,16 @@ const level = z
   .strictObject({
     name: text,
     land: landSchema.optional(),
+    hud: z
+      .strictObject({
+        right: z.boolean(),
+        score: z.boolean(),
+        tips: z.boolean(),
+        accent: z.string().regex(/^#[0-9a-f]{6}$/i),
+        scale: z.number().min(0.75).max(1.25),
+        hint: z.string().max(64),
+      })
+      .optional(),
     graphics: graphicsSchema.optional(),
     panorama: z
       .strictObject({
@@ -334,7 +344,12 @@ export function buildGame(p: Level) {
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack(
     'PZG1',
-    game.parse({ version: 1, runtime: p.land ? 7 : 5, library: 1, level: pruneTextures(playable) }),
+    game.parse({
+      version: 1,
+      runtime: p.land || p.hud ? 7 : 5,
+      library: 1,
+      level: pruneTextures(playable),
+    }),
   )
 }
 async function read(file: Blob, magic: string) {

@@ -1,3 +1,4 @@
+import { crossing } from './paths.ts'
 import type { State } from './motion.ts'
 import { Dynamics } from './physics.ts'
 import { execute, type Op } from './graph.ts'
@@ -24,6 +25,29 @@ export class Round {
   until = 0
   physics: Dynamics
   contacts = new Set<string>()
+  private zone?: 'water' | 'road' | 'cave'
+  private checkZone() {
+    const l = this.level.land
+    if (!l) return
+    const s = crossing(l.paths, this.x, this.z)
+    const feet = this.physics.player.body.position.y - this.physics.player.offset
+    let zone: typeof this.zone
+    if (s && s.edge <= 0) {
+      if (s.path.kind === 'road') zone = 'road'
+      else if (s.path.kind === 'cave' && feet < s.y + 3.5 && s.d <= s.path.width / 2) zone = 'cave'
+      else if ((s.path.kind === 'lake' || s.path.kind === 'river') && feet <= s.y + 0.05)
+        zone = 'water'
+    }
+    if (l.sea && feet <= l.sea.height) zone = 'water'
+    if (zone === this.zone) return
+    const previous = this.zone
+    this.zone = zone
+    for (const entity of this.level.entities) {
+      if (!entity.visible || !entity.graph) continue
+      if (previous) this.emit(entity, `${previous}Exit`)
+      if (zone) this.emit(entity, `${zone}Enter`)
+    }
+  }
   private emit(e: Entity, event: Op, previous = 0) {
     if (!e.graph || this.status !== 'playing' || this.taken.has(e.id)) return
     execute(
@@ -127,6 +151,8 @@ export class Round {
     const moving = Math.hypot(pos.x - this.x, pos.z - this.z) > dt * 0.12
     this.x = pos.x
     this.z = pos.z
+    this.checkZone()
+    if (this.status !== 'playing') return
     const state: State = driving
       ? 'idle'
       : !this.physics.grounded

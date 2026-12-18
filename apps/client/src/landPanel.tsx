@@ -23,10 +23,19 @@ import { tools, type Brush } from '@platform/runtime/brush'
 import { HeightImport, LayerImports } from './landImport'
 import './land.css'
 
-function Swatch({ index, layer }: { index: number; layer: Land['layers'][number] }) {
+function Swatch({
+  index,
+  layer,
+  level,
+}: {
+  index: number
+  layer: Land['layers'][number]
+  level: Level
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const ctx = ref.current!.getContext('2d')!
+    const ctx = ref.current?.getContext('2d')
+    if (!ctx) return
     const data = soilPixels(),
       image = ctx.createImageData(104, 64)
     const rgb = parseInt(layer.color.slice(1), 16)
@@ -47,6 +56,15 @@ function Swatch({ index, layer }: { index: number; layer: Land['layers'][number]
       }
     ctx.putImageData(image, 0, 0)
   }, [layer, index])
+  const albedo = level.textures?.find((t) => t.id === layer.maps?.albedo)
+  if (albedo)
+    return (
+      <img
+        alt=""
+        src={'data:image/png;base64,' + albedo.data}
+        style={{ width: '100%', height: 36, objectFit: 'cover' }}
+      />
+    )
   return <canvas ref={ref} aria-hidden="true" width={104} height={64} />
 }
 export type LandTools = { brush: Brush; apply: (brush: Brush) => void }
@@ -220,7 +238,7 @@ export function LandPanel({
             aria-pressed={brush.mode === 'paint' && i === brush.layer}
             onClick={() => apply({ ...brush, layer: i, mode: 'paint' })}
           >
-            <Swatch index={i} layer={land.layers[i]!} />
+            <Swatch level={level} index={i} layer={land.layers[i]!} />
             {name}
           </button>
         ))}

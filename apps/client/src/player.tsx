@@ -14,6 +14,7 @@ function cinematic(level: Level): Level {
 export function Player({ level, close }: { level: Level; close: () => void }) {
   const screen = useRef<HTMLCanvasElement>(null)
   const active = useRef<{ game: World; engine: Engine } | null>(null)
+  const ui = level.hud
   const [hud, setHud] = useState<Hud>()
   const [pause, setPause] = useState(false)
   const [graphics, setGraphics] = useState(level.graphics ?? defaultGraphics)
@@ -85,12 +86,23 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
             game.target = game.ground(game.ray(e.currentTarget, e.clientX, e.clientY)) ?? undefined
         }}
       />
-      <div className="pz-hud">
-        <strong>
+      <div className="pz-hud" style={{ flexDirection: ui?.right ? 'row-reverse' : 'row' }}>
+        <strong
+          style={
+            ui
+              ? {
+                  visibility: ui.score ? 'visible' : 'hidden',
+                  borderLeft: '3px solid ' + ui.accent,
+                  transform: 'scale(' + ui.scale + ')',
+                  transformOrigin: ui.right ? 'right top' : 'left top',
+                }
+              : undefined
+          }
+        >
           {level.coast ? (
             <small>{hud?.driving ? hud.speed + ' km/sa' : 'DEVRİYE'}</small>
           ) : (
-            <Gem size={21} color="#ffce54" />
+            <Gem size={21} color={ui?.accent ?? '#ffce54'} />
           )}
           {hud?.score ?? 0} / {level.goal}
         </strong>
@@ -169,8 +181,18 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
               </button>
             </>
           )}
-          <strong className="pz-tip">
+          <strong
+            className="pz-tip"
+            style={ui && !ui.tips && !hud?.message ? { display: 'none' } : undefined}
+          >
             {hud?.message ||
+              (ui?.hint &&
+              !hud?.locked &&
+              !hud?.boost &&
+              !hud?.driving &&
+              (hud?.score ?? 0) < level.goal
+                ? ui.hint
+                : '') ||
               (level.coast
                 ? hud?.locked
                   ? 'Önce sarı kapılardan geç'

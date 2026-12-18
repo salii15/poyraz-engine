@@ -97,6 +97,7 @@ function Field({
     </label>
   )
 }
+import { SkyLooks } from './workbench'
 import { LandPanel, type LandTools } from './landPanel'
 import { landSchema } from '@platform/runtime/land'
 import { Mountain } from 'lucide-react'
@@ -289,6 +290,7 @@ export function Inspector({
             <h3>
               <SunMedium /> Ortam
             </h3>
+            {(level.land || level.coast) && <SkyLooks level={level} edit={edit} />}
             {!level.land && (
               <Field
                 label="Arazi"

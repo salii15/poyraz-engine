@@ -66,7 +66,10 @@ export class Dynamics {
       allowSleep: !hero,
       linearDamping: 0.1,
       // A driven hero can touch many coplanar heightfield triangles on a graded path.
-      material: new Material({ friction: hero && this.field && !e.body ? 0 : s.friction, restitution: s.bounce }),
+      material: new Material({
+        friction: hero && this.field && !e.body ? 0 : s.friction,
+        restitution: s.bounce,
+      }),
       collisionResponse: !trigger,
       collisionFilterGroup: hero ? 1 : trigger ? 4 : 2,
       collisionFilterMask: trigger ? 1 : -1,

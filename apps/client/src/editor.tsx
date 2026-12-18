@@ -1,3 +1,4 @@
+import { Workbar, useLayout, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
 import { coast } from './coast'
@@ -105,7 +106,7 @@ const templates = [
 const patchSizes = new WeakMap<object, number>()
 function terrainBytes(level: Level) {
   if (!level.land) return 0
-  let total = level.land.heightmap?.data.length ?? 0
+  let total = (level.land.heightmap?.data.length ?? 0) + JSON.stringify(level.land.paths).length
   for (const tile of Object.values(level.land.tiles)) {
     const size = patchSizes.get(tile) ?? JSON.stringify(tile).length
     patchSizes.set(tile, size)
@@ -123,6 +124,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [listing, list] = useState<Awaited<ReturnType<typeof drafts>>>([])
   const [deleting, confirmDelete] = useState('')
   const [saved, save] = useState(true)
+  const [interfaceMode, design] = useState(false)
+  const layout = useLayout()
   const [playing, play] = useState(false)
   const [brush, applyBrush] = useState(defaultBrush)
   const [landTab, openLand] = useState(!!opened.doc.level.land)
@@ -222,6 +225,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     commit({ level: next, selected: id, version: 1 })
   }
   function select(id: string) {
+    design(false)
     setDoc({ ...doc, selected: id })
     toggle(false)
   }
@@ -336,6 +340,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     redo.current = []
     setId(nextId)
     setDoc(next)
+    design(false)
     openLand(!!next.level.land)
     applyBrush(defaultBrush)
     toggle(!!next.level.land)
@@ -386,14 +391,14 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setPhone('library')
   }
   return (
-    <div className="studio" data-panel={phone}>
+    <div className="studio" data-panel={phone} data-layout={layout.layout}>
       <header className="topbar">
         <div className="group">
           <div className="wordmark">
             <svg width="28" height="28" viewBox="0 0 36 36" fill="none">
-              <path d="M2 9 18 1 34 9 18 17Z" fill="#c2adff" />
-              <path d="M2 13 18 21 34 13V20L18 28 2 20Z" fill="#9c76ff" />
-              <path d="M2 24 18 32 34 24V28L18 36 2 28Z" fill="#6f47e6" />
+              <path d="M2 9 18 1 34 9 18 17Z" fill="#a6daff" />
+              <path d="M2 13 18 21 34 13V20L18 28 2 20Z" fill="#539ff9" />
+              <path d="M2 24 18 32 34 24V28L18 36 2 28Z" fill="#3271de" />
             </svg>
             <b>Poyraz</b>
           </div>
@@ -471,6 +476,40 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           }}
         />
       </header>
+      <Workbar
+        {...layout}
+        active={
+          panel === 'graph'
+            ? 'behavior'
+            : interfaceMode
+              ? 'ui'
+              : world
+                ? landTab && p.land
+                  ? 'terrain'
+                  : 'light'
+                : 'scene'
+        }
+        go={(m) => {
+          if (m === 'behavior') {
+            openPanel('graph')
+            return
+          }
+          design(m === 'ui')
+          if (m === 'terrain' && !p.land) {
+            showTemplates()
+            notify('Açık dünya için bir arazi şablonu seçin.')
+            return
+          }
+          openLand(m === 'terrain')
+          toggle(m === 'terrain' || m === 'light')
+          setPhone(
+            m === 'scene' || (m === 'terrain' && phone === 'inspector' && landTab)
+              ? ''
+              : 'inspector',
+          )
+          requestAnimationFrame(() => document.querySelector('.inspector')?.scrollTo(0, 0))
+        }}
+      />
       <aside className="tree panel">
         <div className="panelhead">
           <h2>
@@ -535,6 +574,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         </div>
       </aside>
       <Viewport
+        previewHud={interfaceMode}
         instance={viewWorld}
         key={id}
         level={p}
@@ -553,31 +593,42 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         expanded={expanded}
         expand={() => expand(!expanded)}
       />
-      <Inspector
-        instance={viewWorld}
-        level={p}
-        e={e}
-        graph={() => openPanel('graph')}
-        thumb={previews[e.kind]}
-        world={world}
-        terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
-        openLand={() => {
-          toggle(true)
-          openLand(true)
-        }}
-        toggle={(v) => {
-          toggle(v)
-          openLand(false)
-        }}
-        set={update}
-        edit={change}
-        duplicate={duplicate}
-        remove={remove}
-        focus={() => {
-          setFocus(crypto.randomUUID())
-          setPhone('')
-        }}
-      />
+      {interfaceMode ? (
+        <HudPanel
+          level={p}
+          edit={change}
+          close={() => {
+            design(false)
+            setPhone('')
+          }}
+        />
+      ) : (
+        <Inspector
+          instance={viewWorld}
+          level={p}
+          e={e}
+          graph={() => openPanel('graph')}
+          thumb={previews[e.kind]}
+          world={world}
+          terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
+          openLand={() => {
+            toggle(true)
+            openLand(true)
+          }}
+          toggle={(v) => {
+            toggle(v)
+            openLand(false)
+          }}
+          set={update}
+          edit={change}
+          duplicate={duplicate}
+          remove={remove}
+          focus={() => {
+            setFocus(crypto.randomUUID())
+            setPhone('')
+          }}
+        />
+      )}
       <section className="library panel">
         <div className="shelfbar">
           <div className="tabs">

@@ -39,6 +39,9 @@ const presets = {
   speed: 'Hız bonusu',
   hurt: 'Tuzak',
   hello: 'Karşılama',
+  tunnel: 'Tünel bildirimi',
+  current: 'Su uyarısı',
+  asphalt: 'Yolda otomatik koş',
 }
 const colors = { event: '#ff869b', test: '#f5c968', action: '#88afff' }
 type FlowNode = Node<Block, 'block'>
@@ -243,7 +246,11 @@ function Canvas({ clips, entity: e, goal, apply, close }: Props) {
         <select aria-label="Akış şablonu" value="" onChange={(ev) => load(ev.target.value)}>
           <option value="">Şablon seç</option>
           {Object.entries(presets)
-            .filter(([id]) => e.kind !== 'hero' || id === 'clock' || id === 'hello')
+            .filter(
+              ([id]) =>
+                e.kind !== 'hero' ||
+                ['clock', 'hello', 'tunnel', 'current', 'asphalt'].includes(id),
+            )
             .map(([v, n]) => (
               <option key={v} value={v}>
                 {n}

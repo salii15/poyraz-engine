@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { crossing } from './paths.ts'
+import { crossing, dirtyPaths } from './paths.ts'
 import { ocean } from './environment/sea.ts'
 import { Caverns } from './caves.ts'
 import { Waterways, PathGuide } from './waterways.ts'
@@ -155,15 +155,15 @@ export class Landscape {
       this.water.sync(next.paths)
       this.caves.sync(next.paths)
     }
+    const affected = old.paths !== next.paths ? dirtyPaths(old.paths, next.paths) : undefined
     const all =
       old.island !== next.island ||
-      old.paths !== next.paths ||
       old.heightmap !== next.heightmap ||
       old.size !== next.size ||
       old.relief !== next.relief ||
       old.seed !== next.seed
     for (const tile of this.tiles.values()) {
-      let changed = all
+      let changed = all || affected?.(tile.i * side, tile.j * side, side)
       for (let x = tile.i - 1; x <= tile.i + 1 && !changed; x++)
         for (let z = tile.j - 1; z <= tile.j + 1; z++) {
           const key = x + ',' + z

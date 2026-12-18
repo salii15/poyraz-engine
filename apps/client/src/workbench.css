@@ -53,3 +53,343 @@
   background: #213e36;
   clip-path: polygon(100% 100%, 100% 35%, 52% 60%, 81% 80%, 63% 100%);
 }
+
+.studio {
+  --panel: #1a1e25;
+  --line: #303640;
+  --muted: #a6b2c2;
+  --purple: #63aeff;
+  --accent: #327bd2;
+  grid-template-rows: 49px 38px minmax(0, 1fr) clamp(148px, 19vh, 192px);
+  grid-template-columns: clamp(198px, 16vw, 294px) minmax(0, 1fr) clamp(275px, 22vw, 380px);
+  background: #0c1015;
+  color: #dce3ed;
+  font-size: 12px;
+  font-weight: 550;
+}
+.studio .topbar {
+  background: #13171e;
+}
+.studio .topbar button {
+  height: 31px;
+  font-size: 12px;
+}
+.studio .topbar .play-btn {
+  background: #1a443b;
+  color: #83edc1;
+  border: 1px solid #29604e;
+  box-shadow: none;
+}
+.studio .topbar .play-btn:hover {
+  background: #225849;
+}
+.studio .primary {
+  background: #286ec4;
+  box-shadow: none;
+}
+.studio .primary:hover {
+  background: #3384e6;
+}
+.studio button,
+.studio input,
+.studio select,
+.studio .tile,
+.studio .tools3d,
+.studio .scene-status {
+  border-radius: 4px;
+}
+.studio .tree,
+.studio .inspector,
+.studio .library {
+  min-width: 0;
+}
+.studio .node.selected {
+  background: #223d5c;
+  color: #d6ebff;
+  box-shadow: inset 2px 0 #539fed;
+}
+.studio .node.selected button:last-child,
+.studio .tabs button[aria-pressed='true'],
+.studio .land-slider output {
+  color: #84c3ff;
+}
+.studio .node button:first-child svg {
+  color: #91adce;
+}
+.studio .node button:first-child {
+  font-size: 12px;
+}
+.studio .tabs {
+  height: 39px;
+}
+.studio .tabs button {
+  font-size: 11.5px;
+}
+.studio .inspector > .tabs {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 2;
+}
+.studio .inspector section {
+  padding: 14px;
+}
+.studio .inspector h3,
+.studio .panelhead h2 {
+  font-size: 13px;
+  font-weight: 740;
+}
+.studio .land-panel .biome-panel {
+  border-color: var(--line);
+  background: #202731;
+  border-radius: 4px;
+  margin-top: 7px;
+}
+.studio .land-panel summary {
+  font-weight: 650;
+  color: #bed3eb;
+  margin: 9px 0;
+}
+.studio .land-panel .biome-panel[open] {
+  padding-bottom: 9px;
+}
+.studio .land-tools button,
+.studio .new-seed,
+.studio .land-paint button,
+.studio .shelfbar .import3d,
+.studio .hud-presets button {
+  background: #262e39;
+  color: #d3deec;
+  border: 1px solid #384352;
+  border-radius: 4px;
+}
+.studio .land-tools button:hover,
+.studio .hud-presets button:hover,
+.studio .shelfbar .import3d:hover {
+  background: #324258;
+}
+.studio .land-tools button[aria-pressed='true'],
+.studio .land-paint button[aria-pressed='true'],
+.studio .tools3d button[aria-pressed='true'] {
+  background: #223e61;
+  color: #b8ddff;
+  border-color: #4c92e5;
+}
+.studio .land-panel h4,
+.hud-panel h4 {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #97aabe;
+}
+.studio input[type='range'] {
+  accent-color: #599fee;
+}
+.studio .shelf {
+  gap: 8px;
+  padding: 9px 12px;
+}
+.studio .tile:not(.template) {
+  background: #232a34;
+  border-color: #333e4a;
+}
+.studio .tile:hover {
+  background: #2d3b4f !important;
+  border-color: #539cf1;
+}
+.studio .template {
+  width: 15%;
+  min-width: 124px;
+}
+.studio .library {
+  grid-area: 4/1/5/3;
+}
+.studio .inspector {
+  grid-area: 3/3/5/4;
+}
+.workbar {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: stretch;
+  background: #1d232c;
+  gap: 2px;
+  padding: 0 10px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.studio .workbar button {
+  border-radius: 0;
+  padding: 0 15px;
+  gap: 7px;
+  font-size: 12px;
+  color: #aab7c7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.studio .workbar button[aria-pressed='true'] {
+  color: #a2d5ff;
+  background: #22334a;
+  box-shadow: inset 0 -2px #579df5;
+}
+.studio .workbar svg {
+  width: 15px;
+}
+.workbar label {
+  display: flex;
+  margin-left: auto;
+  align-items: center;
+  gap: 7px;
+  color: #aab7c7;
+}
+.workbar select {
+  cursor: pointer;
+  font-size: 11px;
+}
+.workbar option {
+  background: #1d232c;
+}
+.hud-panel p {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.studio .hud-panel h4 {
+  margin: 22px 0 9px;
+}
+.hud-presets,
+.sky-looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin: 10px 0;
+}
+.studio .hud-presets button,
+.studio .sky-looks button {
+  justify-content: center;
+  font-size: 11px;
+  padding: 8px 0;
+}
+.studio .hud-panel .hint-text {
+  padding: 9px;
+  background: #10161e;
+  border: 1px solid #39414b;
+  width: 100%;
+}
+.studio .hud-panel .primary {
+  padding: 10px 14px;
+}
+.studio .sky-looks button {
+  height: 58px;
+  align-items: end;
+  box-shadow: inset 0 -24px 22px #09142299;
+  text-shadow: 0 1px 2px #000;
+}
+.studio .sky-looks button[aria-pressed='true'] {
+  outline: 1px solid #84c3ff;
+}
+.sky-looks .day {
+  background: linear-gradient(#4399df, #cee4ed);
+}
+.sky-looks .sunset {
+  background: linear-gradient(#775479, #ffb37a);
+}
+.sky-looks .night {
+  background: linear-gradient(#151933, #5b6290);
+}
+.hud-preview {
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  inset: 72px 14px 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.hud-preview > div,
+.hud-preview strong,
+.hud-preview span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hud-preview.reverse > div {
+  flex-direction: row-reverse;
+}
+.hud-preview b,
+.hud-preview strong,
+.hud-preview span {
+  background: #101521e8;
+  border-radius: 9px;
+  padding: 12px 18px;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.hud-preview b {
+  align-self: center;
+  font-size: 14px;
+}
+.hud-preview strong {
+  border-left: 3px solid;
+}
+@media (min-width: 1051px) {
+  .studio[data-layout='wide'] {
+    grid-template-columns: 184px minmax(0, 1fr) 254px;
+    grid-template-rows: 49px 38px minmax(0, 1fr) 128px;
+  }
+  .studio[data-layout='detail'] {
+    grid-template-columns: 204px minmax(0, 1fr) min(31vw, 490px);
+  }
+}
+@media (max-width: 1050px) {
+  .studio {
+    grid-template-columns: 180px minmax(0, 1fr) 248px;
+  }
+  .studio .workbar button {
+    padding: 0 12px;
+  }
+  .workbar label {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px 39px minmax(0, 1fr) calc(46px + env(safe-area-inset-bottom));
+  }
+  .studio .inspector,
+  .studio .library {
+    grid-area: auto;
+  }
+  .studio .panel {
+    bottom: calc(46px + env(safe-area-inset-bottom));
+  }
+  .workbar {
+    padding: 0;
+    justify-content: space-around;
+    gap: 0;
+  }
+  .studio .workbar button {
+    font-size: 10.5px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 600px) {
+  .studio .workbar button {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0;
+    gap: 1px;
+    font-size: 9px;
+  }
+  .studio .workbar button svg {
+    height: 15px;
+  }
+  .studio .workbar button span {
+    max-width: 19vw;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
