@@ -1,3 +1,4 @@
+import { shadowLayer, type Settings } from '../lod'
 import { shading } from '../shading'
 import * as T from 'three'
 import type { Level } from '../format'
@@ -39,10 +40,10 @@ function grit(rand: () => number) {
   return t
 }
 // One crown layer, formed by overlapping sprays that taper towards the trunk.
-function crown(rand: () => number) {
+function crown(rand: () => number, sprays = 18) {
   const xyz: number[] = [],
     rgb: number[] = []
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < sprays; i++) {
     const angle = i * 2.4,
       s = Math.sin(angle),
       c = Math.cos(angle)
@@ -156,6 +157,8 @@ export function landscape(level: Level) {
   }
   const stone = new T.IcosahedronGeometry(1, 1),
     pine = crown(rand),
+    treeProxy = new T.ConeGeometry(1, 1, 6),
+    rockProxy = new T.IcosahedronGeometry(1),
     blade = new T.ConeGeometry(0.05, 1, 3)
   const point = new T.Vector3(),
     vertices = stone.getAttribute('position')
@@ -165,6 +168,8 @@ export function landscape(level: Level) {
     vertices.setXYZ(i, point.x * f, point.y * f, point.z * f)
   }
   stone.computeVertexNormals()
+  counter.set(treeProxy, 520)
+  counter.set(rockProxy, 660)
   counter.set(box, 1400)
   counter.set(stone, 800)
   counter.set(pine, 2700)
@@ -180,6 +185,7 @@ export function landscape(level: Level) {
     const z = rand() * 248 - 124
     const x = i < 170 ? -10 - rand() * 8 : 10 + rand() * 56
     const r = Math.min(Math.abs(x) - 7.8, 0.23 + rand() ** 3 * (x < 0 ? 2.9 : 5))
+    put(rockProxy, x, height(x, z), z, r, r, r * 1.25, 0)
     put(
       stone,
       x,
@@ -199,6 +205,7 @@ export function landscape(level: Level) {
         z = rand() * 214 - 107
       const h = 2 + rand() * 9,
         y = height(x, z)
+      put(treeProxy, x, y + 0.61 * h, z, 0.18 * h, 0.91 * h, 0.18 * h, 0)
       put(box, x, y + 0.21 * h, z, 0.036 * h, h * 0.68, h * 0.037, 0x403225)
       for (let k = 0; k < 5; k++) {
         const w = h * (0.195 - k * 0.023)
@@ -223,5 +230,63 @@ export function landscape(level: Level) {
       put(blade, x, height(x, z) + h * 0.42, z, 1.3, h, 1, grass, rand() * 6, 0.52 + rand() * 1.28)
     }
   }
-  return group
+  const cells: { mesh: T.InstancedMesh; levels: T.BufferGeometry[]; z: number; grass: boolean }[] =
+    []
+  const shadows: T.InstancedMesh[] = []
+  const extras = new Set<T.BufferGeometry>()
+
+  for (const [geo, batch] of batches) {
+    if (geo === box) continue
+    if (geo === treeProxy || geo === rockProxy) {
+      shadows.push(batch)
+      batch.layers.set(shadowLayer)
+      batch.receiveShadow = false
+      continue
+    }
+    const levels =
+      geo === pine
+        ? [pine, crown(random(9), 9), crown(random(7), 4)]
+        : geo === stone
+          ? [stone, new T.IcosahedronGeometry(1), new T.IcosahedronGeometry(1)]
+          : [geo, geo, geo]
+
+    for (const variant of levels) if (variant !== geo) extras.add(variant)
+    // Spatial cells keep distant foliage out of the camera and shadow frusta.
+    const buckets = new Map<number, number[]>()
+    for (let i = 0; i < batch.count; i++) {
+      const bin = Math.floor(batch.instanceMatrix.array[i * 16 + 14]! / 28)
+      if (!buckets.has(bin)) buckets.set(bin, [])
+      buckets.get(bin)!.push(i)
+    }
+    for (const [bin, list] of buckets) {
+      const mesh = new T.InstancedMesh(geo, batch.material, list.length)
+      mesh.receiveShadow = true
+      list.forEach((source, i) => {
+        batch.getMatrixAt(source, temp.matrix)
+        mesh.setMatrixAt(i, temp.matrix)
+        const color = new T.Color()
+        batch.getColorAt(source, color)
+        mesh.setColorAt(i, color)
+      })
+      mesh.computeBoundingSphere()
+      cells.push({ mesh, levels, z: bin * 28 + 14, grass: geo === blade })
+      group.add(mesh)
+    }
+    group.remove(batch)
+    batch.dispose()
+  }
+  function update(z: number, settings: Settings) {
+    for (const proxy of shadows) proxy.visible = settings.proxies
+    for (const cell of cells) {
+      const d = Math.abs(cell.z - z) / settings.bias
+      cell.mesh.visible = !settings.lod || !cell.grass || d < 57
+      cell.mesh.geometry = cell.levels[!settings.lod || d < 32 ? 0 : d < 70 ? 1 : 2]!
+      cell.mesh.castShadow = !settings.proxies
+    }
+  }
+  function dispose() {
+    for (const c of cells) c.mesh.geometry = c.levels[0]!
+    for (const g of extras) g.dispose()
+  }
+  return { group, update, dispose, road, ground }
 }

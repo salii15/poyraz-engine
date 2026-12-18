@@ -7,7 +7,8 @@ import type { Level } from '../format'
 export function createCoast(level: Level) {
   const options = level.coast!
   const { sky, uniforms } = atmosphere(level.light, options.fog)
-  const root = landscape(level)
+  const terrain = landscape(level)
+  const root = terrain.group
   const vehicle = options.vehicle ? makeRover() : undefined
   if (vehicle) root.add(vehicle.root, outpost())
   if (options.sky) root.add(sky)
@@ -22,5 +23,5 @@ export function createCoast(level: Level) {
     sun.target.updateMatrixWorld()
     sun.position.copy(uniforms.sun.value).multiplyScalar(56).add(sun.target.position)
   }
-  return { frame, root, vehicle, haze: uniforms.haze.value }
+  return { frame, root, terrain, vehicle, haze: uniforms.haze.value }
 }

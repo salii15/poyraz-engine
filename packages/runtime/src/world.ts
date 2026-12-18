@@ -4,6 +4,7 @@ import type { Entity, Level } from './format'
 import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
+import { Detail, ready, defaults, ShadowMeter } from './lod'
 import { Animator } from './animator'
 import { checkpoint } from './environment/convoy'
 import { createCoast } from './environment/coast'
@@ -36,8 +37,13 @@ export class World implements GameModule {
   private ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   readonly bindings: Record<string, string>
   readonly nodes = new Map<string, T.Group>()
+  readonly details = new Map<string, Detail>()
+  readonly meter = new ShadowMeter()
+  previewProxies = false
   private animators = new Map<string, Animator>()
   private forget(id: string) {
+    this.details.get(id)?.dispose()
+    this.details.delete(id)
     this.animators.get(id)?.dispose()
     this.animators.delete(id)
   }
@@ -92,10 +98,13 @@ export class World implements GameModule {
     if (!editing) this.view = { yaw: 0, tilt: 0.78, zoom: 1.04, x: 0, z: 0 }
   }
   async load(ctx: GameContext) {
+    await ready
+    if (ctx.signal.aborted) return
     this.scene = ctx.scene
     this.renderer = ctx.renderer
     this.sun.position.set(-7, 13, 6)
     this.sun.castShadow = true
+    this.sun.shadow.camera.layers.enable(1)
     Object.assign(this.sun.shadow.camera, {
       left: -14,
       right: 14,
@@ -122,6 +131,7 @@ export class World implements GameModule {
     if (this.scene.userData.terrain !== key) {
       this.scene.userData.terrain = key
       if (this.coast) {
+        this.coast.terrain.dispose()
         this.coast.root.removeFromParent()
         releaseTree(this.coast.root)
         this.coast = undefined
@@ -141,6 +151,7 @@ export class World implements GameModule {
         }
         this.coast = createCoast(p)
         this.scene.add(this.coast.root)
+        this.meter.bind(this.coast.root)
         if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
         this.scene.userData.sky = undefined
         this.scene.background = this.coast.haze
@@ -191,6 +202,7 @@ export class World implements GameModule {
           this.terrain = environment(p.theme)
           this.terrain.userData.theme = p.theme
           this.scene.add(this.terrain)
+          this.meter.bind(this.terrain)
         }
       }
     }
@@ -234,6 +246,7 @@ export class World implements GameModule {
                 this.environment,
                 this.level,
               )
+              this.details.set(e.id, new Detail(dest, this.meter))
               this.onError?.('')
             })
             .catch((err) => {
@@ -242,6 +255,7 @@ export class World implements GameModule {
             })
           if (!this.editing) this.pending.push(request)
         }
+        if (!e.model) this.details.set(e.id, new Detail(o, this.meter))
         o.userData = { id: e.id, key }
         this.nodes.set(e.id, o)
         this.scene.add(o)
@@ -337,6 +351,10 @@ export class World implements GameModule {
     }
   }
   render(alpha: number) {
+    this.meter.reset()
+    const settings = this.level.performance ?? defaults
+    // The island base is a flat receiver. Avoid submitting every grass blade and distant cloud.
+    if(this.terrain)this.terrain.castShadow=!settings.proxies
     const t = this.time + alpha / 60
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
@@ -348,6 +366,7 @@ export class World implements GameModule {
       cam.updateProjectionMatrix()
       const x = this.editing ? this.view.x : hero.x
       const z = this.editing ? this.view.z : hero.z
+      this.coast.terrain.update(z, settings)
       this.coast.frame(t, x, z, this.sun)
       const rover = hero.physics.rover
       if (rover && !this.editing) this.coast.vehicle?.update(rover)
@@ -411,6 +430,7 @@ export class World implements GameModule {
         (e.kind === 'crystal' || e.kind === 'hero')
       )
         o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
+      if (o.visible) this.details.get(e.id)?.update(this.camera, e, settings, this.previewProxies)
       if (e.kind === 'gate' && !this.coast) {
         const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
         portal.material.uniforms.clock!.value = t
@@ -445,7 +465,8 @@ export class World implements GameModule {
   dispose() {
     if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
     this.reflection?.dispose()
-    for (const id of this.animators.keys()) this.forget(id)
+    this.coast?.terrain.dispose()
+    for (const id of this.nodes.keys()) this.forget(id)
     this.nodes.clear()
   }
 }

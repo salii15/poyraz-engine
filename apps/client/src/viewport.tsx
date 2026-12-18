@@ -5,6 +5,7 @@ import { type Kind, type Entity, type Level, labels } from '@platform/runtime/fo
 import { make } from '@platform/runtime/presets'
 import * as T from 'three'
 import {
+  Activity,
   MousePointer2,
   Move,
   RotateCw,
@@ -75,6 +76,18 @@ export function Viewport(props: Props) {
   live.current = props
   const [mode, setMode] = useState<Mode>('select')
   const [error, setError] = useState('')
+  const [meter, showMeter] = useState(false)
+  const [sample, sampleFrame] = useState({
+    main: 0,
+    shadows: 0,
+    calls: 0,
+    depthCalls: 0,
+    count: 0,
+    tier: 0,
+    levels: [0, 0, 0],
+    proxy: 0,
+  })
+  const [preview, setPreview] = useState(false)
   const [fps, setFps] = useState(0)
   const gesture = useRef<{
     x: number
@@ -103,7 +116,21 @@ export function Viewport(props: Props) {
       const world = new World(live.current.level, true)
       world.onError = setError
       const engine = new Engine(canvas.current!, world, {
-        stats: (s) => setFps(s.fps),
+        stats: (s) => {
+          setFps(s.fps)
+          const detail = world.details.get(world.selected)
+          const shadows = world.meter.triangles
+          sampleFrame({
+            main: s.triangles - shadows,
+            shadows,
+            calls: s.calls - world.meter.calls,
+            depthCalls: world.meter.calls,
+            count: [...world.details.values()].filter((d) => d.proxyCount).length,
+            tier: detail?.active ?? 0,
+            levels: detail?.counts ?? [0, 0, 0],
+            proxy: detail?.proxyCount ?? 0,
+          })
+        },
         error: (e) => setError(String(e)),
       })
       runtime.current = { world, engine }
@@ -219,6 +246,18 @@ export function Viewport(props: Props) {
         })}
         <em />
         <button
+          title="Performans"
+          aria-label="Performans"
+          aria-pressed={meter}
+          onClick={() => {
+            showMeter(!meter)
+            setPreview(false)
+            if (runtime.current) runtime.current.world.previewProxies = false
+          }}
+        >
+          <Activity size={17} />
+        </button>
+        <button
           title="Kamerayı sıfırla"
           aria-label="Kamerayı sıfırla"
           onClick={() => {
@@ -236,6 +275,42 @@ export function Viewport(props: Props) {
       >
         {props.expanded ? <Minimize /> : <Maximize />}
       </button>
+      {meter && (
+        <div className="render-meter">
+          <strong>Render analizi · {fps} FPS</strong>
+          <div>
+            <span>Geçiş</span>
+            <span>Üçgen</span>
+            <span>Çizim</span>
+            <span>Kamera</span>
+            <b data-main={sample.main}>{sample.main.toLocaleString('tr-TR')}</b>
+            <b>{sample.calls}</b>
+            <span>Gölge</span>
+            <b data-shadow={sample.shadows}>{sample.shadows.toLocaleString('tr-TR')}</b>
+            <b>{sample.depthCalls}</b>
+          </div>
+          <small>Seçili nesne · LOD {sample.tier}</small>
+          <div>
+            {sample.levels.map((n, i) => (
+              <b key={i} data-active={sample.tier === i}>
+                L{i} · {n}
+              </b>
+            ))}
+          </div>
+          <span>Vekil · {sample.proxy ? sample.proxy + ' üçgen' : 'yok'}</span>
+          <label>
+            <input
+              type="checkbox"
+              checked={preview}
+              onChange={(ev) => {
+                setPreview(ev.target.checked)
+                if (runtime.current) runtime.current.world.previewProxies = ev.target.checked
+              }}
+            />{' '}
+            Vekilleri göster ({sample.count})
+          </label>
+        </div>
+      )}
       <div className="scene-status">
         <Box size={14} />
         3B <i /> <b />

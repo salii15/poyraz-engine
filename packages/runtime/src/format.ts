@@ -145,6 +145,19 @@ const surfaceSchema = z.strictObject({
   maps: z.partialRecord(z.enum(channels), modelId).optional(),
 })
 export type Surface = z.infer<typeof surfaceSchema>
+export const lodOptions = {
+  auto: 'Otomatik',
+  full: 'LOD 0 · Tam',
+  medium: 'LOD 1 · Orta',
+  low: 'LOD 2 · Düşük',
+}
+export const shadowOptions = {
+  auto: 'Otomatik',
+  full: 'Asıl model',
+  box: 'Kutu vekili',
+  oval: 'Oval vekil',
+  off: 'Kapalı',
+}
 const entity = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   kind: z.enum(keys(labels)),
@@ -159,6 +172,8 @@ const entity = z.strictObject({
   rule: z.enum(keys(rules)),
   points: z.int().min(1).max(100),
   spin: z.boolean(),
+  lod: z.enum(keys(lodOptions)).optional(),
+  shadow: z.enum(keys(shadowOptions)).optional(),
   material: surfaceSchema.optional(),
   graph: graph.optional(),
   body: body.optional(),
@@ -196,6 +211,9 @@ const level = z
       })
       .optional(),
     goal: z.int().min(0).max(999),
+    performance: z
+      .strictObject({ lod: z.boolean(), proxies: z.boolean(), bias: z.number().min(0.5).max(2) })
+      .optional(),
     textures: z.array(bitmap).max(64).optional(),
     models: z.array(modelData).max(20).optional(),
     entities: z.array(entity).min(1).max(120),

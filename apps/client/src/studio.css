@@ -624,6 +624,14 @@ body {
   padding: 7px 10px;
   border-radius: 7px;
 }
+.render-meter{
+ position:absolute;top:64px;left:14px;padding:13px;background:#151720ee;border:1px solid #42455b;border-radius:10px;width:min(240px,92%);color:#f4f3ff;font-size:12px;font-variant-numeric:tabular-nums;display:grid;gap:9px;box-shadow:0 6px 24px #10122138;z-index:3
+}
+.render-meter>div{display:grid;gap:6px;grid-template-columns:1fr 1fr auto}
+.render-meter>div span,.render-meter small{color:#b7bace}
+.render-meter b[data-active=true],.render-meter label{color:#62e4ca}
+.render-meter label{cursor:pointer}
+.render-meter input{accent-color:#43c7ac;vertical-align:middle}
 .scene-status {
   left: 14px;
 }

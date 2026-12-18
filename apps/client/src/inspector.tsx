@@ -20,6 +20,8 @@ import {
   type BodyConfig,
   type Entity,
   labels,
+  lodOptions,
+  shadowOptions,
   lights,
   type Level,
   rules,
@@ -212,6 +214,8 @@ export function Inspector({
   graph,
   focus,
 }: Props) {
+  const perf = level.performance ?? { lod: true, proxies: true, bias: 1 }
+  const tunePerf = (v: Partial<typeof perf>) => edit({ ...level, performance: { ...perf, ...v } })
   const coast = level.coast
   const tuneCoast = (v: Partial<Level['coast']>) => {
     if (coast) edit({ ...level, coast: { ...coast, ...v } })
@@ -278,6 +282,44 @@ export function Inspector({
               value={level.light}
               onChange={(v) => edit({ ...level, light: v as Level['light'] })}
             />
+          </section>
+          <section>
+            <h3>
+              <Settings2 /> Render bütçesi
+            </h3>
+            <label className="prop">
+              LOD sistemi
+              <input
+                type="checkbox"
+                className="switch"
+                checked={perf.lod}
+                onChange={() => tunePerf({ lod: !perf.lod })}
+              />
+            </label>
+            <label className="prop">
+              Otomatik vekiller
+              <input
+                type="checkbox"
+                className="switch"
+                checked={perf.proxies}
+                onChange={() => tunePerf({ proxies: !perf.proxies })}
+              />
+            </label>
+            <label className="prop">
+              Detay çarpanı
+              <Num
+                label="Detay çarpanı"
+                min={0.5}
+                max={2}
+                step={0.1}
+                value={perf.bias}
+                set={(bias) => tunePerf({ bias })}
+              />
+            </label>
+            <p>
+              Yüksek çarpan ayrıntıyı daha uzakta korur. Sahne araçlarından Performans panelini
+              açarak karşılaştır.
+            </p>
           </section>
           {coast && (
             <section>
@@ -433,6 +475,18 @@ export function Inspector({
                 {e.color.toUpperCase()}
               </div>
             </label>
+            <Field
+              label="LOD"
+              options={lodOptions}
+              value={e.lod ?? 'auto'}
+              onChange={(v) => set({ ...e, lod: v as Entity['lod'] })}
+            />
+            <Field
+              label="Gölge"
+              options={shadowOptions}
+              value={e.shadow ?? 'auto'}
+              onChange={(v) => set({ ...e, shadow: v as Entity['shadow'] })}
+            />
             <MaterialEditor key={e.id} level={level} edit={edit} e={e} set={set} />
             {!hero && (
               <label className="prop">
