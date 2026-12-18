@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { Cascades } from '../packages/runtime/src/cascades.ts'
 import { budget, defaultGraphics } from '../packages/runtime/src/graphics.ts'
 import { Radiance, importHDR } from '../packages/runtime/src/panorama.ts'
 import { buildGame, openGame } from '../packages/runtime/src/format.ts'
@@ -52,4 +53,43 @@ test('mobile auto budget reduces buffer size and environment resolution', () => 
   assert.equal(eco.reflectionSteps, 0)
   assert.ok(normal.reflectionSteps > 0)
   assert.ok(budget({ ...g, profile: 'cinema' }, true).reflectionSteps < normal.reflectionSteps)
+})
+test('cascades follow camera, preserve global shader chunks and fall back to one sun', () => {
+  const scene = new T.Scene(),
+    sun = new T.DirectionalLight(),
+    rig = new Cascades()
+  scene.add(sun)
+  const g = { ...defaultGraphics, csm: true, cascades: 4, shadowSize: 2048 as const }
+  const original = T.ShaderChunk.lights_fragment_begin
+  const direction = new T.Vector3(-1, 2, 1)
+  for (const cam of [
+    new T.PerspectiveCamera(65, 1.8, 0.1, 300),
+    new T.OrthographicCamera(-12, 12, 8, -8, 0.1, 140),
+  ]) {
+    rig.configure(scene, cam, sun, direction, g, budget(g, false))
+    rig.update(cam)
+    assert.equal(rig.count, 3)
+    const active = () =>
+      scene.children.filter(
+        (o): o is T.DirectionalLight => o instanceof T.DirectionalLight && o.visible,
+      )
+    assert.equal(active().length, 3)
+    assert.ok(
+      active().every(
+        (l) => l.castShadow && l.shadow.camera.layers.isEnabled(1) && l.shadow.mapSize.x === 1024,
+      ),
+    )
+    const old = active()[0]!.position.clone()
+    cam.position.x += 25
+    rig.update(cam)
+    assert.ok(active()[0]!.position.distanceTo(old) > 20)
+    const mobile = { ...g, profile: 'cinema' as const }
+    rig.configure(scene, cam, sun, direction, mobile, budget(mobile, true))
+    assert.equal(active().length, 2)
+    assert.equal(active()[0]!.shadow.mapSize.x, 512)
+    rig.configure(scene, cam, sun, direction, g, budget(g, true))
+    assert.deepEqual(scene.children, [sun])
+    assert.equal(sun.visible, true)
+  }
+  assert.equal(T.ShaderChunk.lights_fragment_begin, original)
 })

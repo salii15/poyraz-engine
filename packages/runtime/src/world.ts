@@ -8,6 +8,7 @@ import { GroundLighting, bakeGround } from './bake'
 import { baked, fixed } from './lighting'
 import { Detail, ready, defaults, ShadowMeter } from './lod'
 import { budget, defaultGraphics } from './graphics'
+import { Cascades } from './cascades'
 import { Effects } from './effects'
 import { SceneShaders } from './sceneShaders'
 import { Radiance } from './panorama'
@@ -45,6 +46,7 @@ export class World implements GameModule {
   readonly nodes = new Map<string, T.Group>()
   readonly details = new Map<string, Detail>()
   readonly meter = new ShadowMeter()
+  private cascades = new Cascades()
   private effects = new Effects()
   private shaders = new SceneShaders()
   private radiance = new Radiance()
@@ -316,16 +318,26 @@ export class World implements GameModule {
       surface(o, e, this.environment, p)
       this.place(e)
     }
+    this.cascades.configure(
+      this.scene,
+      this.camera,
+      this.sun,
+      this.coast?.direction ?? this.sun.position,
+      graphics,
+      budget(graphics, this.mobile),
+    )
     this.bindShaders(this.scene)
   }
   private bindShaders(root: T.Object3D) {
     this.shaders.bind(
       root,
       !!budget(this.level.graphics ?? defaultGraphics, this.mobile).reflectionSteps,
+      this.cascades,
     )
   }
   draw(renderer: T.WebGLRenderer) {
     const g = this.level.graphics ?? defaultGraphics
+    this.cascades.update(this.camera)
     this.effects.draw(
       renderer,
       this.scene,
@@ -539,6 +551,7 @@ export class World implements GameModule {
   }
   dispose() {
     this.shaders.clear()
+    this.cascades.dispose()
     this.effects.dispose()
     this.radiance.restore(this.scene)
     this.radiance.clear()

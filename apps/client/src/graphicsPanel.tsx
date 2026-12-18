@@ -154,6 +154,37 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
+          Kademeli gölgeler{' '}
+          <small>
+            {effective.cascades ? effective.cascades + ' × ' + effective.shadowSize : 'Tek harita'}
+          </small>
+        </summary>
+        {toggle('csm', 'Güneş gölgeleri (CSM)')}
+        {effective.low ? (
+          <p>Tasarruf modunda tek gölge haritası kullanılır.</p>
+        ) : (
+          <p>Etkin kademe sayısı ve çözünürlük kalite profiline göre sınırlanır.</p>
+        )}
+        {range('cascades', 'Kademe sayısı', 2, 4, 1)}
+        {range('shadowRange', 'Gölge mesafesi', 40, 180, 1)}
+        <label className="prop">
+          Harita boyutu
+          <select
+            value={g.shadowSize}
+            onChange={(e) =>
+              patch({ shadowSize: Number(e.target.value) as Graphics['shadowSize'] })
+            }
+          >
+            {[512, 1024, 2048].map((n) => (
+              <option key={n} value={n}>
+                {n} px
+              </option>
+            ))}
+          </select>
+        </label>
+      </details>
+      <details>
+        <summary>
           SSAO <small>{g.ao ? effective.aoSamples + ' örnek' : 'Kapalı'}</small>
         </summary>
         {toggle('ao', 'Temas gölgeleri')}

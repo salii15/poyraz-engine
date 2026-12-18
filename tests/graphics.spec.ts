@@ -14,9 +14,11 @@ test('film preset, mobile limits, HDRI, restore, package and coast shaders', asy
   const tools = page.locator('.render-tools').filter({ hasText: 'Grafikler' })
   await tools.getByText('Sinematik görünüm').click()
   await expect(tools.getByText('22 adım')).toBeVisible()
+  await expect(tools.getByText('3 × 1024')).toBeVisible()
   await page.waitForTimeout(600)
   await tools.getByLabel('Grafik kalitesi').selectOption('battery')
   await expect(tools.getByText('Askıda')).toBeVisible()
+  await expect(tools.getByText('Tek harita', { exact: true })).toBeVisible()
   await tools.getByLabel('Grafik kalitesi').selectOption('balanced')
   await tools.locator('summary').filter({ hasText: 'HDRI' }).click()
   await tools.getByLabel('HDRI dosyası').setInputFiles({
@@ -42,6 +44,7 @@ test('film preset, mobile limits, HDRI, restore, package and coast shaders', asy
   const level = await openGame(new Blob([new Uint8Array(await readFile(file))]))
   expect(level.graphics).toMatchObject({
     volume: true,
+    csm: true,
     ao: true,
     reflections: true,
     bloom: true,
