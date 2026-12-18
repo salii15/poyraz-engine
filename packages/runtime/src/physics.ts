@@ -1,4 +1,6 @@
 import { Body, Box, Sphere, Vec3, World, Material, Plane, SAPBroadphase } from 'cannon-es'
+import { LandPhysics } from './landPhysics.ts'
+import { type Land, elevation, landLimit } from './land.ts'
 import { Rover } from './vehicle.ts'
 import type { Level, Entity } from './format.ts'
 import { bodySettings } from './format.ts'
@@ -11,9 +13,14 @@ export class Dynamics {
   private lookup = new Map<number, string>()
   rover?: Rover
   limit = 8
+  private boundX = 8
+  private field?: Land
+  private terrain = new LandPhysics()
   grounded = false
   constructor(level: Level) {
-    this.limit = level.coast ? 80 : 8
+    this.field = level.land
+    if (this.field) this.boundX = landLimit(this.field)
+    this.limit = level.coast ? 80 : this.boundX
     this.world = new World({ gravity: new Vec3(0, -(level.gravity ?? 18), 0), allowSleep: true })
     this.world.broadphase = new SAPBroadphase(this.world)
     const ground = new Body({
@@ -23,7 +30,7 @@ export class Dynamics {
     if (level.coast) ground.position.y = -0.5
     else ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
     ground.updateAABB()
-    this.world.addBody(ground)
+    if (!this.field) this.world.addBody(ground)
     if (level.coast) {
       for (const x of [-5, 8])
         this.world.addBody(
@@ -33,7 +40,11 @@ export class Dynamics {
     }
     for (const e of level.entities) if (e.visible || e.kind === 'hero') this.add(e)
     this.player = this.bodies.get(level.entities.find((e) => e.kind === 'hero')!.id)!
-    this.grounded = this.player.body.position.y <= this.player.offset + 0.01
+    this.grounded =
+      this.player.body.position.y <=
+      this.player.offset +
+        elevation(this.field, this.player.body.position.x, this.player.body.position.z) +
+        0.01
   }
   private add(e: Entity) {
     const hero = e.kind === 'hero'
@@ -48,7 +59,7 @@ export class Dynamics {
     const body = new Body({
       mass: hero ? s.mass : s.mode === 'dynamic' ? s.mass : 0,
       shape,
-      position: new Vec3(e.x, offset + e.y, e.z),
+      position: new Vec3(e.x, offset + e.y + elevation(this.field, e.x, e.z), e.z),
       fixedRotation: hero || s.fixed,
       allowSleep: !hero,
       linearDamping: 0.1,
@@ -95,6 +106,7 @@ export class Dynamics {
         p.velocity.x = x
         p.velocity.z = z
       }
+      if (this.field) this.terrain.update(this.world, this.field, this.bodies.values())
       this.world.step(dt / steps)
       if (this.rover) {
         const b = this.rover.body
@@ -116,8 +128,9 @@ export class Dynamics {
       for (const { body } of this.bodies.values())
         if (body.mass) {
           for (const k of ['x', 'z'] as const)
-            if (Math.abs(body.position[k]) > (k === 'z' ? this.limit : 8)) {
-              body.position[k] = Math.sign(body.position[k]) * (k === 'z' ? this.limit : 8)
+            if (Math.abs(body.position[k]) > (k === 'z' ? this.limit : this.boundX)) {
+              body.position[k] =
+                Math.sign(body.position[k]) * (k === 'z' ? this.limit : this.boundX)
               body.velocity[k] = 0
               body.aabbNeedsUpdate = true
             }

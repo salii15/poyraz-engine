@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./land": "./src/land.ts",
     "./graphics": "./src/graphics.ts",
     "./panorama": "./src/panorama.ts",
     "./format": "./src/format.ts",

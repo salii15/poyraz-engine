@@ -1,3 +1,5 @@
+import { landSchema, trail } from './land.ts'
+import { defaultGraphics } from './graphics.ts'
 import { labels, type Kind, type Level, type Entity, type Rule } from './format.ts'
 const defaults: Record<Kind, [string, Rule]> = {
   model: ['#ffffff', 'block'],
@@ -31,6 +33,20 @@ export function make(kind: Kind, x = 0, z = 0, id = crypto.randomUUID() as strin
     spin: kind === 'crystal',
     points: 1,
   }
+}
+export function highlands(): Level {
+  const p = preset('forest', true)
+  p.land = landSchema.parse({})
+  p.graphics = { ...defaultGraphics, tone: 'aces', exposure: 1.02 }
+  p.name = 'Çam Geçidi'
+  p.speed = 6
+  p.goal = 3
+  for (const z of [-6, -15, -26, -38]) {
+    const e = make(z === -38 ? 'gate' : 'crystal', trail(z), z, 'ridge-' + -z)
+    if (e.kind === 'gate') e.scale = 1.5
+    p.entities.push(e)
+  }
+  return p
 }
 export function preset(theme: Level['theme'] = 'forest', empty = false): Level {
   const entities: Entity[] = []

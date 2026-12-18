@@ -11,6 +11,8 @@ import { budget, defaultGraphics } from './graphics'
 import { Cascades } from './cascades'
 import { Effects } from './effects'
 import { SceneShaders } from './sceneShaders'
+import { Landscape } from './landscape'
+import { elevation, landLimit } from './land'
 import { Radiance } from './panorama'
 import { Animator } from './animator'
 import { checkpoint } from './environment/convoy'
@@ -35,11 +37,12 @@ export interface Hud {
 }
 export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
 export class World implements GameModule {
+  landscape?: Landscape
   private coast?: ReturnType<typeof createCoast>
   private renderer!: T.WebGLRenderer
   private perspective = new T.PerspectiveCamera(59, 1, 0.08, 600)
   get camera() {
-    return this.coast ? this.perspective : this.ortho
+    return this.coast || this.landscape ? this.perspective : this.ortho
   }
   private ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   readonly bindings: Record<string, string>
@@ -56,8 +59,15 @@ export class World implements GameModule {
   }
   private groundLight = new GroundLighting()
   private staticLights = new Set<string>()
+  private get sunDirection() {
+    return this.landscape?.sky.uniforms.sun.value ?? this.coast?.direction ?? this.sun.position
+  }
+  private radius() {
+    const q = budget(this.level.graphics ?? defaultGraphics, this.mobile)
+    return q.low ? 3 : this.mobile ? 4 : q.high ? 6 : 5
+  }
   bake(resolution: NonNullable<Level['bake']>['resolution']) {
-    const direction = this.coast?.direction ?? this.sun.position
+    const direction = this.sunDirection
     return bakeGround(this.level, this.details, direction, this.coast?.tower, resolution)
   }
   previewProxies = false
@@ -150,10 +160,12 @@ export class World implements GameModule {
     if (!this.scene) return
     this.shaders.clear()
     this.radiance.restore(this.scene)
-    const key = JSON.stringify([p.light, p.theme, p.coast])
+    const key = JSON.stringify([p.light, p.theme, p.coast, !!p.land])
     if (this.scene.userData.terrain !== key) {
       this.groundLight.clear()
       this.scene.userData.terrain = key
+      this.landscape?.dispose()
+      this.landscape = undefined
       if (this.coast) {
         this.coast.terrain.dispose()
         this.coast.root.removeFromParent()
@@ -167,7 +179,27 @@ export class World implements GameModule {
       this.sun.shadow.camera.far = p.coast ? 115 : 38
       this.sun.shadow.bias = p.coast ? -0.00008 : -0.00032
       this.sun.shadow.camera.updateProjectionMatrix()
-      if (p.coast) {
+      if (p.land) {
+        if (this.terrain) {
+          this.terrain.removeFromParent()
+          releaseTree(this.terrain)
+          this.terrain = undefined
+        }
+        this.landscape = new Landscape(p)
+        this.scene.add(this.landscape.root)
+        if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
+        this.scene.userData.sky = undefined
+        this.scene.background = this.landscape.sky.uniforms.haze.value
+        this.sun.shadow.camera.far = 120
+        this.sun.shadow.camera.updateProjectionMatrix()
+        this.sun.shadow.bias = -0.00008
+        const [, sun, sky, power] = palette[p.light]
+        this.sun.color.set(sun)
+        this.sun.intensity = power * 1.44
+        this.ambient.color.set(sky)
+        this.ambient.intensity = p.light === 'night' ? 0.55 : 1.68
+        this.ambient.groundColor.set('#dcc294')
+      } else if (p.coast) {
         if (this.terrain) {
           this.terrain.removeFromParent()
           releaseTree(this.terrain)
@@ -241,9 +273,16 @@ export class World implements GameModule {
     if (this.coast)
       this.coast.sky.visible =
         !!p.coast?.sky && !(graphics.backdrop && graphics.environment !== 'scene')
+    if (this.landscape && p.land) {
+      this.landscape.sky.sky.visible = !(graphics.backdrop && graphics.environment !== 'scene')
+      this.landscape.sync(p.land)
+      const r = this.radius()
+      this.scene.fog = new T.Fog(this.landscape.sky.uniforms.haze.value, 20, r * 30)
+      this.landscape.update(this.view.x, this.view.z, r)
+    }
     this.renderer.toneMappingExposure = (p.coast?.exposure ?? 1) * graphics.exposure
     this.renderer.toneMapping =
-      p.coast || graphics.environment !== 'scene' || graphics.exposure !== 1
+      p.land || p.coast || graphics.environment !== 'scene' || graphics.exposure !== 1
         ? T.ACESFilmicToneMapping
         : T.NoToneMapping
     if (graphics.tone !== 'auto')
@@ -252,10 +291,11 @@ export class World implements GameModule {
         agx: T.AgXToneMapping,
         neutral: T.NeutralToneMapping,
       }[graphics.tone]
-    this.groundLight.apply(
-      p,
-      this.coast ? [this.coast.terrain.ground, this.coast.terrain.road] : [this.terrain!],
-    )
+    if (!p.land)
+      this.groundLight.apply(
+        p,
+        this.coast ? [this.coast.terrain.ground, this.coast.terrain.road] : [this.terrain!],
+      )
     this.staticLights.clear()
     const lightmap = baked(p)
     if (lightmap) for (const e of p.entities) if (fixed(e, p)) this.staticLights.add(e.id)
@@ -322,7 +362,7 @@ export class World implements GameModule {
       this.scene,
       this.camera,
       this.sun,
-      this.coast?.direction ?? this.sun.position,
+      this.sunDirection,
       graphics,
       budget(graphics, this.mobile),
     )
@@ -344,23 +384,33 @@ export class World implements GameModule {
       this.camera,
       g,
       budget(g, this.mobile),
-      this.coast?.direction ?? this.sun.position,
+      this.sunDirection,
       this.time,
     )
   }
   place(e: Entity) {
     const o = this.nodes.get(e.id)!
-    o.position.set(e.x, 0.08 + e.y, e.z)
+    const floor = elevation(this.landscape?.data, e.x, e.z)
+    o.position.set(e.x, 0.08 + e.y + floor, e.z)
     o.rotation.y = ((e.yaw + (e.kind === 'hero' ? (e.motion?.facing ?? 0) : 0)) * Math.PI) / 180
     o.scale.setScalar(e.scale)
     o.visible = e.visible
     if (this.editing && this.selected === e.id) {
       this.marker.visible = e.visible
-      this.marker.position.set(e.x, 0.095, e.z)
+      this.marker.position.set(e.x, floor + 0.095, e.z)
       this.marker.scale.setScalar(
         e.scale * (e.kind === 'gate' ? 1.8 : e.kind === 'hero' ? 0.83 : 1),
       )
     }
+  }
+  pan(dx: number, dy: number) {
+    if (!this.landscape) return
+    const v = this.view,
+      c = Math.cos(v.yaw),
+      s = Math.sin(v.yaw),
+      limit = landLimit(this.landscape.data)
+    v.x = T.MathUtils.clamp(v.x + (c * dx + s * dy) / v.zoom, -limit, limit)
+    v.z = T.MathUtils.clamp(v.z + (c * dy - s * dx) / v.zoom, -limit, limit)
   }
   resize(aspect: number) {
     this.aspect = aspect
@@ -442,7 +492,35 @@ export class World implements GameModule {
     const t = this.time + alpha / 60
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
-    if (this.coast) {
+    if (this.landscape) {
+      const land = this.landscape,
+        cam = this.perspective
+      const x = this.editing ? this.view.x : hero.x,
+        z = this.editing ? this.view.z : hero.z
+      land.update(x, z, this.radius())
+      land.sky.uniforms.time.value = t
+      const y = elevation(land.data, x, z)
+      this.sun.target.position.set(x, y, z)
+      this.sun.target.updateMatrixWorld()
+      this.sun.position.copy(this.sunDirection).multiplyScalar(55).add(this.sun.target.position)
+      cam.aspect = this.aspect
+      cam.fov = 58
+      cam.updateProjectionMatrix()
+      if (this.editing) {
+        cam.position
+          .setFromSphericalCoords(28 / zoom, Math.PI / 2 - tilt, yaw)
+          .add(new T.Vector3(x, y, z))
+        cam.position.y = Math.max(
+          cam.position.y,
+          elevation(land.data, cam.position.x, cam.position.z) + 1,
+        )
+        cam.lookAt(x, y, z)
+      } else {
+        const dist = this.aspect < 1 ? 9 : 6
+        cam.position.set(x, Math.max(y + 4, elevation(land.data, x, z + dist) + 1.4), z + dist)
+        cam.lookAt(x, y + 1, z - 2)
+      }
+    } else if (this.coast) {
       const cam = this.perspective
       const portrait = T.MathUtils.clamp((1 - this.aspect) * 1.85, 0, 1)
       cam.fov = 59 + portrait * 14
@@ -513,7 +591,11 @@ export class World implements GameModule {
         (this.editing || (!e.body && e.kind === 'crystal')) &&
         (e.kind === 'crystal' || e.kind === 'hero')
       )
-        o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
+        o.position.y =
+          elevation(this.landscape?.data, e.x, e.z) +
+          e.y +
+          0.095 +
+          0.052 * Math.sin(t * 3 + o.position.x)
       if (o.visible)
         this.details
           .get(e.id)
@@ -542,6 +624,7 @@ export class World implements GameModule {
     return hit?.userData.id as string | undefined
   }
   ground(ray: T.Raycaster, y = 0) {
+    if (this.landscape) return this.landscape.hit(ray)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3())
   }
   pause() {
@@ -552,6 +635,7 @@ export class World implements GameModule {
   dispose() {
     this.shaders.clear()
     this.cascades.dispose()
+    this.landscape?.dispose()
     this.effects.dispose()
     this.radiance.restore(this.scene)
     this.radiance.clear()

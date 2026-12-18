@@ -53,7 +53,7 @@ import {
   type Level,
   type Source,
 } from '@platform/runtime/format'
-import { make, preset } from '@platform/runtime/presets'
+import { make, preset, highlands } from '@platform/runtime/presets'
 import { Player } from './player'
 import { Viewport, thumbnails, round } from './viewport'
 import { GraphEditor } from './graph'
@@ -89,6 +89,7 @@ const library: Kind[] = [
 ]
 const templates = [
   ['coast', 'Kıyı Tatbikatı'],
+  ['land', 'Çam Geçidi'],
   ['forest', 'Kristal Vadisi'],
   ['snow', 'Karlı Zirveler'],
   ['desert', 'Kanyon Koşusu'],
@@ -249,8 +250,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       for (let i = 0; i < 120; i++) {
         const a = i * 2.4,
           r = Math.sqrt(i) * 0.69
-        o.x = round(Math.cos(a) * r)
-        o.z = round(Math.sin(a) * r)
+        const bound = p.land ? p.land.size / 2 - 1 : 8,
+          center = p.land ? viewWorld.current?.view : undefined
+        o.x = round(Math.max(-bound, Math.min(bound, (center?.x ?? 0) + Math.cos(a) * r)))
+        o.z = round(Math.max(-bound, Math.min(bound, (center?.z ?? 0) + Math.sin(a) * r)))
         if (p.entities.every((item) => Math.hypot(item.x - o.x, item.z - o.z) > 1.21)) break
       }
     }
@@ -309,7 +312,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     redo.current = []
     setId(nextId)
     setDoc(next)
-    toggle(false)
+    toggle(!!next.level.land)
     filter('')
     setPhone('')
     openPanel('')
@@ -634,14 +637,24 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                       ? void coast()
                           .then((p) => propose(source(p)))
                           .catch((e) => notify(String(e)))
-                      : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
+                      : t === 'land'
+                        ? propose(source(highlands()))
+                        : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
                   }
                 >
                   {t === 'empty' ? (
                     <Plus />
                   ) : (
                     <img
-                      src={previews[t === 'desert' ? 'pillar' : t === 'forest' ? 'pine' : 'gate']}
+                      src={
+                        previews[
+                          t === 'desert'
+                            ? 'pillar'
+                            : t === 'forest' || t === 'land'
+                              ? 'pine'
+                              : 'gate'
+                        ]
+                      }
                     />
                   )}
                   <span>{name}</span>

@@ -326,7 +326,7 @@ export function Inspector({
               açarak karşılaştır.
             </p>
           </section>
-          <LightPanel level={level} edit={edit} instance={instance} />
+          {!level.land && <LightPanel level={level} edit={edit} instance={instance} />}
           {coast && (
             <section>
               <h3>
@@ -435,8 +435,18 @@ export function Inspector({
                   <b>{axis.toUpperCase()}</b>
                   <Num
                     label={'Konum ' + axis.toUpperCase()}
-                    min={i === 1 ? 0 : coast && i === 2 ? -80 : -8}
-                    max={i === 1 ? 5 : coast && i === 2 ? 80 : 8}
+                    min={
+                      i === 1
+                        ? 0
+                        : level.land
+                          ? 1 - level.land.size / 2
+                          : coast && i === 2
+                            ? -80
+                            : -8
+                    }
+                    max={
+                      i === 1 ? 5 : level.land ? level.land.size / 2 - 1 : coast && i === 2 ? 80 : 8
+                    }
                     value={e[axis]}
                     set={(n) => set({ ...e, [axis]: n })}
                   />

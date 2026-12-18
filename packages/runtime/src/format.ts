@@ -1,3 +1,4 @@
+import { landSchema, landLimit } from './land.ts'
 import { graphicsSchema } from './graphics.ts'
 import { baked } from './lighting.ts'
 import { graph } from './graph.ts'
@@ -34,7 +35,7 @@ function keys<T extends object>(record: T) {
   return Object.keys(record) as (keyof T & string)[]
 }
 const text = z.string().trim().min(1).max(56)
-const axis = z.number().min(-8).max(8)
+const axis = z.number().min(-1024).max(1024)
 const body = z.strictObject({
   mode: z.enum(['static', 'dynamic', 'sensor']),
   shape: z.enum(['box', 'sphere']),
@@ -166,7 +167,7 @@ const entity = z.strictObject({
   name: text,
   x: axis,
   y: z.number().min(0).max(5),
-  z: z.number().min(-80).max(80),
+  z: axis,
   yaw: z.number().min(-360).max(360),
   scale: z.number().min(0.3).max(3),
   color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
@@ -197,6 +198,7 @@ const entity = z.strictObject({
 const level = z
   .strictObject({
     name: text,
+    land: landSchema.optional(),
     graphics: graphicsSchema.optional(),
     panorama: z
       .strictObject({
@@ -248,7 +250,12 @@ const level = z
       p.entities.every((e) =>
         Object.values(e.material?.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
       ) &&
-      (p.coast || p.entities.every((e) => Math.abs(e.z) <= 8)) &&
+      !(p.land && (p.coast || p.bake)) &&
+      p.entities.every((e) =>
+        p.land
+          ? Math.max(Math.abs(e.x), Math.abs(e.z)) <= landLimit(p.land)
+          : Math.abs(e.x) <= 8 && Math.abs(e.z) <= (p.coast ? 80 : 8),
+      ) &&
       p.entities.filter((e) => e.model).length <= 20 &&
       p.entities.every((e) =>
         e.kind === 'model' || (e.kind === 'hero' && e.model)
@@ -263,7 +270,14 @@ export type Level = z.infer<typeof level>
 const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
 const game = z.strictObject({
   version: z.literal(1),
-  runtime: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
+  runtime: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+    z.literal(6),
+  ]),
   library: z.literal(1),
   level,
 })
@@ -313,7 +327,7 @@ export function buildGame(p: Level) {
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack(
     'PZG1',
-    game.parse({ version: 1, runtime: 5, library: 1, level: pruneTextures(playable) }),
+    game.parse({ version: 1, runtime: p.land ? 6 : 5, library: 1, level: pruneTextures(playable) }),
   )
 }
 async function read(file: Blob, magic: string) {

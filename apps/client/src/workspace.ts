@@ -13,6 +13,7 @@ export async function write(id: string, doc: Source) {
     doc.level.models?.length ||
     doc.level.textures?.length ||
     doc.level.bake ||
+    doc.level.land ||
     doc.level.panorama
   ) {
     await set(prefix + id, doc)
