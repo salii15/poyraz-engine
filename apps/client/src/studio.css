@@ -333,6 +333,14 @@ body {
 .ic-mushroom {
   color: #f29569;
 }
+.inspector summary {
+  cursor: pointer;
+  font-weight: 750;
+}
+.inspector summary small {
+  float: right;
+  color: #c2aeff;
+}
 .inspector {
   grid-area: 2/3/4/4;
   overflow: auto;

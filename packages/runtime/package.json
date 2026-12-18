@@ -6,11 +6,12 @@
   "exports": {
     "./format": "./src/format.ts",
     "./presets": "./src/presets.ts",
-    "./graph":"./src/graph.ts",
+    "./graph": "./src/graph.ts",
     "./world": "./src/world.ts"
   },
   "dependencies": {
     "@platform/engine": "workspace:*",
+    "cannon-es": "^0.20.0",
     "three": "0.187.0",
     "zod": "^4.3.0"
   }

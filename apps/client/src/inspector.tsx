@@ -14,7 +14,16 @@ import {
   Settings2,
   SunMedium,
 } from 'lucide-react'
-import { type Entity, labels, lights, type Level, rules, themes } from '@platform/runtime/format'
+import {
+  bodySettings,
+  type BodyConfig,
+  type Entity,
+  labels,
+  lights,
+  type Level,
+  rules,
+  themes,
+} from '@platform/runtime/format'
 import { round } from './viewport'
 
 function Num({
@@ -108,6 +117,26 @@ export function Inspector({
   graph,
   focus,
 }: Props) {
+  const body = bodySettings(e)
+  const tune = (v: Partial<BodyConfig>) => set({ ...e, body: { ...body, ...v } })
+  const param = (
+    key: 'size' | 'depth' | 'height' | 'mass' | 'bounce' | 'friction',
+    label: string,
+    min: number,
+    max: number,
+  ) => (
+    <label className="prop">
+      <span>{label}</span>
+      <Num
+        label={label}
+        min={min}
+        max={max}
+        step={max === 1 ? 0.05 : 0.1}
+        value={body[key]}
+        set={(v) => tune({ [key]: v })}
+      />
+    </label>
+  )
   const hero = e.kind === 'hero'
   const range = (key: 'goal' | 'speed', label: string, min: number, max: number, step: number) => (
     <label className="prop">
@@ -157,6 +186,16 @@ export function Inspector({
             </h3>
             {range('goal', 'Hedef puan', 0, 999, 1)}
             {range('speed', 'Oyuncu hızı', 1, 12, 0.5)}
+            <label className="prop">
+              <span>Yerçekimi</span>
+              <Num
+                label="Yerçekimi"
+                min={1}
+                max={40}
+                value={level.gravity ?? 18}
+                set={(gravity) => edit({ ...level, gravity })}
+              />
+            </label>
             <p>Hedef puanı topla, ardından bitiş kuralı olan bir nesneye ulaş.</p>
             <p>
               Görünür sahnedeki toplam puan{' '}
@@ -278,7 +317,7 @@ export function Inspector({
                   <div>
                     <span /> Oyuncu kontrolü
                   </div>
-                  <p>WASD, yön tuşları veya dokunmatik joystick</p>
+                  <p>WASD, yön tuşları veya dokunmatik kol. Zıplamak için Boşluk.</p>
                 </div>
                 {range('speed', 'Hareket hızı', 1, 12, 0.5)}
               </>
@@ -311,6 +350,67 @@ export function Inspector({
                 {e.rule === 'finish' && range('goal', 'Hedef puan', 0, 999, 1)}
               </>
             )}
+          </section>
+          <section>
+            <details key={e.id + 'physics'}>
+              <summary>
+                Fizik{' '}
+                <small>
+                  {hero
+                    ? 'Oyuncu'
+                    : { static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }[body.mode]}
+                </small>
+              </summary>
+              {!hero && (
+                <Field
+                  label="Gövde"
+                  options={{ static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }}
+                  value={body.mode}
+                  onChange={(v) => tune({ mode: v as BodyConfig['mode'] })}
+                />
+              )}
+              <Field
+                label="Çarpıştırıcı"
+                options={{ box: 'Kutu', sphere: 'Küre' }}
+                value={body.shape}
+                onChange={(v) => tune({ shape: v as BodyConfig['shape'] })}
+              />
+              {param('size', body.shape === 'sphere' ? 'Çap' : 'Genişlik', 0.1, 8)}
+              {body.shape === 'box' && (
+                <>
+                  {param('height', 'Yükseklik', 0.1, 8)}
+                  {param('depth', 'Derinlik', 0.1, 8)}
+                </>
+              )}
+              {(hero || body.mode === 'dynamic') && param('mass', 'Kütle (kg)', 0.1, 100)}
+              {body.mode !== 'sensor' && (
+                <>
+                  {param('friction', 'Sürtünme', 0, 1)}
+                  {param('bounce', 'Esneklik', 0, 1)}
+                </>
+              )}
+              {!hero && body.mode === 'dynamic' && (
+                <label className="prop">
+                  Dönüşü kilitle
+                  <input
+                    type="checkbox"
+                    className="switch"
+                    checked={body.fixed}
+                    onChange={() => tune({ fixed: !body.fixed })}
+                  />
+                </label>
+              )}
+              <p>
+                {hero
+                  ? 'Boşluk tuşu veya Zıpla ile hareket et.'
+                  : body.mode === 'sensor'
+                    ? 'Temas algılar, hareketi engellemez.'
+                    : 'Fizik gövdesi temas kuralından önce uygulanır.'}
+              </p>
+              {e.body && (
+                <button onClick={() => set({ ...e, body: undefined })}>Otomatik gövdeye dön</button>
+              )}
+            </details>
           </section>
           {!hero && (
             <section className="actions">

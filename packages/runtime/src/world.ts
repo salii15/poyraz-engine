@@ -41,6 +41,7 @@ export class World implements GameModule {
   level: Level
   stick = { x: 0, z: 0 }
   target?: T.Vector3
+  jumpHeld = false
   onHud?: (hud: Hud) => void
   constructor(level: Level, editing: boolean) {
     this.level = level
@@ -49,6 +50,7 @@ export class World implements GameModule {
     this.bindings = editing
       ? {}
       : {
+          Space: 'jump',
           KeyA: 'left',
           KeyD: 'right',
           KeyW: 'up',
@@ -184,6 +186,8 @@ export class World implements GameModule {
         z /= d
       }
     }
+    if (a.held('jump') && !this.jumpHeld) r.physics.jump(7.6)
+    this.jumpHeld = a.held('jump')
     r.step(dt, x, z)
     const hud = {
       message: r.message,
@@ -222,13 +226,27 @@ export class World implements GameModule {
       const o = this.nodes.get(e.id)!
       if (!this.editing) {
         o.visible = e.visible && !hero.taken.has(e.id)
+        const info = hero.physics.bodies.get(e.id)
+        if (info && e.kind !== 'hero' && info.body.mass > 0) {
+          const { position: q, quaternion: r } = info.body
+          o.quaternion.set(r.x, r.y, r.z, r.w)
+          o.position.set(0, -info.offset, 0).applyQuaternion(o.quaternion)
+          o.position.add(new T.Vector3(q.x, q.y + 0.08, q.z))
+        }
         if (e.kind === 'hero') {
-          o.position.set(hero.x, e.y + 0.08, hero.z)
+          o.position.set(
+            hero.x,
+            hero.physics.player.body.position.y - hero.physics.player.offset + 0.08,
+            hero.z,
+          )
           o.rotation.y = hero.heading
         }
       }
       if (e.spin) o.rotation.y = (e.yaw * Math.PI) / 180 + t * 1.85
-      if (e.kind === 'crystal' || e.kind === 'hero')
+      if (
+        (this.editing || (!e.body && e.kind === 'crystal')) &&
+        (e.kind === 'crystal' || e.kind === 'hero')
+      )
         o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
       if (e.kind === 'gate') {
         const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>

@@ -22,6 +22,17 @@
   padding: 25px 0;
   justify-content: safe center;
 }
+.pz-play .jump {
+  position: absolute;
+  bottom: calc(58px + env(safe-area-inset-bottom));
+  right: calc(32px + env(safe-area-inset-right));
+  border: 1px solid #ffffff80;
+}
+@media (max-width: 800px) {
+  .pz-play .jump {
+    bottom: calc(94px + env(safe-area-inset-bottom));
+  }
+}
 .pz-play {
   position: fixed;
   inset: 0;

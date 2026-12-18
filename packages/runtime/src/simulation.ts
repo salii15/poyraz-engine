@@ -1,3 +1,4 @@
+import { Dynamics } from './physics.ts'
 import { execute, type Op } from './graph.ts'
 import type { Level, Entity } from './format'
 export type Status = 'playing' | 'won' | 'lost'
@@ -13,6 +14,7 @@ export class Round {
   elapsed = 0
   message = ''
   until = 0
+  physics: Dynamics
   contacts = new Set<string>()
   private emit(e: Entity, event: Op, previous = 0) {
     if (!e.graph || this.status !== 'playing' || this.taken.has(e.id)) return
@@ -24,6 +26,12 @@ export class Round {
       () => this.score,
       (b) => {
         switch (b.op) {
+          case 'jump':
+            this.physics.jump(b.amount, true)
+            break
+          case 'impulse':
+            this.physics.impulse(e.id, b.amount)
+            break
           case 'bonus':
             this.score += b.amount
             break
@@ -50,18 +58,12 @@ export class Round {
   }
   level: Level
   constructor(level: Level) {
+    this.physics = new Dynamics(level)
     this.level = level
     const hero = level.entities.find((e) => e.kind === 'hero')!
     this.x = hero.x
     this.z = hero.z
     this.heading = (hero.yaw * Math.PI) / 180
-  }
-  private range(e: Entity) {
-    return (
-      (e.kind === 'gate' ? 1.24 : e.kind === 'fence' ? 1.04 : e.kind === 'pine' ? 0.52 : 0.66) *
-        e.scale +
-      0.32
-    )
   }
   step(dt: number, dx: number, dz: number) {
     if (this.status !== 'playing') return
@@ -75,26 +77,16 @@ export class Round {
       }
     if (this.status !== 'playing') return
     const len = Math.hypot(dx, dz)
-    const move = (dt * this.level.speed * (this.boosted > 0 ? 1.6 : 1)) / Math.max(1, len)
+    const move = (this.level.speed * (this.boosted > 0 ? 1.6 : 1)) / Math.max(1, len)
     this.boosted = Math.max(0, this.boosted - dt)
     if (len > 0.01) this.heading = Math.atan2(dx, dz)
-    const clamp = (v: number) => Math.min(8, Math.max(-8, v))
-    const can = (x: number, z: number) =>
-      !this.level.entities.some((e) => {
-        if (this.taken.has(e.id) || !e.visible || e.kind === 'hero' || e.rule !== 'block')
-          return false
-        const d = Math.hypot(x - e.x, z - e.z)
-        return d < this.range(e) && d < Math.hypot(this.x - e.x, this.z - e.z)
-      })
-    const x = clamp(this.x + dx * move),
-      z = clamp(this.z + dz * move)
-    if (can(x, this.z)) this.x = x
-    if (can(this.x, z)) this.z = z
+    const collisions = this.physics.step(dt, dx * move, dz * move, this.taken)
+    this.x = this.physics.player.body.position.x
+    this.z = this.physics.player.body.position.z
     this.locked = false
     for (const e of this.level.entities) {
       if (!e.visible || e.kind === 'hero' || this.taken.has(e.id)) continue
-      const touching =
-        Math.hypot(this.x - e.x, this.z - e.z) <= this.range(e) + (e.rule === 'block' ? 0.16 : 0)
+      const touching = collisions.has(e.id)
       if (e.graph) {
         if (touching && !this.contacts.has(e.id)) this.emit(e, 'enter')
         if (!touching && this.contacts.has(e.id)) this.emit(e, 'exit')

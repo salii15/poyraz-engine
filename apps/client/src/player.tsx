@@ -97,6 +97,13 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
           >
             <i style={{ transform: 'translate(' + stick.x * 32 + 'px,' + stick.z * 32 + 'px)' }} />
           </div>
+          <button
+            className="jump"
+            aria-label="Zıpla"
+            onPointerDown={() => active.current?.game.round.physics.jump(7.6)}
+          >
+            ↑ Zıpla
+          </button>
           <strong className="pz-tip">
             {hud?.message ||
               (hud?.locked

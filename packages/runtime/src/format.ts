@@ -32,6 +32,44 @@ function keys<T extends object>(record: T) {
 }
 const text = z.string().trim().min(1).max(56)
 const axis = z.number().min(-8).max(8)
+const body = z.strictObject({
+  mode: z.enum(['static', 'dynamic', 'sensor']),
+  shape: z.enum(['box', 'sphere']),
+  size: z.number().min(0.1).max(8),
+  height: z.number().min(0.1).max(8),
+  depth: z.number().min(0.1).max(8),
+  mass: z.number().min(0.1).max(100),
+  friction: z.number().min(0).max(1),
+  bounce: z.number().min(0).max(1),
+  fixed: z.boolean(),
+})
+export type BodyConfig = z.infer<typeof body>
+export function bodySettings(e: Entity): BodyConfig {
+  if (e.body) return e.body
+  const hero = e.kind === 'hero'
+  const [size, height, depth] = hero
+    ? [0.76, 1.62, 0.7]
+    : e.kind === 'gate'
+      ? [2.58, 2.74, 1.2]
+      : e.kind === 'fence'
+        ? [2.24, 1, 0.25]
+        : e.kind === 'pine'
+          ? [0.88, 3, 0.88]
+          : e.kind === 'rock'
+            ? [1.52, 1.23, 1.36]
+            : [1.22, 1.25, 1.22]
+  return {
+    mode: hero ? 'dynamic' : e.rule === 'block' ? 'static' : 'sensor',
+    shape: 'box',
+    size: size!,
+    height: height!,
+    depth: depth!,
+    mass: hero ? 4 : 1,
+    friction: hero ? 0.02 : 0.45,
+    bounce: 0,
+    fixed: hero,
+  }
+}
 const entity = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]{1,48}$/),
   kind: z.enum(keys(labels)),
@@ -47,6 +85,7 @@ const entity = z.strictObject({
   points: z.int().min(1).max(100),
   spin: z.boolean(),
   graph: graph.optional(),
+  body: body.optional(),
 })
 const level = z
   .strictObject({
@@ -54,6 +93,7 @@ const level = z
     theme: z.enum(keys(themes)),
     light: z.enum(keys(lights)),
     speed: z.number().min(1).max(12),
+    gravity: z.number().min(1).max(40).optional(),
     goal: z.int().min(0).max(999),
     entities: z.array(entity).min(1).max(120),
   })

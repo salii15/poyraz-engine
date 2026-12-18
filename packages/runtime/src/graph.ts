@@ -8,6 +8,8 @@ export const blocks = {
   bonus: 'Puan ekle',
   speed: 'Hızlandır',
   message: 'Mesaj göster',
+  jump: 'Oyuncuyu zıplat',
+  impulse: 'Yukarı it',
   remove: 'Nesneyi kaldır',
   win: 'Kazandır',
   lose: 'Kaybettir',
@@ -20,6 +22,8 @@ export const args: Partial<Record<Op, string>> = {
   timer: 'Aralık (sn)',
   bonus: 'Puan',
   speed: 'Süre (sn)',
+  jump: 'Hız (m/sn)',
+  impulse: 'İtki (N·s)',
 }
 const id = z.string().regex(/^[a-z0-9-]{1,48}$/)
 const node = z.strictObject({
