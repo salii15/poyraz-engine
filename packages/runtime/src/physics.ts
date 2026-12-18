@@ -22,6 +22,7 @@ export class Dynamics {
     })
     if (level.coast) ground.position.y = -0.5
     else ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
+    ground.updateAABB()
     this.world.addBody(ground)
     if (level.coast) {
       for (const x of [-5, 8])

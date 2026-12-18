@@ -34,9 +34,9 @@ Bir kasa ekle. Konum Y değerini 3, gövdeyi Dinamik, kütleyi 1,5 ve esnekliği
 
 ## Modeller
 
-**Nesneler → Model aktar** düğmesinden statik GLB 2.0 veya OBJ seç. Model ortalanır, tabanı zemine getirilir ve en uzun kenarı iki sahne birimine ölçeklenir. Boyutları Dönüşüm ve Fizik bölümlerinden değiştirebilirsin.
+**Nesneler → Model aktar** düğmesinden GLB 2.0, FBX veya OBJ seç. Model ortalanır, tabanı zemine getirilir ve en uzun kenarı iki sahne birimine ölçeklenir. Boyutları Dönüşüm ve Fizik bölümlerinden değiştirebilirsin.
 
-- GLB içindeki gömülü dokular desteklenir. Harici bağlantılar, iskeletler ve animasyonlar reddedilir. Draco veya KTX gibi özel çözücüler eklenmedi. OBJ geometri olarak yüklenir. MTL ve harici dokular içe aktarılmaz.
+- GLB içindeki gömülü dokular desteklenir. [İskeletli karakterleri ve animasyonları](karakter.md) kullanabilirsin. Harici bağlantılar reddedilir. Draco veya KTX gibi özel çözücüler eklenmedi. OBJ geometri olarak yüklenir. MTL ve harici dokular içe aktarılmaz.
 - Dosya başına 8 MiB, 200.000 üçgen ve 500 parça sınırı var. Sahnede en fazla 20 model örneği ve toplam 120 nesne kullanılabilir. Bir modeli çoğaltınca dosya verisi paylaşılır.
 - Modeller paket içine Base64 olarak gömülür. Başlık dahil paket sınırı 24 MiB. Model içeren taslaklarda IndexedDB kullanılır. Başka cihaza götürmek için Kaydet ile .poyproj indir.
 

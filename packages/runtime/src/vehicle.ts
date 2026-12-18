@@ -58,6 +58,13 @@ export class Rover {
         if (pos.x < -4.5 || pos.x > 7 || Math.abs(pos.z) > 79) continue
         pos.y = offset + 0.03
         player.position.copy(pos)
+        player.updateAABB()
+        if (
+          world.bodies.some(
+            (b) => b !== this.body && b.collisionResponse && b.aabb.overlaps(player.aabb),
+          )
+        )
+          continue
         player.velocity.setZero()
         player.aabbNeedsUpdate = true
         world.addBody(player)

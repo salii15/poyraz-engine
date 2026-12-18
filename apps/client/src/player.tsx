@@ -110,7 +110,8 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
               disabled={hud.driving && hud.speed > 3}
               onClick={() => active.current?.game.round.toggleVehicle()}
             >
-              {hud.driving ? 'İn' : 'Araca bin'} · E
+              {hud.driving ? 'İn' : 'Araca bin'}
+              {!window.matchMedia('(pointer: coarse)').matches && ' · E'}
             </button>
           )}
           {hud?.driving ? (

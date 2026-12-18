@@ -1,5 +1,9 @@
 # Poyraz Studio · Three.js oyun platformu
 
+**Aşama 11–14** · [Karakterler, Blueprint, kıyı ve sürüş](docs/karakter.md) · [Kıyı Tatbikatı projesi](examples/Kiyi-Tatbikati.poyproj) · [Oyun paketi](examples/Kiyi-Tatbikati.poygame)
+
+![Kıyı Tatbikatı](docs/kiyi.png)
+
 **Aşama 10** · [Görsel olay akışları, fizik, modeller ve materyaller](docs/mekanikler.md) · [Sıçrama Vadisi projesi](examples/Sicrama-Vadisi.poyproj) · [Oyun paketi](examples/Sicrama-Vadisi.poygame)
 
 ![Olay akışı](docs/blueprint.png)

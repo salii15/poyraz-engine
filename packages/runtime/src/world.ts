@@ -248,7 +248,7 @@ export class World implements GameModule {
   place(e: Entity) {
     const o = this.nodes.get(e.id)!
     o.position.set(e.x, 0.08 + e.y, e.z)
-    o.rotation.y = (e.yaw * Math.PI) / 180
+    o.rotation.y = ((e.yaw + (e.kind === 'hero' ? (e.motion?.facing ?? 0) : 0)) * Math.PI) / 180
     o.scale.setScalar(e.scale)
     o.visible = e.visible
     if (this.editing && this.selected === e.id) {
@@ -337,6 +337,8 @@ export class World implements GameModule {
     const hero = this.round
     if (this.coast) {
       const cam = this.perspective
+      const portrait = T.MathUtils.clamp((1 - this.aspect) * 1.85, 0, 1)
+      cam.fov = 59 + portrait * 14
       cam.aspect = this.aspect
       cam.updateProjectionMatrix()
       const x = this.editing ? this.view.x : hero.x
@@ -355,8 +357,8 @@ export class World implements GameModule {
         cam.position.set(x + Math.sin(yaw) * 7.8, 3.6, z + Math.cos(yaw) * 7.8)
         cam.lookAt(x, 1.08, z)
       } else {
-        cam.position.set(x + 0.85, 2.32, z + 4.15)
-        cam.lookAt(x + 0.65, 1.55, z - 3)
+        cam.position.set(x + 0.85, 2.32 + portrait * 0.62, z + 4.15 + portrait * 1.65)
+        cam.lookAt(x + 0.65 + portrait * 0.32, 1.55 - portrait * 0.35, z - 3)
       }
     } else {
       const cam = this.ortho
