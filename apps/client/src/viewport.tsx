@@ -1,0 +1,143 @@
+import {useEffect,useRef,useState} from 'react'
+import {Engine,releaseTree} from '@platform/engine'
+import {asset,initialCamera,World} from '@platform/runtime/world'
+import {type Kind,type Entity,type Level,labels} from '@platform/runtime/format'
+import {make} from '@platform/runtime/presets'
+import * as T from 'three'
+import {MousePointer2,Move,RotateCw,Scaling,Focus,Maximize,Minimize,Orbit,Mouse,Box} from 'lucide-react'
+
+// Each catalogue tile is rendered from the same mesh that the game uses.
+export function thumbnails(){
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
+ renderer.setSize(176,132)
+ const scene=new T.Scene()
+ const sun=new T.DirectionalLight('#fff1da',2.3)
+ sun.position.set(-3,6,5)
+ scene.add(new T.HemisphereLight('#ffffff','#ffe1cf',1.77),sun)
+ const camera=new T.OrthographicCamera(-1.33,1.33,1,-1,.1,60)
+ const result:Partial<Record<Kind,string>>={}
+ for(const kind of Object.keys(labels) as Kind[]){
+  const obj=asset(make(kind),'forest')
+  const box=new T.Box3().setFromObject(obj)
+  const size=box.getSize(new T.Vector3())
+  const center=box.getCenter(new T.Vector3())
+  camera.position.set(3,2.8,8).add(center)
+  camera.lookAt(center)
+  camera.zoom=1.69/Math.max(size.y+size.z*.21,size.x*.88+size.z*.24)
+  camera.updateProjectionMatrix()
+  scene.add(obj)
+  renderer.render(scene,camera)
+  result[kind]=renderer.domElement.toDataURL()
+  obj.removeFromParent()
+  releaseTree(obj)
+ }
+ renderer.dispose()
+ renderer.forceContextLoss()
+ return result
+}
+
+const modes={select:[MousePointer2,'Seç (Q)'],move:[Move,'Taşı (W)'],rotate:[RotateCw,'Döndür (E)'],size:[Scaling,'Ölçekle (R)']} as const
+type Mode=keyof typeof modes
+const clamp=T.MathUtils.clamp
+export const round=(v:number)=>Math.round(v*100)/100
+type Props={
+ level:Level; selected:string; paused:boolean
+ choose:(id:string)=>void; change:(e:Entity)=>void;drop:(k:Kind,x:number,z:number)=>void
+ focus:string; expanded:boolean; expand:()=>void
+}
+export function Viewport(props:Props){
+ const canvas=useRef<HTMLCanvasElement>(null)
+ const runtime=useRef<{world:World;engine:Engine}|null>(null)
+ const live=useRef(props)
+ live.current=props
+ const [mode,setMode]=useState<Mode>('select')
+ const [error,setError]=useState('')
+ const [fps,setFps]=useState(0)
+ const gesture=useRef<{x:number;y:number;ent:Entity;next?:Entity;tool:Mode;offset:T.Vector3;pointer:number}|null>(null)
+ useEffect(()=>{
+  const key=(e:KeyboardEvent)=>{
+   if(e.target instanceof HTMLElement&&e.target.closest('input,select,textarea,dialog')||e.ctrlKey||e.metaKey||live.current.paused)return
+   const k=({q:'select',w:'move',e:'rotate',r:'size'} as Record<string,Mode>)[e.key.toLowerCase()]
+   if(k)setMode(k)
+  }
+  try{
+    const world=new World(live.current.level,true)
+    const engine=new Engine(canvas.current!,world,{stats:s=>setFps(s.fps),error:e=>setError(String(e))})
+    runtime.current={world,engine}
+    void engine.start()
+    window.addEventListener('keydown',key)
+    return ()=>{runtime.current=null;engine.dispose();window.removeEventListener('keydown',key)}
+  }catch(e){setError(String(e))}
+ },[])
+ useEffect(()=>runtime.current?.world.sync(props.level,props.selected),[props.level,props.selected])
+ useEffect(()=>runtime.current?.engine.setPaused(props.paused),[props.paused])
+ useEffect(()=>{
+  const w=runtime.current?.world
+  const target=live.current.level.entities.find(e=>e.id===live.current.selected)
+  if(w&&props.focus&&target)w.view={...initialCamera(),x:target.x,z:target.z,zoom:2.25}
+ },[props.focus])
+ function finish(cancel=false){
+  const w=runtime.current?.world
+  if(!w)return
+  const g=gesture.current
+  if(g?.next&&!cancel)props.change(g.next)
+  else if(g)w.place(g.ent)
+  gesture.current=null
+  w.dragBlocked=false
+ }
+ return <section className={'viewport'+(props.expanded?' expanded':'')}>
+ <canvas ref={canvas} aria-label="Sahne görünümü"
+ onDragOver={e=>e.preventDefault()}
+ onDrop={e=>{
+ e.preventDefault()
+ const w=runtime.current?.world,k=e.dataTransfer.getData('poyraz') as Kind
+ if(!w||!Object.hasOwn(labels,k))return
+ const p=w.ground(w.ray(e.currentTarget,e.clientX,e.clientY))
+ if(p)props.drop(k,round(clamp(p.x,-8,8)),round(clamp(p.z,-8,8)))
+ }}
+ onPointerDown={e=>{
+ const w=runtime.current?.world
+ if(!w||e.button!==0)return
+ if(gesture.current){finish(true);return}
+ const ray=w.ray(e.currentTarget,e.clientX,e.clientY)
+ const hit=w.pick(ray)
+ const ent=props.level.entities.find(o=>o.id===hit)
+ if(!ent)return
+ const offset=w.ground(ray,ent.y)
+ if(!offset)return
+ offset.x-=ent.x;offset.z-=ent.z
+ props.choose(ent.id)
+ w.dragBlocked=true
+ gesture.current={x:e.clientX,y:e.clientY,ent,tool:mode,offset,pointer:e.pointerId}
+ }}
+ onPointerMove={e=>{
+ const g=gesture.current,w=runtime.current?.world
+ if(!g||g.pointer!==e.pointerId||!w)return
+ const delta=e.clientX-g.x
+ if(Math.hypot(delta,e.clientY-g.y)<4)return
+ const next={...g.ent}
+ if(g.tool==='rotate')next.yaw=round((next.yaw+delta)%360)
+ else if(g.tool==='size')next.scale=round(clamp(next.scale+delta*.013,.3,3))
+ else{
+ const p=w.ground(w.ray(e.currentTarget,e.clientX,e.clientY),next.y)
+ if(!p)return
+ const quant=e.shiftKey?Math.round:round
+ next.x=quant(clamp(p.x-g.offset.x,-8,8));next.z=quant(clamp(p.z-g.offset.z,-8,8))
+ }
+ g.next=next
+ w.place(next)
+ }}
+ onPointerUp={()=>finish()} onPointerCancel={()=>finish(true)} />
+ {error&&<div role="alert">{error}</div>}
+ <div className="tools3d">
+ {(Object.keys(modes) as Mode[]).map(k=>{
+ const [Icon,label]=modes[k]
+ return <button key={k} title={label} aria-label={label} aria-pressed={mode===k} onClick={()=>setMode(k)}><Icon size={17}/></button>
+ })}
+ <em/><button title="Kamerayı sıfırla" aria-label="Kamerayı sıfırla" onClick={()=>{if(runtime.current)runtime.current.world.view=initialCamera()}}><Focus size={18}/></button>
+ </div>
+ <button className="expand" title="Görünümü genişlet" aria-label="Görünümü genişlet" onClick={props.expand}>{props.expanded?<Minimize/>:<Maximize/>}</button>
+ <div className="scene-status"><Box size={14}/>3B <i/> <b/>{fps||'–'} FPS</div>
+ <div className="tips"><Orbit size={15}/> Sürükle · Döndür <span/><Mouse size={14}/> Kaydır · Yakınlaş</div>
+ </section>
+}

@@ -1,0 +1,196 @@
+import {useEffect,useRef,useState} from 'react'
+import {createPortal} from 'react-dom'
+import {createRoot} from 'react-dom/client'
+import {ArrowUpFromLine,Box,Check,ChevronDown,ChevronLeft,ChevronRight,HardDrive,Download,Eye,EyeOff,FolderOpen,Gamepad2,Gem,Globe2,Grid2X2,Layers3,Package,Play,Plus,Redo2,Save,Search,TreePine,Undo2,X,Settings,DoorOpen,Bot,Mountain,Flower2,Boxes,FilePlus2} from 'lucide-react'
+import {buildGame,checkPlayable,labels,openProject,saveProject,validateSource,type Entity,type Kind,type Level,type Source} from '@platform/runtime/format'
+import {make,preset} from '@platform/runtime/presets'
+import {Player} from './player'
+import {Viewport,thumbnails,round} from './viewport'
+import {Inspector} from './inspector'
+import './studio.css'
+const icons={hero:Bot,gate:DoorOpen,crystal:Gem,pine:TreePine,rock:Mountain,chest:Package,crate:Box,pillar:Boxes,bush:TreePine,mushroom:Flower2,fence:Grid2X2,spike:Mountain}
+const library:Kind[]=['pine','rock','crystal','chest','gate','mushroom','fence','crate','bush','pillar','spike']
+const templates=[['forest','Kristal Vadisi'],['snow','Karlı Zirveler'],['desert','Kanyon Koşusu'],['empty','Boş sahne']] as const
+const key='poyraz:studio:v1'
+function source(level:Level):Source{return {level,version:1,selected:level.entities[0]!.id}}
+function load():Source{
+ try{return validateSource(JSON.parse(localStorage.getItem(key)??'null'))}catch{return source(preset())}
+}
+function Editor(){
+ const [doc,setDoc]=useState(load)
+ const [saved,save]=useState(true)
+ const [playing,play]=useState(false)
+ const [world,toggle]=useState(false)
+ const [expanded,expand]=useState(false)
+ const [search,filter]=useState('')
+ const [tab,setTab]=useState('objects')
+ const [panel,openPanel]=useState('')
+ const [message,notify]=useState('')
+ const [pending,replace]=useState<Source>()
+ const [focus,setFocus]=useState('')
+ const [collapsed,collapse]=useState(false)
+ const [previews,setPreviews]=useState<Partial<Record<Kind,string>>>({})
+ const [phone,setPhone]=useState('')
+ const file=useRef<HTMLInputElement>(null)
+ const shelf=useRef<HTMLDivElement>(null)
+ const undo=useRef<Source[]>([]),redo=useRef<Source[]>([])
+ const p=doc.level,e=p.entities.find(o=>o.id===doc.selected)??p.entities[0]!
+ useEffect(()=>{try{setPreviews(thumbnails())}catch{notify('Önizlemeler yüklenemedi.')}},[])
+ useEffect(()=>{
+  try{localStorage.setItem(key,JSON.stringify(doc));save(true)}catch{save(false)}
+ },[doc])
+ useEffect(()=>{const id=setTimeout(()=>notify(''),3100);return ()=>clearTimeout(id)},[message])
+ function commit(next:Source){
+  undo.current=[...undo.current.slice(-59),doc];redo.current=[]
+  setDoc(next)
+ }
+ function change(level:Level,id=e.id){commit({level,selected:id,version:1})}
+ function select(id:string){setDoc({...doc,selected:id});toggle(false)}
+ function update(entity:Entity){change({...p,entities:p.entities.map(o=>o.id===entity.id?entity:o)},entity.id)}
+ function travel(back:boolean){
+ const a=back?undo:redo,b=back?redo:undo
+ const n=a.current.pop()
+ if(n){b.current.push(doc);setDoc(n);openPanel('')}
+ }
+ function append(o:Entity){
+ if(p.entities.length>=120){notify('Bu sürümde sahne sınırı 120 nesne.');return}
+ change({...p,entities:[...p.entities,o]},o.id)
+ toggle(false);filter('');collapse(false);openPanel('');setPhone('')
+ requestAnimationFrame(()=>document.getElementById('node-'+o.id)?.scrollIntoView({block:'nearest'}))
+ }
+ function add(kind:Kind,x?:number,z?:number){
+ if(kind==='hero')return
+ const n=p.entities.filter(ent=>ent.kind===kind).length
+ const o=make(kind,x??0,z??0)
+ if(n)o.name+=' '+(n+1)
+ if(x===undefined){
+ for(let i=0;i<120;i++){
+ const a=i*2.4,r=Math.sqrt(i)*.69
+ o.x=round(Math.cos(a)*r);o.z=round(Math.sin(a)*r)
+ if(p.entities.every(item=>Math.hypot(item.x-o.x,item.z-o.z)>1.21))break
+ }
+ }
+ append(o)
+ }
+ function duplicate(){
+ if(e.kind!=='hero')append({...e,name:(e.name.slice(0,47)+' kopyası'),id:crypto.randomUUID(),x:e.x<6?round(e.x+1.6):round(e.x-1.6)})
+ }
+ function remove(){
+ if(e.kind!=='hero')change({...p,entities:p.entities.filter(o=>o.id!==e.id)},p.entities.find(o=>o.kind==='hero')!.id)
+ }
+ function run(){
+ try{checkPlayable(p);play(true);openPanel('');setPhone('')}catch(err){notify((err as Error).message)}
+ }
+ async function download(game=false){
+ try{
+ const bytes=game?await buildGame(p):await saveProject(doc)
+ const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+ const a=document.createElement('a')
+ a.href=url;a.download=p.name.replace(/[^\p{L}\p{N} _-]/gu,'_')+(game?'.poygame':'.poyproj')
+ a.click();setTimeout(()=>URL.revokeObjectURL(url),4000)
+ openPanel('');notify(game?'Oyun paketi oluşturuldu.':'Proje dosyası indirildi.')
+ }catch(err){openPanel('');notify((err as Error).message)}
+ }
+ function propose(next:Source){replace(next);openPanel('replace')}
+ useEffect(()=>{
+ function keydown(ev:KeyboardEvent){
+ if(playing)return
+ if(ev.key==='Escape'){openPanel('');setPhone('');expand(false);return}
+ if(panel==='replace'||panel==='export'||panel==='name')return
+ if(ev.target instanceof HTMLElement&&ev.target.closest('input,select,textarea'))return
+ if(ev.ctrlKey||ev.metaKey){
+ const k=ev.key.toLowerCase()
+ if(!['s','z','y','d','o'].includes(k))return
+ ev.preventDefault()
+ if(k==='s')void download()
+ if(k==='d')duplicate()
+ if(k==='o')file.current?.click()
+ if(k==='z'||k==='y')travel(k==='z'&&!ev.shiftKey)
+ }else if(ev.key==='Delete')remove()
+ else if(ev.key==='F5'){ev.preventDefault();run()}
+ }
+ window.addEventListener('keydown',keydown)
+ return ()=>window.removeEventListener('keydown',keydown)
+ })
+ const items=p.entities.filter(o=>o.name.toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr')))
+ const showTemplates=()=>{openPanel('');setTab('templates');setPhone('library')}
+ return <div className="studio" data-panel={phone}>
+ <header className="topbar">
+ <div className="group">
+ <div className="wordmark"><svg width="28" height="28" viewBox="0 0 36 36" fill="none"><path d="M2 9 18 1 34 9 18 17Z" fill="#c2adff"/><path d="M2 13 18 21 34 13V20L18 28 2 20Z" fill="#9c76ff"/><path d="M2 24 18 32 34 24V28L18 36 2 28Z" fill="#6f47e6"/></svg><b>Poyraz</b></div>
+ <em/>
+ <button className="project" onClick={()=>openPanel(panel==='project'?'':'project')}><span>{p.name}</span><ChevronDown/></button>
+ <span title={saved?'Bu tarayıcıda kaydedildi':'Yerel kayıt kullanılamıyor'} className="saved">{saved?<HardDrive/>:<X/>}</span>
+ </div>
+ <div className="group center">
+ <button title="Geri al" aria-label="Geri al" disabled={!undo.current.length} onClick={()=>travel(true)}><Undo2/></button>
+ <button title="Yinele" aria-label="Yinele" disabled={!redo.current.length} onClick={()=>travel(false)}><Redo2/></button>
+ <em/>
+ <button className="play-btn" onClick={run} aria-label="Oyna"><Play fill="currentColor"/><span>Oyna</span></button>
+ </div>
+ <div className="group right">
+ <button title="Proje aç" aria-label="Proje aç" onClick={()=>file.current?.click()}><FolderOpen/></button>
+ <button title="Projeyi kaydet" aria-label="Projeyi kaydet" onClick={()=>void download()}><Save/><span>Kaydet</span></button>
+ <em/>
+ <button className="primary" aria-label="Dışa aktar" onClick={()=>openPanel('export')}><ArrowUpFromLine/><span>Dışa aktar</span></button>
+ </div>
+ <input hidden ref={file} type="file" accept=".poyproj" aria-label="Proje dosyası" onChange={async ev=>{
+ const f=ev.target.files?.[0];ev.target.value=''
+ if(f)try{propose(await openProject(f))}catch(err){notify((err as Error).message)}
+ }}/>
+ </header>
+ <aside className="tree panel">
+ <div className="panelhead"><h2><Layers3/>Sahne</h2><button title="Nesne ekle" aria-label="Nesne ekle" onClick={()=>openPanel('add')}><Plus/></button></div>
+ <label className="search"><Search/><input placeholder="Sahnede ara" value={search} onChange={e=>filter(e.target.value)}/>{search&&<button onClick={()=>filter('')}><X/></button>}</label>
+ <button className="root" onClick={()=>collapse(!collapsed)}>{collapsed?<ChevronRight/>:<ChevronDown/>}<Globe2/>Ana sahne<small>{p.entities.length}</small></button>
+ <div className="nodes">
+ {(!collapsed||search)&&items.map(o=>{
+ const Icon=icons[o.kind]
+ return <div className={'node '+(o.id===e.id?'selected ':'')+(o.visible?'':'hidden')} key={o.id} id={'node-'+o.id}>
+ <button onClick={()=>{select(o.id);setPhone('')}} onDoubleClick={()=>setFocus(crypto.randomUUID())} title={o.name}><Icon className={'ic-'+o.kind}/><span>{o.name}</span></button>
+ <button aria-label={o.name+(o.visible?' gizle':' göster')} onClick={()=>update({...o,visible:!o.visible})}>{o.visible?<Eye/>:<EyeOff/>}</button>
+ </div>
+ })}
+ {!items.length&&<p>Sonuç bulunamadı.</p>}
+ </div>
+ </aside>
+ <Viewport level={p} selected={e.id} paused={playing} choose={select} change={update} drop={add} focus={focus} expanded={expanded} expand={()=>expand(!expanded)}/>
+ <Inspector level={p} e={e} thumb={previews[e.kind]} world={world} toggle={toggle} set={update} edit={change} duplicate={duplicate} remove={remove} focus={()=>{setFocus(crypto.randomUUID());setPhone('')}}/>
+ <section className="library panel">
+ <div className="shelfbar"><div className="tabs">
+ <button aria-pressed={tab==='objects'} onClick={()=>setTab('objects')}><Boxes/>Nesneler</button>
+ <button aria-pressed={tab==='templates'} onClick={()=>setTab('templates')}><Grid2X2/>Hazır sahneler</button></div>
+ <small>{tab==='objects'?'Tıkla veya sahneye sürükle':'Başlangıç şablonu seç'}</small>
+ <button aria-label="Geri kaydır" onClick={()=>shelf.current?.scrollBy({left:-310,behavior:'smooth'})}><ChevronLeft/></button>
+ <button aria-label="İleri kaydır" onClick={()=>shelf.current?.scrollBy({left:310,behavior:'smooth'})}><ChevronRight/></button>
+ </div>
+ <div key={tab} ref={shelf} className="shelf">
+ {tab==='objects'?library.map(k=><button className="tile" key={k} draggable onDragStart={ev=>ev.dataTransfer.setData('poyraz',k)} onClick={()=>add(k)} title={labels[k]+' ekle'}><img draggable={false} src={previews[k]}/><span>{labels[k]}</span></button>)
+ :templates.map(([t,name])=><button key={t} className={'tile template '+t} onClick={()=>propose(source(preset(t==='empty'?'forest':t,t==='empty')))}>{t==='empty'?<Plus/>:<img src={previews[t==='desert'?'pillar':t==='forest'?'pine':'gate']}/>}<span>{name}</span></button>)}
+ </div>
+ </section>
+ <div className="phonebar">{[['tree','Sahne'],['library','Nesneler'],['inspector','Özellikler']].map(([id,name])=><button key={id} aria-pressed={phone===id} onClick={()=>setPhone(phone===id?'':id!)}>{name}</button>)}</div>
+ {panel&&<div className="shade" onPointerDown={ev=>{if(ev.target===ev.currentTarget)openPanel('')}}>
+ {panel==='project'?<div className="menu">
+ <button onClick={()=>openPanel('name')}><Settings/>Proje adını değiştir</button>
+ <button onClick={showTemplates}><FilePlus2/>Yeni proje</button>
+ <button onClick={()=>{openPanel('');file.current?.click()}}><FolderOpen/>Proje aç</button>
+ <button onClick={()=>void download()}><Download/>Proje indir</button>
+ <button onClick={()=>window.open('?player','_blank','noopener')}><Gamepad2/>Paket oynatıcı</button>
+ </div>:<div role="dialog" className="modal">
+ <button className="close" aria-label="Kapat" onClick={()=>openPanel('')}><X/></button>
+ {panel==='name'&&<form onSubmit={ev=>{ev.preventDefault();const name=String(new FormData(ev.currentTarget).get('name')).trim();if(name){change({...p,name});openPanel('')}}}><h2>Proje adı</h2><input name="name" autoFocus maxLength={56} required defaultValue={p.name}/><button className="primary"><Check/>Uygula</button></form>}
+ {panel==='add'&&<><h2>Nesne ekle</h2><div className="tiles">{library.map(k=><button className="tile" key={k} onClick={()=>add(k)}><img src={previews[k]}/>{labels[k]}</button>)}</div></>}
+ {panel==='export'&&<><h2>Oyun paketini oluştur</h2><p>{p.name}.poygame</p><p>Poyraz Player ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir. Düzenlemeye devam etmek için proje dosyasını ayrıca kaydet.</p>
+ <button className="primary" onClick={()=>void download(true)}><Download/>Paketi indir</button>
+ <button onClick={()=>window.open('?player','_blank','noopener')}>Paket oynatıcıyı aç</button></>}
+ {panel==='replace'&&pending&&<><h2>{pending.level.name} açılsın mı?</h2><p>Geçerli yerel taslağın yerini alacak. Önce Kaydet ile bir kopyasını indirebilirsin.</p>
+ <button className="primary" onClick={()=>{commit(pending);toggle(false);filter('');setPhone('');openPanel('');setTab('objects');collapse(false)}}>Projeyi aç</button>
+ <button onClick={()=>void download()}>Geçerli projeyi kaydet</button></>}
+ </div>}
+ </div>}
+ {message&&<div role="status" className="notice">{message}</div>}
+ {playing&&createPortal(<Player level={p} close={()=>play(false)}/>,document.body)}
+ </div>
+}
+createRoot(document.getElementById('root')!).render(<Editor/>)

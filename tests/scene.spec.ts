@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 
 async function openScene(page: Page) {
   const model = page.waitForResponse((r) => r.url().endsWith('.glb'))
-  await page.goto('/')
+  await page.goto('/?demo')
   expect((await model).ok()).toBe(true)
   await expect(page.getByRole('heading', { name: 'Fener Adası' })).toBeVisible()
   await expect(page.getByLabel('Performans', { exact: true })).toHaveText(/\d+\s*FPS/)
@@ -113,7 +113,7 @@ test('background visibility suspends frames and respects manual pause', async ({
 })
 test('missing local asset produces a recoverable error', async ({ page }) => {
   await page.route('**/*.glb', (route) => route.fulfill({ status: 404 }))
-  await page.goto('/')
+  await page.goto('/?demo')
   await expect(page.getByRole('alert')).toContainText('Model yüklenemedi')
   await page.unroute('**/*.glb')
   await page.getByRole('button', { name: 'Yeniden dene' }).click()

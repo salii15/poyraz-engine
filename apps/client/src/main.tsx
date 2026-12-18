@@ -7,5 +7,6 @@ if(import.meta.env.MODE==='mobile'||query.has('player')){
  document.title='Poyraz Player'
  createRoot(document.getElementById('root')!).render(<Launcher/>)
 }else{
- void import('./demo')
+ if(query.has('demo')){document.title='Poyraz • Fener Adası'; void import('./demo')}
+ else {document.title='Poyraz Studio';void import('./editor')}
 }
