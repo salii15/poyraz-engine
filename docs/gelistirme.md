@@ -1,5 +1,7 @@
 # Motor temeli · 0.1
 
+> Bu sayfa ilk aşamanın kaydıdır. Güncel çalışma akışı için [Studio rehberine](studio.md) bakın. Fener Adası artık `/?demo` yolundadır.
+
 Fener Adası, farklı cihazlarda aynı oyun modülünü sınamak için hazırlanmış bir teknik demodur. Poyraz ve `dev.poyraz.lab` geçici isimlerdir. Mağaza kaydı, imzalama ve canlı servis yoktur.
 
 ![Fener Adası, masaüstü tarayıcı](masaustu.png)

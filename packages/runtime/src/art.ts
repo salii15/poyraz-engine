@@ -225,7 +225,7 @@ export function environment(theme: Level['theme']) {
       -1.86,
       r * z,
       0.58 + rand(),
-      1.1 + rand() * .72,
+      1.1 + rand() * 0.72,
       0.86 + rand() * 0.4,
     )
   }
@@ -275,7 +275,7 @@ export function environment(theme: Level['theme']) {
     const x = Math.cos(a) * d,
       z = Math.sin(a) * d,
       y = rand() * 6 - 5
-    m.cyl(stone, x, y - 2, z, .21, 3, 4, 8)
+    m.cyl(stone, x, y - 2, z, 0.21, 3, 4, 8)
     m.cyl(grass, x, y, z, 3.15, 3, 0.5, 8)
     for (let j = -1; j <= 1; j++)
       m.cyl(darker, x + j * 1.22, y + 1.25, z, 0.99, 0, 2 + rand() * 4, 7)

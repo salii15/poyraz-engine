@@ -1,10 +1,14 @@
-# Three.js oyun platformu
+# Poyraz Studio · Three.js oyun platformu
+
+**Aşama 05** · [Kodsuz editör ve oynatıcı rehberi](docs/studio.md) · [Örnek proje ve paketler](examples)
+
+Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Kök adres editörü, `/?player` oyun paketlerini açan oynatıcıyı, `/?demo` Fener Adası sahnesini sunar.
+
+![Studio](docs/studio.png)
 
 **Aşama 01 · Motor temeli** — [Kurulum ve teknik rehber](docs/gelistirme.md) · [Masaüstü](docs/masaustu.png) · [Dikey telefon](docs/telefon.png) · [Yatay telefon](docs/yatay.png)
 
-Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Fener Adası test sahnesi açılır. Poyraz geçici proje adıdır.
-
-Çalışan sürümde ortak motor, bir test sahnesi, web arayüzü ve Capacitor proje dosyaları var. Aşağıdaki plan, ileride geliştirilecek işlevleri de kapsar.
+İlk aşamanın teknik kaydı ve aşağıdaki ürün planı, henüz uygulanmamış hedefleri de kapsar.
 
 ---
 

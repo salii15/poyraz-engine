@@ -1,0 +1,6 @@
+*.poygame binary
+*.poyproj binary
+*.glb binary
+*.png binary
+*.jar binary
+gradlew text eol=lf

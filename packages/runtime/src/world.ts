@@ -84,20 +84,23 @@ export class World implements GameModule {
     this.selected = selected
     if (!this.scene) return
     const [fog, sun, sky, power] = palette[p.light]
-    if(this.scene.userData.sky !== p.light){
-  const skybox=document.createElement('canvas')
-  skybox.width=2;skybox.height=256
-  const ctx=skybox.getContext('2d')!
-  const gradient=ctx.createLinearGradient(0,0,0,256)
-  gradient.addColorStop(0,fog)
-  gradient.addColorStop(.72,{day:'#e5faff',sunset:'#ffe0c4',night:'#929acc'}[p.light])
-  gradient.addColorStop(1,{day:'#aedcff',sunset:'#f6a8bc',night:'#313669'}[p.light])
-  ctx.fillStyle=gradient;ctx.fillRect(0,0,2,256)
-  const tex=new T.CanvasTexture(skybox);tex.colorSpace=T.SRGBColorSpace
-  if(this.scene.background instanceof T.Texture)this.scene.background.dispose()
-  this.scene.background=tex
-  this.scene.userData.sky=p.light
- }
+    if (this.scene.userData.sky !== p.light) {
+      const skybox = document.createElement('canvas')
+      skybox.width = 2
+      skybox.height = 256
+      const ctx = skybox.getContext('2d')!
+      const gradient = ctx.createLinearGradient(0, 0, 0, 256)
+      gradient.addColorStop(0, fog)
+      gradient.addColorStop(0.72, { day: '#e5faff', sunset: '#ffe0c4', night: '#929acc' }[p.light])
+      gradient.addColorStop(1, { day: '#aedcff', sunset: '#f6a8bc', night: '#313669' }[p.light])
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, 2, 256)
+      const tex = new T.CanvasTexture(skybox)
+      tex.colorSpace = T.SRGBColorSpace
+      if (this.scene.background instanceof T.Texture) this.scene.background.dispose()
+      this.scene.background = tex
+      this.scene.userData.sky = p.light
+    }
     this.scene.fog = new T.Fog(fog, 40, 83)
     this.sun.color.set(sun)
     this.sun.intensity = power
@@ -251,7 +254,7 @@ export class World implements GameModule {
     this.target = undefined
   }
   dispose() {
-    if(this.scene?.background instanceof T.Texture)this.scene.background.dispose()
+    if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
     this.nodes.clear()
   }
 }

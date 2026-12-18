@@ -1,62 +1,322 @@
-import {useState,useEffect} from 'react'
-import {Box,ChevronDown,Copy,Trash2,Move3d,Globe2,SlidersHorizontal,Zap,Palette,Focus,Settings2,SunMedium} from 'lucide-react'
-import {type Entity,labels,lights,type Level,rules,themes} from '@platform/runtime/format'
-import {round} from './viewport'
+import { useState, useEffect } from 'react'
+import {
+  Box,
+  ChevronDown,
+  Copy,
+  Trash2,
+  Move3d,
+  Globe2,
+  SlidersHorizontal,
+  Zap,
+  Palette,
+  Focus,
+  Settings2,
+  SunMedium,
+} from 'lucide-react'
+import { type Entity, labels, lights, type Level, rules, themes } from '@platform/runtime/format'
+import { round } from './viewport'
 
-function Num({value,min,max,step=.1,label,set}:{value:number;min:number;max:number;step?:number;label:string;set:(n:number)=>void}){
- const [text,edit]=useState(String(value))
- useEffect(()=>edit(String(value)),[value])
- return <input type="number" aria-label={label} min={min} max={max} step={step} value={text} onChange={ev=>edit(ev.target.value)} onKeyDown={ev=>{if(ev.key==='Enter')ev.currentTarget.blur()}} onBlur={()=>{
- const n=text.trim()===''?value:Math.max(min,Math.min(max,round(Number(text))))
- const v=step===1?Math.round(n):n
- edit(String(v));if(v!==value)set(v)
- }}/>
+function Num({
+  value,
+  min,
+  max,
+  step = 0.1,
+  label,
+  set,
+}: {
+  value: number
+  min: number
+  max: number
+  step?: number
+  label: string
+  set: (n: number) => void
+}) {
+  const [text, edit] = useState(String(value))
+  useEffect(() => edit(String(value)), [value])
+  return (
+    <input
+      type="number"
+      aria-label={label}
+      min={min}
+      max={max}
+      step={step}
+      value={text}
+      onChange={(ev) => edit(ev.target.value)}
+      onKeyDown={(ev) => {
+        if (ev.key === 'Enter') ev.currentTarget.blur()
+      }}
+      onBlur={() => {
+        const n = text.trim() === '' ? value : Math.max(min, Math.min(max, round(Number(text))))
+        const v = step === 1 ? Math.round(n) : n
+        edit(String(v))
+        if (v !== value) set(v)
+      }}
+    />
+  )
 }
-function Field({value,label,options,onChange}:{value:string;label:string;options:Record<string,string>;onChange:(s:string)=>void}){
- return <label className="prop"><span>{label}</span><div className="select"><select value={value} aria-label={label} onChange={e=>onChange(e.target.value)}>{Object.entries(options).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select><ChevronDown/></div></label>
+function Field({
+  value,
+  label,
+  options,
+  onChange,
+}: {
+  value: string
+  label: string
+  options: Record<string, string>
+  onChange: (s: string) => void
+}) {
+  return (
+    <label className="prop">
+      <span>{label}</span>
+      <div className="select">
+        <select value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
+          {Object.entries(options).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <ChevronDown />
+      </div>
+    </label>
+  )
 }
-type Props={level:Level;e:Entity;thumb?:string;world:boolean;toggle:(world:boolean)=>void;set:(e:Entity)=>void;edit:(l:Level)=>void;duplicate:()=>void;remove:()=>void;focus:()=>void}
-export function Inspector({level,e,thumb,world,toggle,set,edit,duplicate,remove,focus}:Props){
- const hero=e.kind==='hero'
- const range=(key:'goal'|'speed',label:string,min:number,max:number,step:number)=><label className="prop"><span>{label}</span><Num value={level[key]} label={label} min={min} max={max} step={step} set={n=>edit({...level,[key]:n})}/></label>
- return <aside className="inspector panel">
- <div className="tabs"><button aria-pressed={!world} onClick={()=>toggle(false)}><SlidersHorizontal/> Özellikler</button><button aria-pressed={world} onClick={()=>toggle(true)}><Globe2/> Dünya</button></div>
- {world?<><section><h3><SunMedium/> Ortam</h3>
- <Field label="Arazi" options={themes} value={level.theme} onChange={v=>edit({...level,theme:v as Level['theme']})}/>
- <Field label="Işık" options={lights} value={level.light} onChange={v=>edit({...level,light:v as Level['light']})}/></section>
- <section><h3><Settings2/> Oyun ayarları</h3>
- {range('goal','Hedef puan',0,999,1)}{range('speed','Oyuncu hızı',1,12,.5)}
- <p>Hedef puanı topla, ardından bitiş kuralı olan bir nesneye ulaş.</p>
- <p>Görünür sahnedeki toplam puan <strong>{level.entities.reduce((n,o)=>n+(o.visible&&o.rule==='collect'?o.points:0),0)}</strong></p></section></>:<>
- <section className="entity-name">
- <div>{thumb?<img src={thumb}/>:<Box/>}</div>
- <div><input key={e.id+e.name} aria-label="Nesne adı" defaultValue={e.name} maxLength={56} onBlur={ev=>{
- const name=ev.target.value.trim()||e.name
- ev.target.value=name
- if(name!==e.name)set({...e,name})
- }} onKeyDown={ev=>{if(ev.key==='Enter')ev.currentTarget.blur()}}/>
- <small>{hero?'Oyuncu':labels[e.kind]}</small></div>
- <button title="Nesneye odaklan" aria-label="Nesneye odaklan" onClick={focus}><Focus/></button>
- </section>
- <section><h3><Move3d/> Dönüşüm</h3>
- <div className="xyz">{(['x','y','z'] as const).map((axis,i)=><label key={axis}><b>{axis.toUpperCase()}</b><Num label={'Konum '+axis.toUpperCase()} min={i===1?0:-8} max={i===1?5:8} value={e[axis]} set={n=>set({...e,[axis]:n})}/></label>)}</div>
- <label className="prop"><span>Dönüş (°)</span><Num label="Dönüş" step={1} min={-360} max={360} value={e.yaw} set={yaw=>set({...e,yaw})}/></label>
- <label className="prop"><span>Ölçek</span><Num label="Ölçek" min={.3} max={3} value={e.scale} set={scale=>set({...e,scale})}/></label>
- </section>
- <section><h3><Palette/> Görünüm</h3>
- <label className="prop"><span>Renk</span><div className="color"><input type="color" aria-label="Renk" value={e.color} onChange={ev=>set({...e,color:ev.target.value})}/>{e.color.toUpperCase()}</div></label>
- {!hero&&<label className="prop"><span>Sürekli döndür</span><input type="checkbox" className="switch" checked={e.spin} onChange={()=>set({...e,spin:!e.spin})}/></label>}
- </section>
- <section><h3><Zap/> Davranış</h3>
- {hero?<><div className="behavior"><div><span/> Oyuncu kontrolü</div><p>WASD, yön tuşları veya dokunmatik joystick</p></div>
- {range('speed','Hareket hızı',1,12,.5)}</>:<>
- <div className="behavior"><div><span/> Oyuncu temas edince</div>
- <Field label="Eylem" options={rules} value={e.rule} onChange={v=>set({...e,rule:v as Entity['rule']})}/></div>
- {e.rule==='collect'&&<label className="prop"><span>Puan</span><Num label="Puan" min={1} max={100} step={1} value={e.points} set={points=>set({...e,points})}/></label>}
- {e.rule==='finish'&&range('goal','Hedef puan',0,999,1)}
- </>}
- </section>
- {!hero&&<section className="actions"><button onClick={duplicate}><Copy/>Çoğalt</button><button onClick={remove}><Trash2/>Sil</button></section>}
- </>}
- </aside>
+type Props = {
+  level: Level
+  e: Entity
+  thumb?: string
+  world: boolean
+  toggle: (world: boolean) => void
+  set: (e: Entity) => void
+  edit: (l: Level) => void
+  duplicate: () => void
+  remove: () => void
+  focus: () => void
+}
+export function Inspector({
+  level,
+  e,
+  thumb,
+  world,
+  toggle,
+  set,
+  edit,
+  duplicate,
+  remove,
+  focus,
+}: Props) {
+  const hero = e.kind === 'hero'
+  const range = (key: 'goal' | 'speed', label: string, min: number, max: number, step: number) => (
+    <label className="prop">
+      <span>{label}</span>
+      <Num
+        value={level[key]}
+        label={label}
+        min={min}
+        max={max}
+        step={step}
+        set={(n) => edit({ ...level, [key]: n })}
+      />
+    </label>
+  )
+  return (
+    <aside className="inspector panel">
+      <div className="tabs">
+        <button aria-pressed={!world} onClick={() => toggle(false)}>
+          <SlidersHorizontal /> Özellikler
+        </button>
+        <button aria-pressed={world} onClick={() => toggle(true)}>
+          <Globe2 /> Dünya
+        </button>
+      </div>
+      {world ? (
+        <>
+          <section>
+            <h3>
+              <SunMedium /> Ortam
+            </h3>
+            <Field
+              label="Arazi"
+              options={themes}
+              value={level.theme}
+              onChange={(v) => edit({ ...level, theme: v as Level['theme'] })}
+            />
+            <Field
+              label="Işık"
+              options={lights}
+              value={level.light}
+              onChange={(v) => edit({ ...level, light: v as Level['light'] })}
+            />
+          </section>
+          <section>
+            <h3>
+              <Settings2 /> Oyun ayarları
+            </h3>
+            {range('goal', 'Hedef puan', 0, 999, 1)}
+            {range('speed', 'Oyuncu hızı', 1, 12, 0.5)}
+            <p>Hedef puanı topla, ardından bitiş kuralı olan bir nesneye ulaş.</p>
+            <p>
+              Görünür sahnedeki toplam puan{' '}
+              <strong>
+                {level.entities.reduce(
+                  (n, o) => n + (o.visible && o.rule === 'collect' ? o.points : 0),
+                  0,
+                )}
+              </strong>
+            </p>
+          </section>
+        </>
+      ) : (
+        <>
+          <section className="entity-name">
+            <div>{thumb ? <img src={thumb} /> : <Box />}</div>
+            <div>
+              <input
+                key={e.id + e.name}
+                aria-label="Nesne adı"
+                defaultValue={e.name}
+                maxLength={56}
+                onBlur={(ev) => {
+                  const name = ev.target.value.trim() || e.name
+                  ev.target.value = name
+                  if (name !== e.name) set({ ...e, name })
+                }}
+                onKeyDown={(ev) => {
+                  if (ev.key === 'Enter') ev.currentTarget.blur()
+                }}
+              />
+              <small>{hero ? 'Oyuncu' : labels[e.kind]}</small>
+            </div>
+            <button title="Nesneye odaklan" aria-label="Nesneye odaklan" onClick={focus}>
+              <Focus />
+            </button>
+          </section>
+          <section>
+            <h3>
+              <Move3d /> Dönüşüm
+            </h3>
+            <div className="xyz">
+              {(['x', 'y', 'z'] as const).map((axis, i) => (
+                <label key={axis}>
+                  <b>{axis.toUpperCase()}</b>
+                  <Num
+                    label={'Konum ' + axis.toUpperCase()}
+                    min={i === 1 ? 0 : -8}
+                    max={i === 1 ? 5 : 8}
+                    value={e[axis]}
+                    set={(n) => set({ ...e, [axis]: n })}
+                  />
+                </label>
+              ))}
+            </div>
+            <label className="prop">
+              <span>Dönüş (°)</span>
+              <Num
+                label="Dönüş"
+                step={1}
+                min={-360}
+                max={360}
+                value={e.yaw}
+                set={(yaw) => set({ ...e, yaw })}
+              />
+            </label>
+            <label className="prop">
+              <span>Ölçek</span>
+              <Num
+                label="Ölçek"
+                min={0.3}
+                max={3}
+                value={e.scale}
+                set={(scale) => set({ ...e, scale })}
+              />
+            </label>
+          </section>
+          <section>
+            <h3>
+              <Palette /> Görünüm
+            </h3>
+            <label className="prop">
+              <span>Renk</span>
+              <div className="color">
+                <input
+                  type="color"
+                  aria-label="Renk"
+                  value={e.color}
+                  onChange={(ev) => set({ ...e, color: ev.target.value })}
+                />
+                {e.color.toUpperCase()}
+              </div>
+            </label>
+            {!hero && (
+              <label className="prop">
+                <span>Sürekli döndür</span>
+                <input
+                  type="checkbox"
+                  className="switch"
+                  checked={e.spin}
+                  onChange={() => set({ ...e, spin: !e.spin })}
+                />
+              </label>
+            )}
+          </section>
+          <section>
+            <h3>
+              <Zap /> Davranış
+            </h3>
+            {hero ? (
+              <>
+                <div className="behavior">
+                  <div>
+                    <span /> Oyuncu kontrolü
+                  </div>
+                  <p>WASD, yön tuşları veya dokunmatik joystick</p>
+                </div>
+                {range('speed', 'Hareket hızı', 1, 12, 0.5)}
+              </>
+            ) : (
+              <>
+                <div className="behavior">
+                  <div>
+                    <span /> Oyuncu temas edince
+                  </div>
+                  <Field
+                    label="Eylem"
+                    options={rules}
+                    value={e.rule}
+                    onChange={(v) => set({ ...e, rule: v as Entity['rule'] })}
+                  />
+                </div>
+                {e.rule === 'collect' && (
+                  <label className="prop">
+                    <span>Puan</span>
+                    <Num
+                      label="Puan"
+                      min={1}
+                      max={100}
+                      step={1}
+                      value={e.points}
+                      set={(points) => set({ ...e, points })}
+                    />
+                  </label>
+                )}
+                {e.rule === 'finish' && range('goal', 'Hedef puan', 0, 999, 1)}
+              </>
+            )}
+          </section>
+          {!hero && (
+            <section className="actions">
+              <button onClick={duplicate}>
+                <Copy />
+                Çoğalt
+              </button>
+              <button onClick={remove}>
+                <Trash2 />
+                Sil
+              </button>
+            </section>
+          )}
+        </>
+      )}
+    </aside>
+  )
 }

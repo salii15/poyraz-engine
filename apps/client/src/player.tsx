@@ -1,3 +1,4 @@
+import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
 import { Engine } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
@@ -135,6 +136,14 @@ export function Launcher() {
   const [game, setGame] = useState<Level>()
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
+  const [library, setLibrary] = useState<Awaited<ReturnType<typeof listGames>>>([])
+  const refresh = () =>
+    listGames()
+      .then(setLibrary)
+      .catch(() => setError('Cihaz kütüphanesine erişilemiyor.'))
+  useEffect(() => {
+    void refresh()
+  }, [])
   if (game) return <Player level={game} close={() => setGame(undefined)} />
   return (
     <div className="pz-play pz-launch">
@@ -154,7 +163,16 @@ export function Launcher() {
           e.target.value = ''
           if (f)
             try {
-              setGame(await openGame(f))
+              const level = await openGame(f)
+              try {
+                await install(f, level.name)
+                void refresh()
+              } catch {
+                setError('Oyun açıldı ancak bu cihazda saklanamadı.')
+                setGame(level)
+                return
+              }
+              setGame(level)
               setError('')
             } catch (err) {
               setError((err as Error).message)
@@ -165,6 +183,40 @@ export function Launcher() {
         <Play size={17} />
         Kristal Vadisi’ni oyna
       </button>
+      {library.length > 0 && (
+        <section className="installed">
+          <small>Bu cihazdaki oyunlar</small>
+          {library.map((item) => (
+            <div key={item.id}>
+              <button
+                onClick={async () => {
+                  try {
+                    setGame(await openGame(item.file))
+                  } catch (err) {
+                    setError((err as Error).message)
+                  }
+                }}
+              >
+                {item.name}
+              </button>
+              <button
+                aria-label={item.name + ' paketini kaldır'}
+                title="Cihazdan kaldır"
+                onClick={async () => {
+                  try {
+                    await forget(item.id)
+                    void refresh()
+                  } catch {
+                    setError('Paket kaldırılamadı.')
+                  }
+                }}
+              >
+                <X size={15} />
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
       <small>{error || '.poygame  ·  Motor 1'}</small>
     </div>
   )

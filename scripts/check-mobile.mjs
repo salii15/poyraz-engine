@@ -1,0 +1,57 @@
+import { chromium } from '@playwright/test'
+import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+
+// Exercise the exact web bundle copied to both wrappers. No phone or native bridge is used.
+const server = createServer(async (req, res) => {
+  try {
+    const path = req.url === '/' ? 'index.html' : req.url.slice(1)
+    if (!/^(index\.html|mark\.svg|assets\/[\w.-]+)$/.test(path)) {
+      res.writeHead(404).end()
+      return
+    }
+    const resources = await Promise.all(
+      ['android/app/src/main/assets/public', 'ios/App/App/public', 'dist-mobile'].map((base) =>
+        readFile('apps/client/' + base + '/' + path),
+      ),
+    )
+    assert.ok(resources[0].equals(resources[1]) && resources[1].equals(resources[2]))
+    const mime = {
+      html: 'text/html; charset=utf-8',
+      css: 'text/css',
+      js: 'text/javascript',
+      woff2: 'font/woff2',
+      svg: 'image/svg+xml',
+    }
+    res.writeHead(200, { 'Content-Type': mime[path.split('.').at(-1)] }).end(resources[0])
+  } catch (e) {
+    console.error(e)
+    process.exitCode = 1
+    res.writeHead(500).end()
+  }
+})
+server.listen(0, '127.0.0.1')
+await once(server, 'listening')
+const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  await page.goto('http://127.0.0.1:' + server.address().port)
+  await page.getByLabel('Oyun dosyası').setInputFiles('examples/Karli-Zirveler.poygame')
+  await page.getByText('0 / 4').waitFor()
+  await page.waitForTimeout(1100)
+  await page.screenshot({ path: 'tmp/mobile-player.png' })
+  await page.getByRole('button', { name: 'Oyundan çık' }).tap()
+  await page.reload()
+  await page.getByRole('button', { name: 'Karlı Zirveler', exact: true }).tap()
+  await page.getByText('0 / 4').waitFor()
+  console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
+} finally {
+  await browser.close()
+  server.close()
+}
