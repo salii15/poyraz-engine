@@ -15,6 +15,7 @@ export interface Hud {
   status: Round['status']
   locked: boolean
   boost: boolean
+  message: string
 }
 export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
 export class World implements GameModule {
@@ -184,7 +185,13 @@ export class World implements GameModule {
       }
     }
     r.step(dt, x, z)
-    const hud = { score: r.score, locked: r.locked, status: r.status, boost: r.boosted > 0 }
+    const hud = {
+      message: r.message,
+      score: r.score,
+      locked: r.locked,
+      status: r.status,
+      boost: r.boosted > 0,
+    }
     const key = JSON.stringify(hud)
     if (key !== this.last) {
       this.onHud?.(hud)

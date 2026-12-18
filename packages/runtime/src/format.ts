@@ -1,3 +1,4 @@
+import { graph } from './graph.ts'
 import { z } from 'zod'
 
 export const labels = {
@@ -45,6 +46,7 @@ const entity = z.strictObject({
   rule: z.enum(keys(rules)),
   points: z.int().min(1).max(100),
   spin: z.boolean(),
+  graph: graph.optional(),
 })
 const level = z
   .strictObject({
@@ -65,7 +67,7 @@ export type Level = z.infer<typeof level>
 const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
 const game = z.strictObject({
   version: z.literal(1),
-  runtime: z.literal(1),
+  runtime: z.union([z.literal(1), z.literal(2)]),
   library: z.literal(1),
   level,
 })
@@ -74,11 +76,16 @@ export type Source = z.infer<typeof project>
 export function checkPlayable(p: Level) {
   const active = p.entities.filter((e) => e.visible)
   if (!active.some((e) => e.kind === 'hero')) throw Error('Gezgini görünür yapın.')
-  if (!active.some((e) => e.kind !== 'hero' && e.rule === 'finish'))
+  const flowWin = active.some((e) => e.graph?.nodes.some((n) => n.op === 'win'))
+  if (!flowWin && !active.some((e) => !e.graph && e.kind !== 'hero' && e.rule === 'finish'))
     throw Error('Kazanmak için bir geçit veya bitiş kuralı ekleyin.')
   if (
-    active.reduce((sum, e) => sum + (e.rule === 'collect' && e.kind !== 'hero' ? e.points : 0), 0) <
-    p.goal
+    !flowWin &&
+    !active.some((e) => e.graph?.nodes.some((n) => n.op === 'bonus')) &&
+    active.reduce(
+      (sum, e) => sum + (!e.graph && e.rule === 'collect' && e.kind !== 'hero' ? e.points : 0),
+      0,
+    ) < p.goal
   )
     throw Error('Sahnede yeterli puan yok. Kristal ekleyin veya hedefi azaltın.')
 }
@@ -98,7 +105,7 @@ export function saveProject(source: Source) {
 export function buildGame(p: Level) {
   checkPlayable(p)
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
-  return pack('PZG1', game.parse({ version: 1, runtime: 1, library: 1, level: playable }))
+  return pack('PZG1', game.parse({ version: 1, runtime: 2, library: 1, level: playable }))
 }
 async function read(file: Blob, magic: string) {
   if (file.size > limit || file.size <= 36) throw Error('Paket boyutu geçersiz.')

@@ -16,6 +16,7 @@
     "@platform/engine": "workspace:*",
     "@platform/island": "workspace:*",
     "@platform/runtime": "workspace:^",
+    "@xyflow/react": "^12.12.1",
     "lucide-react": "^0.577.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

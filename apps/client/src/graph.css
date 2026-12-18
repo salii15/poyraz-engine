@@ -1,0 +1,237 @@
+.graph-dialog {
+  display: grid;
+  grid-template-columns: 214px 1fr;
+  grid-template-rows: 62px minmax(0, 1fr) 42px;
+  width: min(1380px, 96vw);
+  height: min(875px, 93dvh);
+  background: #1a1b23;
+  border: 1px solid #424453;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 90px #02030ecc;
+}
+.graph-head,
+.graph-dialog footer {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  border-bottom: 1px solid #333442;
+}
+.graph-head > svg,
+.studio .flow-btn {
+  color: #bfadff;
+}
+.graph-head span {
+  color: #a5a6b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.graph-head select {
+  background: #292b36;
+  border: 1px solid #3c4051;
+  padding: 8px;
+  border-radius: 8px;
+}
+.graph-head button {
+  height: 34px;
+}
+.graph-dialog footer {
+  border-top: 1px solid #333442;
+  font-size: 12px;
+  color: #a6a9bd;
+  justify-content: space-between;
+}
+.graph-dialog footer b {
+  color: #79dcba;
+}
+.graph-dialog footer .warn {
+  color: #efc27d;
+}
+.graph-area {
+  min-width: 0;
+  background: #13141b;
+}
+.graph-area .react-flow {
+  --xy-background-color: #13141b;
+  --xy-controls-button-background-color: #242633;
+  --xy-controls-button-color: white;
+}
+.graph-area .react-flow__controls button {
+  border-radius: 3px;
+  background: #30303f;
+}
+.palette {
+  overflow: auto;
+  padding: 4px 11px 16px;
+  border-right: 1px solid #323342;
+}
+.palette h3 {
+  font-size: 12px;
+  margin: 16px 8px 7px;
+}
+.palette h3 svg {
+  width: 11px;
+  fill: currentColor;
+  color: inherit;
+}
+.palette button {
+  width: 100%;
+  justify-content: start;
+  font-size: 12px;
+  color: #dddfee;
+}
+.palette button svg {
+  color: #9a9caf;
+  width: 14px;
+}
+.block {
+  width: 211px;
+  background: #22242e;
+  border: 1px solid #4a5262;
+  border-radius: 11px;
+  box-shadow: 0 8px 22px #0004;
+  font-size: 12px;
+  padding-bottom: 7px;
+  --pin: #86b4ff;
+  --title: #243f6b;
+}
+.block.marked {
+  outline: 2px solid #ad94ff;
+}
+.block.event {
+  --pin: #ffa4b2;
+  --title: #84394c;
+}
+.block.test {
+  --pin: #ffcd75;
+  --title: #775224;
+}
+.block header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 5px 5px 12px;
+  border-radius: 10px 10px 0 0;
+  background: var(--title);
+  font-weight: 760;
+  color: white;
+}
+.block header > svg {
+  color: var(--pin);
+  width: 14px;
+}
+.block header button {
+  margin-left: auto;
+  padding: 6px;
+}
+.block header button svg {
+  width: 14px;
+  color: #fff9;
+}
+.ports {
+  position: relative;
+  height: 37px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+}
+.ports small:last-of-type:not(:first-child):nth-last-child(2),
+.ports.no small {
+  margin-left: auto;
+}
+.ports .react-flow__handle {
+  background: var(--pin);
+  width: 13px;
+  height: 13px;
+  border: 2px solid #232432;
+}
+.ports .react-flow__handle-left {
+  background: #e0d8ff;
+}
+.ports.no {
+  height: 24px;
+  margin-bottom: 4px;
+  --pin: #ffa4b2;
+}
+.block label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 11px;
+  color: #c9cddd;
+}
+.block input {
+  width: calc(100% - 20px);
+  margin: 0 10px 5px;
+  background: #14151d;
+  padding: 7px;
+  border-radius: 5px;
+}
+.block label input {
+  margin: 0;
+  width: 73px;
+}
+.studio .flow-btn {
+  margin-top: 12px;
+  width: 100%;
+  background: #3a3054;
+  border: 1px solid #544372;
+}
+.studio .flow-btn:hover {
+  background: #53437d;
+}
+@media (max-width: 780px) {
+  .graph-dialog {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 72px minmax(0, 1fr) 42px;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .graph-head {
+    flex-wrap: wrap;
+    padding: 9px;
+    gap: 6px;
+  }
+  .graph-head h2 {
+    font-size: 12px;
+  }
+  .graph-head span,
+  .graph-dialog footer span {
+    display: none;
+  }
+  .palette,
+  .palette > div {
+    display: flex;
+    align-items: center;
+  }
+  .palette {
+    padding: 3px;
+  }
+  .palette h3 {
+    display: none;
+  }
+  .palette button {
+    width: auto;
+  }
+  .graph-head select {
+    margin-left: auto;
+  }
+}
+.studio .palette h3 {
+  margin: 14px 8px 6px;
+}
+.studio .palette button {
+  justify-content: flex-start;
+}
+.studio .block input {
+  background: #14151d;
+}
+.ports small:only-child,
+.ports small:first-child {
+  margin-left: auto;
+}

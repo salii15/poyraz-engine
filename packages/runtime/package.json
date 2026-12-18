@@ -6,6 +6,7 @@
   "exports": {
     "./format": "./src/format.ts",
     "./presets": "./src/presets.ts",
+    "./graph":"./src/graph.ts",
     "./world": "./src/world.ts"
   },
   "dependencies": {

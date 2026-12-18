@@ -51,6 +51,7 @@ import {
 import { make, preset } from '@platform/runtime/presets'
 import { Player } from './player'
 import { Viewport, thumbnails, round } from './viewport'
+import { GraphEditor } from './graph'
 import { Inspector } from './inspector'
 import './studio.css'
 const icons = {
@@ -438,7 +439,7 @@ function Editor() {
         key={id}
         level={p}
         selected={e.id}
-        paused={playing}
+        paused={playing || panel === 'graph'}
         choose={select}
         change={update}
         drop={add}
@@ -449,6 +450,7 @@ function Editor() {
       <Inspector
         level={p}
         e={e}
+        graph={() => openPanel('graph')}
         thumb={previews[e.kind]}
         world={world}
         toggle={toggle}
@@ -546,7 +548,17 @@ function Editor() {
             if (ev.target === ev.currentTarget) openPanel('')
           }}
         >
-          {panel === 'project' ? (
+          {panel === 'graph' ? (
+            <GraphEditor
+              entity={e}
+              goal={p.goal}
+              close={() => openPanel('')}
+              apply={(graph) => {
+                update({ ...e, graph })
+                openPanel('')
+              }}
+            />
+          ) : panel === 'project' ? (
             <div className="menu">
               <button
                 onClick={() => {

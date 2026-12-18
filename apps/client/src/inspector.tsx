@@ -7,6 +7,7 @@ import {
   Move3d,
   Globe2,
   SlidersHorizontal,
+  Workflow,
   Zap,
   Palette,
   Focus,
@@ -91,6 +92,7 @@ type Props = {
   edit: (l: Level) => void
   duplicate: () => void
   remove: () => void
+  graph: () => void
   focus: () => void
 }
 export function Inspector({
@@ -103,6 +105,7 @@ export function Inspector({
   edit,
   duplicate,
   remove,
+  graph,
   focus,
 }: Props) {
   const hero = e.kind === 'hero'
@@ -263,7 +266,13 @@ export function Inspector({
             <h3>
               <Zap /> Davranış
             </h3>
-            {hero ? (
+            <button className="flow-btn" onClick={graph}>
+              <Workflow />
+              {e.graph ? 'Akışı düzenle' : 'Olay akışı'}
+            </button>
+            {e.graph ? (
+              <p>{e.graph.nodes.length} düğüm etkin. Basit eylemin yerini bu akış alır.</p>
+            ) : hero ? (
               <>
                 <div className="behavior">
                   <div>

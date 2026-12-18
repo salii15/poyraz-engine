@@ -98,13 +98,14 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
             <i style={{ transform: 'translate(' + stick.x * 32 + 'px,' + stick.z * 32 + 'px)' }} />
           </div>
           <strong className="pz-tip">
-            {hud?.locked
-              ? 'Önce hedef puana ulaş'
-              : hud?.boost
-                ? 'Hız arttı!'
-                : (hud?.score ?? 0) >= level.goal
-                  ? 'Geçide ulaş'
-                  : 'Puanları topla ve geçide ulaş'}
+            {hud?.message ||
+              (hud?.locked
+                ? 'Önce hedef puana ulaş'
+                : hud?.boost
+                  ? 'Hız arttı!'
+                  : (hud?.score ?? 0) >= level.goal
+                    ? 'Geçide ulaş'
+                    : 'Puanları topla ve geçide ulaş')}
           </strong>
         </>
       )}
@@ -217,7 +218,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 1'}</small>
+      <small>{error || '.poygame  ·  Motor 2'}</small>
     </div>
   )
 }

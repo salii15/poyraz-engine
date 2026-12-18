@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test'
+test('connect nodes by dragging, run the graph and reopen it', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Olay akışı', { exact: true }).click()
+  await page.getByLabel('Akış şablonu').selectOption('blank')
+  await page.getByRole('button', { name: 'Oyun başladığında' }).click()
+  const from = page.locator('.block.event header')
+  await from.dragTo(page.locator('.graph-area'), { targetPosition: { x: 110, y: 142 }, steps: 12 })
+  await page.getByRole('button', { name: 'Puan ekle' }).click()
+  await page
+    .locator('.react-flow__handle-right')
+    .first()
+    .dragTo(page.locator('.react-flow__handle-left'), { steps: 10 })
+  await expect(page.getByText(/Akış geçerli/)).toBeVisible()
+  await page.getByLabel('Puan', { exact: true }).fill('4')
+  await page.getByText('Uygula').click()
+  await page.getByLabel('Oyna', { exact: true }).click()
+  await expect(page.locator('.pz-hud strong')).toHaveText('4 / 5')
+  await page.getByLabel('Oyundan çık').click()
+  await page.reload()
+  await page.getByText('Akışı düzenle').click()
+  await expect(page.getByLabel('Puan', { exact: true })).toHaveValue('4')
+})
