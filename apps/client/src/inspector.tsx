@@ -27,6 +27,7 @@ import {
   rules,
   themes,
 } from '@platform/runtime/format'
+import { GraphicsPanel } from './graphicsPanel'
 import { LightPanel } from './lightPanel'
 import { MaterialEditor } from './material'
 import { round } from './viewport'
@@ -286,6 +287,7 @@ export function Inspector({
               onChange={(v) => edit({ ...level, light: v as Level['light'] })}
             />
           </section>
+          <GraphicsPanel level={level} edit={edit} />
           <section>
             <h3>
               <Settings2 /> Render bütçesi

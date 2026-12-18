@@ -152,6 +152,7 @@ export function Viewport(props: Props) {
     () => runtime.current?.world.sync(props.level, props.selected),
     [props.level, props.selected],
   )
+  useEffect(() => runtime.current?.engine.refreshSize(), [props.level.graphics?.profile])
   useEffect(() => runtime.current?.engine.setPaused(props.paused), [props.paused])
   useEffect(() => {
     const w = runtime.current?.world

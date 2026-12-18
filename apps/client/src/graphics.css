@@ -1,0 +1,32 @@
+.render-tools select {
+  max-width: 65%;
+  background: #252836;
+  color: inherit;
+  border: 1px solid #424553;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+}
+.render-tools details {
+  border-top: 1px solid var(--line);
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.render-tools summary small {
+  color: #c5afff;
+  float: right;
+  font-size: 11px;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.render-tools p {
+  overflow-wrap: anywhere;
+}
+.render-tools .flow-btn {
+  margin-top: 11px;
+}
+.render-tools .switch {
+  flex-shrink: 0;
+}

@@ -7,6 +7,8 @@ import { decodeModel } from './model'
 import { GroundLighting, bakeGround } from './bake'
 import { baked, fixed } from './lighting'
 import { Detail, ready, defaults, ShadowMeter } from './lod'
+import { budget, defaultGraphics } from './graphics'
+import { Radiance } from './panorama'
 import { Animator } from './animator'
 import { checkpoint } from './environment/convoy'
 import { createCoast } from './environment/coast'
@@ -41,6 +43,11 @@ export class World implements GameModule {
   readonly nodes = new Map<string, T.Group>()
   readonly details = new Map<string, Detail>()
   readonly meter = new ShadowMeter()
+  private radiance = new Radiance()
+  private mobile = matchMedia('(pointer: coarse)').matches
+  pixelBudget() {
+    return budget(this.level.graphics ?? defaultGraphics, this.mobile).pixels
+  }
   private groundLight = new GroundLighting()
   private staticLights = new Set<string>()
   bake(resolution: NonNullable<Level['bake']>['resolution']) {
@@ -135,6 +142,7 @@ export class World implements GameModule {
     this.level = p
     this.selected = selected
     if (!this.scene) return
+    this.radiance.restore(this.scene)
     const key = JSON.stringify([p.light, p.theme, p.coast])
     if (this.scene.userData.terrain !== key) {
       this.groundLight.clear()
@@ -215,6 +223,22 @@ export class World implements GameModule {
         }
       }
     }
+    const graphics = p.graphics ?? defaultGraphics
+    this.radiance.apply(
+      this.scene,
+      graphics,
+      budget(graphics, this.mobile).hdrWidth,
+      p.panorama,
+      p.coast ? this.environment() : null,
+    )
+    if (this.coast)
+      this.coast.sky.visible =
+        !!p.coast?.sky && !(graphics.backdrop && graphics.environment !== 'scene')
+    this.renderer.toneMappingExposure = (p.coast?.exposure ?? 1) * graphics.exposure
+    this.renderer.toneMapping =
+      p.coast || graphics.environment !== 'scene' || graphics.exposure !== 1
+        ? T.ACESFilmicToneMapping
+        : T.NoToneMapping
     this.groundLight.apply(
       p,
       this.coast ? [this.coast.terrain.ground, this.coast.terrain.road] : [this.terrain!],
@@ -483,6 +507,8 @@ export class World implements GameModule {
     this.target = undefined
   }
   dispose() {
+    this.radiance.restore(this.scene)
+    this.radiance.clear()
     this.groundLight.clear()
     if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
     this.reflection?.dispose()

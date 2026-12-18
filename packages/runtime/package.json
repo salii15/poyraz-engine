@@ -4,6 +4,8 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./graphics": "./src/graphics.ts",
+    "./panorama": "./src/panorama.ts",
     "./format": "./src/format.ts",
     "./presets": "./src/presets.ts",
     "./graph": "./src/graph.ts",

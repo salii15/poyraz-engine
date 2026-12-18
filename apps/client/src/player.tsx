@@ -215,7 +215,7 @@ export function Launcher() {
   return (
     <div className="pz-play pz-launch">
       <Gamepad2 size={58} color="#b1a4ff" />
-      <h1>Poyraz Player</h1>
+      <h1>Poyraz Arcade</h1>
       <button onClick={() => file.current?.click()}>
         <FolderOpen size={18} />
         Oyun paketi aç
@@ -294,7 +294,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 4'}</small>
+      <small>{error || '.poygame  ·  Motor 5'}</small>
     </div>
   )
 }

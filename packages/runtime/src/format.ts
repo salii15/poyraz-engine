@@ -1,3 +1,4 @@
+import { graphicsSchema } from './graphics.ts'
 import { baked } from './lighting.ts'
 import { graph } from './graph.ts'
 import { z } from 'zod'
@@ -196,6 +197,17 @@ const entity = z.strictObject({
 const level = z
   .strictObject({
     name: text,
+    graphics: graphicsSchema.optional(),
+    panorama: z
+      .strictObject({
+        name: z.string().max(96),
+        width: z.int().min(2).max(4096),
+        data: z
+          .string()
+          .max(16777216)
+          .regex(/^[a-zA-Z0-9+/]+={0,2}$/),
+      })
+      .optional(),
     theme: z.enum(keys(themes)),
     light: z.enum(keys(lights)),
     speed: z.number().min(1).max(12),
@@ -231,6 +243,7 @@ const level = z
   })
   .refine(
     (p) =>
+      (p.graphics?.environment !== 'custom' || !!p.panorama) &&
       new Set(p.textures?.map((t) => t.id)).size === (p.textures?.length ?? 0) &&
       p.entities.every((e) =>
         Object.values(e.material?.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
@@ -250,7 +263,7 @@ export type Level = z.infer<typeof level>
 const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
 const game = z.strictObject({
   version: z.literal(1),
-  runtime: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+  runtime: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   library: z.literal(1),
   level,
 })
@@ -294,12 +307,13 @@ export function pruneTextures(p: Level) {
 export function buildGame(p: Level) {
   checkPlayable(p)
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
+  if (p.graphics?.environment !== 'custom') delete playable.panorama
   if (!baked(p)) delete playable.bake
   if (p.models)
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
   return pack(
     'PZG1',
-    game.parse({ version: 1, runtime: 4, library: 1, level: pruneTextures(playable) }),
+    game.parse({ version: 1, runtime: 5, library: 1, level: pruneTextures(playable) }),
   )
 }
 async function read(file: Blob, magic: string) {

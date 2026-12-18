@@ -26,6 +26,7 @@ export function createCoast(level: Level) {
   }
   return {
     frame,
+    sky,
     root,
     terrain,
     vehicle,

@@ -23,6 +23,7 @@ export interface GameModule {
   readonly bindings: Record<string, string>
   load(context: GameContext): Promise<void>
   start(): void
+  pixelBudget?(): number
   resize(aspect: number): void
   update(dt: number, input: Actions): void
   render(alpha: number): void
@@ -101,6 +102,9 @@ export class Engine {
     }
   }
 
+  refreshSize() {
+    this.resize()
+  }
   refresh() {
     if (this.ready && !this.running) this.draw(0)
   }
@@ -150,7 +154,8 @@ export class Engine {
     if (!this.ready) return
     const { clientWidth: w, clientHeight: h } = this.canvas
     if (!w || !h) return
-    const limit = { low: 900000, auto: 2400000, high: 4500000 }[this.quality]
+    const limit =
+      this.game.pixelBudget?.() ?? { low: 900000, auto: 2400000, high: 4500000 }[this.quality]
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(limit / (w * h))))
     this.renderer.setSize(w, h, false)
     this.game.resize(w / h)

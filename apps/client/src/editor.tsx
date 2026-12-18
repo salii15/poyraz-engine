@@ -188,7 +188,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       0,
     )
     if (
-      size + (next.bake?.data.length ?? 0) > 23 * 1024 * 1024 ||
+      size + (next.panorama?.data.length ?? 0) + (next.bake?.data.length ?? 0) > 23 * 1024 * 1024 ||
       (next.textures?.length ?? 0) > 64
     ) {
       notify('Paket bütçesi dolu. Daha küçük dokular seçin.')
@@ -805,7 +805,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   <h2>Oyun paketini oluştur</h2>
                   <p>{p.name}.poygame</p>
                   <p>
-                    Poyraz Player ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir.
+                    Poyraz Arcade ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir.
                     Düzenlemeye devam etmek için proje dosyasını ayrıca kaydet.
                   </p>
                   <button className="primary" onClick={() => void download(true)}>

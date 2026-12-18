@@ -9,7 +9,12 @@ async function read(id: string) {
   return { id, modified: Number(file.modified), doc: validateSource(file.doc) }
 }
 export async function write(id: string, doc: Source) {
-  if (doc.level.models?.length || doc.level.textures?.length || doc.level.bake) {
+  if (
+    doc.level.models?.length ||
+    doc.level.textures?.length ||
+    doc.level.bake ||
+    doc.level.panorama
+  ) {
     await set(prefix + id, doc)
     localStorage.setItem(prefix + id, JSON.stringify({ modified: Date.now(), external: true }))
   } else {

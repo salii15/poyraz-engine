@@ -68,7 +68,10 @@ export function surface(root: T.Object3D, e: Entity, environment: () => T.Textur
       }
       const s = e.material
       const env =
-        s && !level.coast && (s.metalness > 0.03 || !!s.wet || s.roughness < 0.45)
+        s &&
+        !level.coast &&
+        (!level.graphics || level.graphics.environment === 'scene') &&
+        (s.metalness > 0.03 || !!s.wet || s.roughness < 0.45)
           ? environment()
           : initial.envMap
       const transparent = s ? s.opacity < 1 : initial.transparent
