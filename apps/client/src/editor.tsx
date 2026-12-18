@@ -534,7 +534,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             ref={modelFile}
             aria-label="3B model dosyası"
             type="file"
-            accept=".obj,.glb"
+            accept=".obj,.glb,.fbx"
             onChange={async (ev) => {
               const file = ev.target.files?.[0]
               ev.target.value = ''
@@ -570,7 +570,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           <button
             className="import3d"
             aria-label="Model aktar"
-            title="GLB veya OBJ dosyası içe aktar"
+            title="FBX, GLB veya OBJ dosyası içe aktar"
             onClick={() => modelFile.current?.click()}
           >
             <FileBox />

@@ -74,7 +74,11 @@ export function bodySettings(e: Entity): BodyConfig {
 const modelId = z.string().regex(/^[a-f0-9]{64}$/)
 const modelData = z.strictObject({
   id: modelId,
-  type: z.enum(['glb', 'obj']),
+  type: z.enum(['glb', 'obj', 'fbx']),
+  clips: z
+    .array(z.strictObject({ name: z.string().max(100), duration: z.number().nonnegative() }))
+    .max(128)
+    .optional(),
   data: z
     .string()
     .min(4)
@@ -111,6 +115,12 @@ const entity = z.strictObject({
   graph: graph.optional(),
   body: body.optional(),
   model: modelId.optional(),
+  motion: z
+    .strictObject({
+      preview: z.int().min(-1).max(127).optional(),
+      rate: z.number().min(0.1).max(3).optional(),
+    })
+    .optional(),
 })
 const level = z
   .strictObject({
@@ -137,7 +147,7 @@ export type Level = z.infer<typeof level>
 const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
 const game = z.strictObject({
   version: z.literal(1),
-  runtime: z.union([z.literal(1), z.literal(2)]),
+  runtime: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   library: z.literal(1),
   level,
 })
@@ -178,7 +188,7 @@ export function buildGame(p: Level) {
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
   if (p.models)
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
-  return pack('PZG1', game.parse({ version: 1, runtime: 2, library: 1, level: playable }))
+  return pack('PZG1', game.parse({ version: 1, runtime: 3, library: 1, level: playable }))
 }
 async function read(file: Blob, magic: string) {
   if (file.size > limit || file.size <= 36) throw Error('Paket boyutu geçersiz.')

@@ -105,6 +105,37 @@ type Props = {
   graph: () => void
   focus: () => void
 }
+function Motion({ e, level, set }: Pick<Props, 'e' | 'level' | 'set'>) {
+  const clips = level.models?.find((m) => m.id === e.model)?.clips
+  if (!clips?.length) return null
+  const update = (v: Entity['motion']) => set({ ...e, motion: { ...e.motion, ...v } })
+  const options = Object.fromEntries(
+    clips.map((c, i) => [i, c.name + ' · ' + c.duration.toFixed(2) + ' sn']),
+  )
+  return (
+    <section>
+      <h3>
+        <Workflow /> Animasyon · {clips.length}
+      </h3>
+      <Field
+        label="Önizleme"
+        value={String(e.motion?.preview ?? 0)}
+        options={{ '-1': 'Durdur', ...options }}
+        onChange={(v) => update({ preview: Number(v) })}
+      />
+      <label className="prop">
+        <span>Oynatma hızı</span>
+        <Num
+          label="Oynatma hızı"
+          min={0.1}
+          max={3}
+          value={e.motion?.rate ?? 1}
+          set={(rate) => update({ rate })}
+        />
+      </label>
+    </section>
+  )
+}
 export function Inspector({
   level,
   e,
@@ -234,6 +265,7 @@ export function Inspector({
               <Focus />
             </button>
           </section>
+          <Motion e={e} level={level} set={set} />
           <section>
             <h3>
               <Move3d /> Dönüşüm

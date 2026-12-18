@@ -4,6 +4,7 @@ import type { Entity, Level } from './format'
 import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
+import { Animator } from './animator'
 import { Round } from './simulation'
 export { asset } from './art'
 export { Round } from './simulation'
@@ -24,6 +25,11 @@ export class World implements GameModule {
   readonly camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   readonly bindings: Record<string, string>
   readonly nodes = new Map<string, T.Group>()
+  private animators = new Map<string, Animator>()
+  private forget(id: string) {
+    this.animators.get(id)?.dispose()
+    this.animators.delete(id)
+  }
   private scene!: T.Scene
   private reflection?: T.Texture
   private environment = () => (this.reflection ??= reflectionMap())
@@ -132,6 +138,7 @@ export class World implements GameModule {
         o.removeFromParent()
         releaseTree(o)
         this.nodes.delete(id)
+        this.forget(id)
       }
     this.marker.visible = false
     for (const e of p.entities) {
@@ -139,6 +146,7 @@ export class World implements GameModule {
       const key = e.model ?? e.kind + e.color + p.theme
       if (!o || o.userData.key !== key) {
         if (o) {
+          this.forget(e.id)
           o.removeFromParent()
           releaseTree(o)
         }
@@ -146,12 +154,13 @@ export class World implements GameModule {
         if (e.model) {
           const dest = o
           const request = decodeModel(p.models!.find((m) => m.id === e.model)!)
-            .then(({ root }) => {
+            .then(({ root, source, clips }) => {
               if (this.nodes.get(e.id) !== dest) {
                 releaseTree(root)
                 return
               }
               dest.add(root)
+              if (clips.length) this.animators.set(e.id, new Animator(source, clips))
               surface(dest, this.level.entities.find((v) => v.id === e.id) ?? e, this.environment)
               this.onError?.('')
             })
@@ -188,6 +197,9 @@ export class World implements GameModule {
   }
   update(dt: number, a: Actions) {
     this.time += dt
+    if (this.animators.size)
+      for (const e of this.level.entities)
+        this.animators.get(e.id)?.update(dt, e.motion?.preview ?? 0, e.motion?.rate ?? 1)
     if (this.editing) {
       if (!this.dragBlocked) {
         this.view.yaw -= a.dragX * 4
@@ -307,6 +319,7 @@ export class World implements GameModule {
   dispose() {
     if (this.scene?.background instanceof T.Texture) this.scene.background.dispose()
     this.reflection?.dispose()
+    for (const id of this.animators.keys()) this.forget(id)
     this.nodes.clear()
   }
 }
