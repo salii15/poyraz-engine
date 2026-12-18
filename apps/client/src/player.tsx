@@ -55,7 +55,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
     restart((n) => n + 1)
   }
   return (
-    <div className="pz-play">
+    <div className={'pz-play' + (level.coast ? ' field' : '')}>
       <canvas
         ref={screen}
         onPointerDown={(e) => {
@@ -67,7 +67,11 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
       />
       <div className="pz-hud">
         <strong>
-          <Gem size={21} color="#ffce54" />
+          {level.coast ? (
+            <small>{hud?.driving ? hud.speed + ' km/sa' : 'DEVRİYE'}</small>
+          ) : (
+            <Gem size={21} color="#ffce54" />
+          )}
           {hud?.score ?? 0} / {level.goal}
         </strong>
         <div>
@@ -100,33 +104,69 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
           >
             <i style={{ transform: 'translate(' + stick.x * 32 + 'px,' + stick.z * 32 + 'px)' }} />
           </div>
-          <button
-            className="jump fast"
-            aria-pressed={fast}
-            title="Shift"
-            onClick={() => {
-              if (active.current) active.current.game.sprint = !fast
-              toggleFast(!fast)
-            }}
-          >
-            Koş
-          </button>
-          <button
-            className="jump"
-            aria-label="Zıpla"
-            onPointerDown={() => active.current?.game.round.jump()}
-          >
-            ↑ Zıpla
-          </button>
+          {(hud?.driving || hud?.nearby) && (
+            <button
+              className="jump board"
+              disabled={hud.driving && hud.speed > 3}
+              onClick={() => active.current?.game.round.toggleVehicle()}
+            >
+              {hud.driving ? 'İn' : 'Araca bin'} · E
+            </button>
+          )}
+          {hud?.driving ? (
+            <button
+              className="jump"
+              onPointerDown={(ev) => {
+                ev.currentTarget.setPointerCapture(ev.pointerId)
+                if (active.current) active.current.game.brake = true
+              }}
+              onLostPointerCapture={() => {
+                if (active.current) active.current.game.brake = false
+              }}
+            >
+              Fren
+            </button>
+          ) : (
+            <>
+              <button
+                className="jump fast"
+                aria-pressed={fast}
+                title="Shift"
+                onClick={() => {
+                  if (active.current) active.current.game.sprint = !fast
+                  toggleFast(!fast)
+                }}
+              >
+                Koş
+              </button>
+              <button
+                className="jump"
+                aria-label="Zıpla"
+                onPointerDown={() => active.current?.game.round.jump()}
+              >
+                ↑ Zıpla
+              </button>
+            </>
+          )}
           <strong className="pz-tip">
             {hud?.message ||
-              (hud?.locked
-                ? 'Önce hedef puana ulaş'
-                : hud?.boost
-                  ? 'Hız arttı!'
-                  : (hud?.score ?? 0) >= level.goal
-                    ? 'Geçide ulaş'
-                    : 'Puanları topla ve geçide ulaş')}
+              (level.coast
+                ? hud?.locked
+                  ? 'Önce sarı kapılardan geç'
+                  : hud?.driving
+                    ? window.matchMedia('(pointer: coarse)').matches
+                      ? 'Kolu ileri veya geri çek'
+                      : 'W/S · Gaz ve geri　 A/D · Yön　 Boşluk · Fren'
+                    : (hud?.score ?? 0) >= level.goal
+                      ? 'Yeşil kapıya ulaş'
+                      : 'Sarı kapılardan geç'
+                : hud?.locked
+                  ? 'Önce hedef puana ulaş'
+                  : hud?.boost
+                    ? 'Hız arttı!'
+                    : (hud?.score ?? 0) >= level.goal
+                      ? 'Geçide ulaş'
+                      : 'Puanları topla ve geçide ulaş')}
           </strong>
         </>
       )}

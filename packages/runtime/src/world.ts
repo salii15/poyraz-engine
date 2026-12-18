@@ -5,6 +5,7 @@ import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
 import { decodeModel } from './model'
 import { Animator } from './animator'
+import { checkpoint } from './environment/convoy'
 import { createCoast } from './environment/coast'
 import { Round } from './simulation'
 export { asset } from './art'
@@ -15,6 +16,9 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  driving: boolean
+  speed: number
+  nearby: boolean
   score: number
   status: Round['status']
   locked: boolean
@@ -58,6 +62,8 @@ export class World implements GameModule {
   level: Level
   stick = { x: 0, z: 0 }
   target?: T.Vector3
+  private enterHeld = false
+  brake = false
   sprint = false
   jumpHeld = false
   onError?: (s: string) => void
@@ -72,6 +78,7 @@ export class World implements GameModule {
       : {
           ShiftLeft: 'sprint',
           ShiftRight: 'sprint',
+          KeyE: 'board',
           Space: 'jump',
           KeyA: 'left',
           KeyD: 'right',
@@ -97,7 +104,8 @@ export class World implements GameModule {
       near: 0.1,
       far: 38,
     })
-    this.sun.shadow.mapSize.set(1536, 1536)
+    const resolution = matchMedia('(pointer: coarse)').matches ? 1024 : 1536
+    this.sun.shadow.mapSize.set(resolution, resolution)
     this.sun.shadow.normalBias = 0.026
     this.sun.shadow.bias = -0.00032
     this.marker.rotation.x = -Math.PI / 2
@@ -197,14 +205,19 @@ export class World implements GameModule {
     this.marker.visible = false
     for (const e of p.entities) {
       let o = this.nodes.get(e.id)
-      const key = e.model ?? e.kind + e.color + p.theme
+      const key =
+        e.model ?? e.kind + e.color + p.theme + (p.coast && e.kind === 'gate' ? e.rule : '')
       if (!o || o.userData.key !== key) {
         if (o) {
           this.forget(e.id)
           o.removeFromParent()
           releaseTree(o)
         }
-        o = e.model ? new T.Group() : asset(e, p.theme)
+        o = e.model
+          ? new T.Group()
+          : p.coast && e.kind === 'gate'
+            ? checkpoint(e.rule === 'finish')
+            : asset(e, p.theme)
         if (e.model) {
           const dest = o
           const request = decodeModel(p.models!.find((m) => m.id === e.model)!)
@@ -282,7 +295,11 @@ export class World implements GameModule {
     const r = this.round
     let x = Number(a.held('right')) - Number(a.held('left')) + this.stick.x
     let z = Number(a.held('down')) - Number(a.held('up')) + this.stick.z
-    if (x || z) this.target = undefined
+    const rover = r.physics.rover
+    if (a.held('board') && !this.enterHeld) r.toggleVehicle()
+    this.enterHeld = a.held('board')
+    if (rover) rover.brake = rover.driving && (this.brake || a.held('jump'))
+    if (x || z || rover?.driving) this.target = undefined
     if (this.target) {
       x = this.target.x - r.x
       z = this.target.z - r.z
@@ -299,6 +316,9 @@ export class World implements GameModule {
     this.jumpHeld = a.held('jump')
     r.step(dt, x, z, this.sprint || a.held('sprint'))
     const hud = {
+      speed: rover?.speed ?? 0,
+      nearby: !!rover?.near(r.physics.player.body),
+      driving: !!rover?.driving,
       message: r.message,
       score: r.score,
       locked: r.locked,
@@ -322,11 +342,18 @@ export class World implements GameModule {
       const x = this.editing ? this.view.x : hero.x
       const z = this.editing ? this.view.z : hero.z
       this.coast.frame(t, x, z, this.sun)
+      const rover = hero.physics.rover
+      if (rover && !this.editing) this.coast.vehicle?.update(rover)
       if (this.editing) {
         cam.position
           .setFromSphericalCoords(15 / zoom, Math.PI / 2 - tilt, yaw)
           .add(new T.Vector3(x, 1, z))
         cam.lookAt(x, 1, z)
+      } else if (rover?.driving) {
+        const { x: qx, y: qy, z: qz, w: qw } = rover.body.quaternion
+        const yaw = Math.atan2(2 * (qx * qz + qy * qw), 1 - 2 * (qx * qx + qy * qy))
+        cam.position.set(x + Math.sin(yaw) * 7.8, 3.6, z + Math.cos(yaw) * 7.8)
+        cam.lookAt(x, 1.08, z)
       } else {
         cam.position.set(x + 0.85, 2.32, z + 4.15)
         cam.lookAt(x + 0.65, 1.55, z - 3)
@@ -361,6 +388,7 @@ export class World implements GameModule {
           o.position.add(new T.Vector3(q.x, q.y + 0.08, q.z))
         }
         if (e.kind === 'hero') {
+          if (hero.physics.rover?.driving) o.visible = false
           o.position.set(
             hero.x,
             hero.physics.player.body.position.y - hero.physics.player.offset + 0.08,
@@ -376,7 +404,7 @@ export class World implements GameModule {
         (e.kind === 'crystal' || e.kind === 'hero')
       )
         o.position.y = e.y + 0.095 + 0.052 * Math.sin(t * 3 + o.position.x)
-      if (e.kind === 'gate') {
+      if (e.kind === 'gate' && !this.coast) {
         const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
         portal.material.uniforms.clock!.value = t
       }
@@ -403,6 +431,7 @@ export class World implements GameModule {
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3())
   }
   pause() {
+    this.brake = false
     this.stick = { x: 0, z: 0 }
     this.target = undefined
   }

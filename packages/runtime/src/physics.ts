@@ -1,4 +1,5 @@
 import { Body, Box, Sphere, Vec3, World, Material, Plane, SAPBroadphase } from 'cannon-es'
+import { Rover } from './vehicle.ts'
 import type { Level, Entity } from './format.ts'
 import { bodySettings } from './format.ts'
 
@@ -8,6 +9,7 @@ export class Dynamics {
   player: BodyInfo
   bodies = new Map<string, BodyInfo>()
   private lookup = new Map<number, string>()
+  rover?: Rover
   limit = 8
   grounded = false
   constructor(level: Level) {
@@ -15,11 +17,19 @@ export class Dynamics {
     this.world = new World({ gravity: new Vec3(0, -(level.gravity ?? 18), 0), allowSleep: true })
     this.world.broadphase = new SAPBroadphase(this.world)
     const ground = new Body({
-      shape: new Plane(),
+      shape: level.coast ? new Box(new Vec3(12, 0.5, 90)) : new Plane(),
       material: new Material({ friction: 1, restitution: 1 }),
     })
-    ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
+    if (level.coast) ground.position.y = -0.5
+    else ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0)
     this.world.addBody(ground)
+    if (level.coast) {
+      for (const x of [-5, 8])
+        this.world.addBody(
+          new Body({ position: new Vec3(x, 0.5, 0), shape: new Box(new Vec3(0.1, 0.55, 86)) }),
+        )
+      if (level.coast.vehicle) this.rover = new Rover(this.world)
+    }
     for (const e of level.entities) if (e.visible || e.kind === 'hero') this.add(e)
     this.player = this.bodies.get(level.entities.find((e) => e.kind === 'hero')!.id)!
     this.grounded = this.player.body.position.y <= this.player.offset + 0.01
@@ -52,6 +62,7 @@ export class Dynamics {
     this.lookup.set(body.id, e.id)
   }
   jump(v: number, force = false) {
+    if (this.rover?.driving) return
     if (this.grounded || force) {
       this.player.body.velocity.y = Math.min(v, 16)
       this.grounded = false
@@ -73,13 +84,25 @@ export class Dynamics {
         this.lookup.delete(info.body.id)
       }
     }
-    const p = this.player.body
+    const driving = this.rover?.driving
+    const p = driving ? this.rover!.body : this.player.body
+    this.rover?.input(dt, x, -z)
     const hits = new Set<string>()
     const steps = Math.max(1, Math.ceil(dt * 120))
     for (let i = 0; i < steps; i++) {
-      p.velocity.x = x
-      p.velocity.z = z
+      if (!driving) {
+        p.velocity.x = x
+        p.velocity.z = z
+      }
       this.world.step(dt / steps)
+      if (this.rover) {
+        const b = this.rover.body
+        if (Math.abs(b.position.z) > 80) {
+          b.position.z = 80 * Math.sign(b.position.z)
+          b.velocity.z = 0
+          b.aabbNeedsUpdate = true
+        }
+      }
       this.grounded = false
       for (const c of this.world.contacts) {
         if (c.bi !== p && c.bj !== p) continue

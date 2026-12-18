@@ -83,6 +83,17 @@ export class Round {
     this.z = hero.z
     this.heading = (hero.yaw * Math.PI) / 180
   }
+  toggleVehicle() {
+    const { world, player, rover } = this.physics
+    if (!rover || this.status !== 'playing') return
+    if (rover.toggle(world, player.body, player.offset)) {
+      const pos = (rover.driving ? rover.body : player.body).position
+      this.x = pos.x
+      this.z = pos.z
+      for (const e of this.level.entities)
+        if (e.visible && e.graph) this.emit(e, rover.driving ? 'board' : 'dismount')
+    }
+  }
   step(dt: number, dx: number, dz: number, sprint = false) {
     if (this.status !== 'playing') return
     const prev = this.elapsed
@@ -104,18 +115,27 @@ export class Round {
       Math.max(1, len)
     this.boosted = Math.max(0, this.boosted - dt)
     if (len > 0.01) this.heading = Math.atan2(dx, dz)
-    const collisions = this.physics.step(dt, dx * move, dz * move, this.taken)
-    const pos = this.physics.player.body.position
+    const rover = this.physics.rover
+    const driving = rover?.driving
+    const collisions = this.physics.step(
+      dt,
+      driving ? dx : dx * move,
+      driving ? dz : dz * move,
+      this.taken,
+    )
+    const pos = driving ? rover!.body.position : this.physics.player.body.position
     const moving = Math.hypot(pos.x - this.x, pos.z - this.z) > dt * 0.12
     this.x = pos.x
     this.z = pos.z
-    const state: State = !this.physics.grounded
-      ? 'airborne'
-      : !moving
-        ? 'idle'
-        : running
-          ? 'run'
-          : 'walk'
+    const state: State = driving
+      ? 'idle'
+      : !this.physics.grounded
+        ? 'airborne'
+        : !moving
+          ? 'idle'
+          : running
+            ? 'run'
+            : 'walk'
     if (state !== this.state) {
       const landed = this.state === 'airborne'
       this.state = state

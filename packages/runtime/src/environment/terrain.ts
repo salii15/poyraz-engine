@@ -76,6 +76,7 @@ export function landscape(level: Level) {
   const group = new T.Group()
   const rand = random(27)
   const opts = level.coast!
+  const mobile = matchMedia('(pointer: coarse)').matches
   const geo = new T.PlaneGeometry(192, 352, 192, 280).rotateX(-Math.PI / 2).translate(48, 0, 0)
   const pos = geo.getAttribute('position')
   const colors = []
@@ -167,7 +168,7 @@ export function landscape(level: Level) {
   }
   for (const s of [-1, 1]) put(box, s * 4.27, 0.082, 0, 0.095, 0.006, 208, 0xece2d6)
   put(box, -5, 0.8, 0, 0.115, 0.23, 206, 0x838481)
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < (mobile ? 350 : 650); i++) {
     const z = rand() * 248 - 124
     const x = i < 170 ? -10 - rand() * 8 : 10 + rand() * 56
     const r = Math.min(Math.abs(x) - 7.8, 0.23 + rand() ** 3 * (x < 0 ? 2.9 : 5))
@@ -185,7 +186,7 @@ export function landscape(level: Level) {
     )
   }
   if (opts.trees) {
-    for (let i = 0; i < 510; i++) {
+    for (let i = 0; i < (mobile ? 220 : 510); i++) {
       const x = i < 12 ? -7.3 : 10 + rand() ** 1.6 * 52,
         z = rand() * 214 - 107
       const h = 2 + rand() * 9,
@@ -207,7 +208,7 @@ export function landscape(level: Level) {
         )
       }
     }
-    for (let i = 0; i < 8000; i++) {
+    for (let i = 0; i < (mobile ? 2800 : 8000); i++) {
       const x = (i % 2 ? -1 : 1) * (4.54 + rand() * 4.9),
         z = rand() * 188 - 94,
         h = 0.08 + rand() ** 2 * 0.52

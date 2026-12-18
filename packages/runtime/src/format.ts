@@ -138,6 +138,7 @@ const level = z
     gravity: z.number().min(1).max(40).optional(),
     coast: z
       .strictObject({
+        vehicle: z.boolean().optional(),
         sky: z.boolean(),
         trees: z.boolean(),
         sea: z.boolean(),

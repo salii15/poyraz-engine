@@ -22,6 +22,39 @@
   padding: 25px 0;
   justify-content: safe center;
 }
+.pz-play.field button,
+.pz-play.field strong {
+  background: #101a1dd9;
+  border: 1px solid #cbd7c748;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.pz-play.field .pz-hud strong {
+  border-left: 4px solid #ffbe50;
+}
+.pz-play.field .pz-hud small {
+  color: #ffcd79;
+  letter-spacing: 0.08em;
+}
+.pz-play.field .jump.board {
+  transform: translateY(-108px);
+  background: #e4b15a;
+  color: #142021;
+}
+.pz-play.field .jump.board:disabled {
+  opacity: 0.55;
+}
+.pz-play.field .jump.fast[aria-pressed='true'] {
+  background: #527653;
+}
+.pz-play.field .pz-tip {
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  .pz-play.field .jump.board {
+    transform: translateY(55px);
+  }
+}
 .pz-play .jump.fast {
   transform: translateY(-54px);
 }
@@ -168,6 +201,22 @@
   color: #b0afc2;
 }
 @media (max-width: 660px) {
+  .pz-play.field .pz-tip {
+    left: 14px;
+    right: auto;
+    top: calc(71px + env(safe-area-inset-top));
+    bottom: auto;
+    min-height: 31px;
+  }
+  .pz-play.field .pz-hud {
+    left: 10px;
+    right: 10px;
+  }
+  .pz-play.field .pz-hud strong {
+    padding: 0 9px;
+    gap: 6px;
+    font-size: 13px;
+  }
   .pz-tip {
     left: 150px;
     right: 18px;

@@ -21,21 +21,25 @@ const hero = {
   color: '#ffffff',
   model: model.id,
   yaw: 180,
-  motion: { ...autoMotion(clips), sprint: 1.95 },
+  motion: { ...autoMotion(clips), sprint: 1.95, jump: 5.35 },
 }
 const gate = make('gate', 0, -68, 'finish')
 gate.name = 'Kontrol noktası'
 gate.body = { ...bodySettings(gate), size: 8, height: 4, depth: 3 }
+const markers = [-18, -43].map((z, i) => {
+  const e = make('gate', 0, z, 'point-' + i)
+  return { ...e, name: 'Geçiş 0' + (i + 1), body: gate.body, rule: 'collect', color: '#ffae27' }
+})
 const level = {
   name: 'Kıyı Tatbikatı',
   theme: 'forest',
   light: 'sunset',
   speed: 3.1,
-  goal: 0,
+  goal: 2,
   gravity: 9.81,
-  coast: { trees: true, sky: true, sea: true, swell: 0.85, fog: 0.009, exposure: 1 },
+  coast: { vehicle: true, trees: true, sky: true, sea: true, swell: 0.85, fog: 0.009, exposure: 1 },
   models: [model],
-  entities: [hero, gate],
+  entities: [hero, ...markers, gate],
 }
 await writeFile('examples/Kiyi-Tatbikati.poygame', await buildGame(level))
 await writeFile(

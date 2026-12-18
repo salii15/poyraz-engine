@@ -286,6 +286,7 @@ export function Inspector({
               </h3>
               {(
                 [
+                  ['vehicle', 'Devriye aracı'],
                   ['sky', 'Gökyüzü'],
                   ['sea', 'Deniz'],
                   ['trees', 'Bitki örtüsü'],

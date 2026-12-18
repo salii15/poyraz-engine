@@ -4,6 +4,8 @@ export const blocks = {
   enter: 'Temas başladığında',
   exit: 'Temas bittiğinde',
   timer: 'Belirli aralıklarla',
+  board: 'Araca binildiğinde',
+  dismount: 'Araçtan inildiğinde',
   idle: 'Oyuncu durduğunda',
   walk: 'Yürümeye başladığında',
   run: 'Koşmaya başladığında',
@@ -24,6 +26,8 @@ export const blocks = {
 }
 export type Op = keyof typeof blocks
 export const events: Op[] = [
+  'board',
+  'dismount',
   'start',
   'enter',
   'exit',

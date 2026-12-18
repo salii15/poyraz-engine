@@ -24,6 +24,7 @@ const server = createServer(async (req, res) => {
       js: 'text/javascript',
       woff2: 'font/woff2',
       svg: 'image/svg+xml',
+      poygame: 'application/octet-stream',
     }
     res.writeHead(200, { 'Content-Type': mime[path.split('.').at(-1)] }).end(resources[0])
   } catch (e) {
@@ -57,6 +58,17 @@ try {
   await page.getByRole('button', { name: 'Zıpla' }).tap()
   await page.waitForTimeout(300)
   await page.screenshot({ path: 'tmp/mobile-mechanics.png' })
+  assert.equal(await page.locator('.pz-scrim').count(), 0)
+  await page.getByRole('button', { name: 'Oyundan çık' }).tap()
+  await page.getByRole('button', { name: 'Kıyı Tatbikatı', exact: true }).tap()
+  const board = page.locator('.board')
+  await board.waitFor()
+  await page.screenshot({ path: 'tmp/mobile-coast.png' })
+  await board.tap()
+  await page.getByText('Fren', { exact: true }).tap()
+  await page.getByText(/km\/sa/).waitFor()
+  await board.tap()
+  await page.getByRole('button', { name: 'Zıpla' }).waitFor()
   assert.equal(await page.locator('.pz-scrim').count(), 0)
   console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
 } finally {
