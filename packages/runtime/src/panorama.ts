@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { embeddedBytes } from './embedded.ts'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import type { Level } from './format'
 import type { Graphics } from './graphics'
@@ -129,7 +130,7 @@ export class Radiance {
         let width = Math.min(1024, limit)
         let data: Uint16Array
         if (g.environment === 'custom') {
-          const image = decode(Uint8Array.from(atob(source), (c) => c.charCodeAt(0)).buffer)
+          const image = decode(embeddedBytes(source).buffer)
           width = Math.min(image.width, limit)
           data = downsize(image.pixels, image.width, width)
         } else data = generate(width, g.environment === 'dusk')

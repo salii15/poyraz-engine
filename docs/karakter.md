@@ -2,7 +2,7 @@
 
 ## İlk tur
 
-**Hazır sahneler → Kıyı Tatbikatı → Projeyi aç → Oyna** yolunu izle. Player'da Kıyı Tatbikatı düğmesini kullanabilir veya geliştirme sunucusunda [doğrudan oynayabilirsin](http://127.0.0.1:5173/?coast). [Proje](../examples/Kiyi-Tatbikati.poyproj) tüm düzenleme verisini, [oyun paketi](../examples/Kiyi-Tatbikati.poygame) ise oynatıcı için görünür nesneleri ve Scout modelini içerir. Motor 4, önceki 1–3 sürümlerinin paketlerini de açar. [Materyal ve optimizasyon rehberi](render.md) güncel araçları anlatır.
+**Hazır sahneler → Kıyı Tatbikatı → Projeyi aç → Oyna** yolunu izle. Poyraz Arcade'de Kıyı Tatbikatı düğmesini kullanabilir veya geliştirme sunucusunda [doğrudan oynayabilirsin](http://127.0.0.1:5173/?coast). [Proje](../examples/Kiyi-Tatbikati.poyproj) tüm düzenleme verisini, [oyun paketi](../examples/Kiyi-Tatbikati.poygame) ise oynatıcı için görünür nesneleri ve Scout modelini içerir. Motor 5, önceki 1–4 sürümlerinin paketlerini de açar. [Materyal ve optimizasyon rehberi](render.md) güncel araçları anlatır.
 
 ![Kıyı yolundaki keşif eri ve araç](kiyi.png)
 

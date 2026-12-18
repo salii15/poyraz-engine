@@ -1,11 +1,21 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { readFile } from 'node:fs/promises'
+import { SceneShaders } from '../packages/runtime/src/sceneShaders.ts'
+import { embeddedBytes } from '../packages/runtime/src/embedded.ts'
 import { Cascades } from '../packages/runtime/src/cascades.ts'
-import { budget, defaultGraphics } from '../packages/runtime/src/graphics.ts'
+import { budget, defaultGraphics, film, graphicsSchema } from '../packages/runtime/src/graphics.ts'
 import { Radiance, importHDR } from '../packages/runtime/src/panorama.ts'
-import { buildGame, openGame } from '../packages/runtime/src/format.ts'
+import { buildGame, openGame, openProject } from '../packages/runtime/src/format.ts'
 import { preset } from '../packages/runtime/src/presets.ts'
+test('embedded HDR and model bytes survive block boundaries and padding', () => {
+  for (const size of [49151, 49152, 49153, 132002]) {
+    const data = Buffer.alloc(size)
+    for (let i = 0; i < size; i++) data[i] = i % 251
+    assert.deepEqual(embeddedBytes(data.toString('base64')), new Uint8Array(data))
+  }
+})
 test('Radiance RGBE embeds in a game, decodes values above white and resets', async () => {
   const file = new File(
     ['#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 32 +X 64\n', new Uint8Array(64 * 32 * 4).fill(132)],
@@ -92,4 +102,60 @@ test('cascades follow camera, preserve global shader chunks and fall back to one
     assert.equal(sun.visible, true)
   }
   assert.equal(T.ShaderChunk.lights_fragment_begin, original)
+})
+
+test('cinema example exposes the same settings in Studio and Arcade', async () => {
+  const sample = async (suffix: string) =>
+    new Blob([new Uint8Array(await readFile('examples/Sinematik-Kiyi.' + suffix))])
+  const source = await openProject(await sample('poyproj'))
+  const game = await openGame(await sample('poygame'))
+  assert.deepEqual(source.level.graphics, graphicsSchema.parse(film))
+  assert.deepEqual(game.graphics, source.level.graphics)
+  assert.ok(game.coast && game.models?.length)
+  for (const invalid of [
+    { density: -1 },
+    { shadowSize: 4096 },
+    { cascades: 2.5 },
+    { mist: 'blue' },
+    { profile: 'overdrive' },
+  ]) {
+    assert.equal(graphicsSchema.safeParse(invalid).success, false)
+  }
+})
+
+test('lighting extensions preserve material hooks and restore their cache keys', () => {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(),
+    rig = new Cascades(),
+    shaders = new SceneShaders()
+  const g = graphicsSchema.parse(film)
+  const mat = new T.MeshStandardMaterial()
+  const original: T.Material['onBeforeCompile'] = (shader) => {
+    shader.uniforms.testSurface = { value: 7 }
+  }
+  mat.onBeforeCompile = original
+  mat.customProgramCacheKey = () => 'baked'
+  scene.add(new T.Mesh(new T.BoxGeometry(), mat))
+  rig.configure(
+    scene,
+    camera,
+    new T.DirectionalLight(),
+    new T.Vector3(-1, 1, 1),
+    g,
+    budget(g, false),
+  )
+  shaders.bind(scene, true, rig)
+  const prog = { uniforms: {}, fragmentShader: T.ShaderLib.standard.fragmentShader } as Parameters<
+    T.Material['onBeforeCompile']
+  >[0]
+  mat.onBeforeCompile(prog, {} as T.WebGLRenderer)
+  assert.equal(prog.uniforms.testSurface?.value, 7)
+  assert.equal(prog.uniforms.CSM_cascades?.value.length, 3)
+  assert.match(prog.fragmentShader, /gl_FragColor.a=smoothstep/)
+  assert.match(prog.fragmentShader, /#define CSM_CASCADES 3/)
+  assert.notEqual(mat.customProgramCacheKey(), 'baked')
+  shaders.clear()
+  rig.dispose()
+  assert.equal(mat.customProgramCacheKey(), 'baked')
+  assert.equal(mat.onBeforeCompile, original)
 })

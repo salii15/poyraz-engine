@@ -1,4 +1,10 @@
-# Poyraz Studio · Three.js oyun platformu
+# Poyraz Arcade · Three.js oyun platformu
+
+**Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
+
+**Aşama 19–22** · [HDRI, SSAO, SSR, volumetrik sis, CSM ve mobil profiller](docs/grafikler.md) · [Sinematik Kıyı projesi](examples/Sinematik-Kiyi.poyproj) · [Oyun paketi](examples/Sinematik-Kiyi.poygame)
+
+![Sinematik Kıyı, web oynatıcısından](docs/sinematik-kiyi.png)
 
 **Aşama 16–18** · [PBR, shader, LOD, gölge vekili ve lightmap rehberi](docs/render.md) · [Çelik Vadisi projesi](examples/Celik-Vadisi.poyproj) · [Oyun paketi](examples/Celik-Vadisi.poygame)
 
@@ -14,7 +20,7 @@
 
 **Aşama 05** · [Kodsuz editör ve oynatıcı rehberi](docs/studio.md) · [Örnek proje ve paketler](examples)
 
-Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Kök adres editörü, `/?player` oyun paketlerini açan oynatıcıyı, `/?demo` Fener Adası sahnesini sunar.
+Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Kök adres editörü, `/?player` Poyraz Arcade'i, `/?cinema` Sinematik Kıyı'yı, `/?demo` Fener Adası sahnesini sunar.
 
 ![Studio](docs/studio.png)
 

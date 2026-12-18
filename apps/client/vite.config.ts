@@ -12,6 +12,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             { name: 'physics', test: /cannon-es[\\/]/ },
             { name: 'three-core', test: /three\.core\.js$/ },
             { name: 'three-webgl', test: /three\.module\.js$/ },

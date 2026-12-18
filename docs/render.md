@@ -18,7 +18,7 @@
 
 Kanal düzeni [Three.js MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) ve [Texture](https://threejs.org/docs/pages/Texture.html) üzerine kurulu. Modelin tüm standart yüzeylerine birlikte uygulanır. UV'si olmayan model için basit bir düzlemsel izdüşüm üretilir. Harici ışık haritası için çakışmayan UV adalarını modelleme yazılımında hazırlamak gerekir.
 
-Doku eklemek için ilgili yuvaya tıkla. PNG, JPG veya WebP seç. Girdi en fazla 12 MiB ve 2048 × 2048 piksel olmalı. PNG olarak kodlanmış tek doku 6 MiB, doku sayısı 64 ile sınırlı. Proje ve oyun dosyasının üst sınırı 24 MiB. Aynı doku verisi proje içinde bir defa saklanır. Materyali sıfırla ile modelin kaynak haritalarına dönebilirsin. Motor 4, eski 1–3 sürümü oyun paketlerini de açar.
+Doku eklemek için ilgili yuvaya tıkla. PNG, JPG veya WebP seç. Girdi en fazla 12 MiB ve 2048 × 2048 piksel olmalı. PNG olarak kodlanmış tek doku 6 MiB, doku sayısı 64 ile sınırlı. Proje ve oyun dosyasının üst sınırı 24 MiB. Aynı doku verisi proje içinde bir defa saklanır. Materyali sıfırla ile modelin kaynak haritalarına dönebilirsin. Motor 5, 1–4 sürümlerinin oyun paketlerini de açar. [Grafik ayarları](grafikler.md) ile HDRI ışığını ve efektleri düzenleyebilirsin.
 
 ## Performansı karşılaştırma
 

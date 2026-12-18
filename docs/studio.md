@@ -1,4 +1,6 @@
-# Poyraz Studio ve Poyraz Player
+# Poyraz Studio ve Poyraz Arcade
+
+[Grafik ayarları, mobil kalite ve Sinematik Kıyı](grafikler.md)
 
 ![Kristal Vadisi editörde](studio.png)
 
@@ -24,7 +26,7 @@ Kısayollar arasında Ctrl/Cmd + S, O, D, Z ve Shift + Z ile Delete ve F5 bulunu
 | 4–35 arası baytlar | Gövdenin SHA-256 özeti | Aynı |
 | 36. bayttan itibaren | UTF-8 JSON, proje şeması 1 | UTF-8 JSON, oyun şeması 1 |
 | İçerik | Düzenlenebilir sahne, seçim ve gizli nesneler | Görünür nesneler, kurallar, motor ve kütüphane sürümü |
-| Açan bileşen | Studio | Player |
+| Açan bileşen | Studio | Arcade |
 
 Okuyucu 24 MiB sınırını, türü, özeti ve alanları denetler. SHA-256, dosya hasarını belirler. Yayıncı kimliğini doğrulamaz. Genel bir içerik dağıtım servisi açılmadan önce imzalı katalog, yetkilendirme ve dağıtım kontrolleri tasarlanmalı. Kod dosyası veya çalıştırılabilir betik yüklenmez.
 
@@ -34,16 +36,16 @@ Bu sürüm tek sahne, tek oyuncu, en fazla 120 nesne ve üstten görünümlü to
 
 ## Yerel saklama
 
-- Studio, taslakları UUID ile kaydeder. Model içeren projeleri IndexedDB içinde, proje dizinini ve küçük projeleri localStorage içinde tutar. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
-- Player, paketleri içerik özetiyle IndexedDB'de saklar. Aynı dosyayı tekrar açmak yeni kopya oluşturmaz. Oyuncu ilerlemesi henüz kaydedilmez.
+- Studio, taslakları UUID ile kaydeder. Model, HDRI veya doku içeren projeleri IndexedDB içinde, proje dizinini ve küçük projeleri localStorage içinde tutar. Her sekmede bir proje düzenleyin. Aynı taslak iki sekmede aynı anda düzenlenirse son yazan değişikliği kaydeder. Geri alma oturum içinde 60 adıma kadar çalışır.
+- Arcade, paketleri içerik özetiyle IndexedDB'de saklar. Aynı dosyayı tekrar açmak yeni kopya oluşturmaz. Oyuncu ilerlemesi henüz kaydedilmez.
 - Tarayıcı verilerinin silinmesi yerel dosyaları kaldırır. Ayrı bir .poyproj yedeği indirin. Bu sürümde hesap, oyun indirme sunucusu ve bulut eşitlemesi bulunmuyor.
 
 ## Derleme ve test
 
 | Komut | Sonuç |
 | --- | --- |
-| `pnpm build` | Studio, Player ve önceki demo için web çıktısı |
-| `pnpm mobile:sync` | Sadece Player için dist-mobile üretir, Android ile eşitler ve iOS projesine kopyalar. macOS'ta iOS eşitlemesi de yapılır. |
+| `pnpm build` | Studio, Arcade ve önceki demo için web çıktısı |
+| `pnpm mobile:sync` | Sadece Arcade için dist-mobile üretir, Android ile eşitler ve iOS projesine kopyalar. macOS'ta iOS eşitlemesi de yapılır. |
 | `node scripts/examples.mjs` | Üç örneğin altı dosyasını yeniden üretir ve okuyarak denetler |
 | `pnpm test` | Saat, kaynak ömrü, dosya ve oyun kuralları |
 | `pnpm exec playwright install chromium --only-shell` | Tarayıcı testi kurulumu |

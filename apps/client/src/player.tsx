@@ -1,4 +1,4 @@
-import { film, defaultGraphics } from '@platform/runtime/graphics'
+import { film, defaultGraphics, profiles, budget, type Graphics } from '@platform/runtime/graphics'
 import { coast } from './coast'
 import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
@@ -16,13 +16,29 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   const active = useRef<{ game: World; engine: Engine } | null>(null)
   const [hud, setHud] = useState<Hud>()
   const [pause, setPause] = useState(false)
+  const [graphics, setGraphics] = useState(level.graphics ?? defaultGraphics)
+  const mobile = matchMedia('(pointer: coarse)').matches
+  const limits = budget(graphics, mobile)
+  function changeQuality(profile: Graphics['profile']) {
+    const next = { ...graphics, profile }
+    if (active.current) {
+      try {
+        active.current.game.sync({ ...level, graphics: next }, '')
+        active.current.engine.refreshSize()
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Grafik ayarı uygulanamadı.')
+        return
+      }
+    }
+    setGraphics(next)
+  }
   const [run, restart] = useState(0)
   const [error, setError] = useState('')
   const [fast, toggleFast] = useState(false)
   const [stick, setStick] = useState({ x: 0, z: 0 })
   const ended = hud && hud.status !== 'playing'
   useEffect(() => {
-    const game = new World(level, false)
+    const game = new World({ ...level, graphics }, false)
     game.onHud = setHud
     const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'Sahne açılamadı.')
     try {
@@ -186,6 +202,26 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                     : 'Oyun bitti'
                   : 'Oyun duraklatıldı')}
             </h2>
+            {pause && !ended && !error && (
+              <div className="pause-quality">
+                <label>
+                  Grafik kalitesi
+                  <select
+                    value={graphics.profile}
+                    onChange={(e) => changeQuality(e.target.value as Graphics['profile'])}
+                  >
+                    {Object.entries(profiles).map(([key, name]) => (
+                      <option key={key} value={key}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <small>
+                  {profiles[limits.profile]} · En fazla {(limits.pixels / 1e6).toFixed(2)} MP
+                </small>
+              </div>
+            )}
             {!error && (
               <button onClick={ended ? again : () => setPause(false)}>
                 <Play size={16} />

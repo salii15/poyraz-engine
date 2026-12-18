@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { embeddedBytes } from './embedded.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { releaseTree } from '@platform/engine'
@@ -28,7 +29,7 @@ function inspect(buffer: ArrayBuffer) {
     throw Error('Daha küçük bir model seçin.')
 }
 export async function decodeModel(model: ModelData) {
-  const bytes = Uint8Array.from(atob(model.data), (c) => c.charCodeAt(0))
+  const bytes = embeddedBytes(model.data)
   let root: T.Group
   let clips: T.AnimationClip[] = []
   if (model.type !== 'obj') {

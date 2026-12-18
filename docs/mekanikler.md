@@ -1,6 +1,6 @@
 # Poyraz Studio • Oyun mekanikleri
 
-[Örnek projeyi indir](../examples/Sicrama-Vadisi.poyproj) ve Studio'daki klasör düğmesiyle aç. [Oyun paketi](../examples/Sicrama-Vadisi.poygame) doğrudan Player ile açılır. GitHub dosya sayfasında **Download raw file** düğmesini kullan.
+[Örnek projeyi indir](../examples/Sicrama-Vadisi.poyproj) ve Studio'daki klasör düğmesiyle aç. [Oyun paketi](../examples/Sicrama-Vadisi.poygame) doğrudan Poyraz Arcade ile açılır. GitHub dosya sayfasında **Download raw file** düğmesini kullan.
 
 ## Sıçrama Vadisi
 
@@ -50,7 +50,7 @@ Bir kasa ekle. Konum Y değerini 3, gövdeyi Dinamik, kütleyi 1,5 ve esnekliği
 
 ## Teknik doğrulama
 
-- Yeni oyunlar motor sürümü 2 ile paketlenir. Player önceki sürüm 1 paketlerini de okur.
+- Yeni oyunlar motor sürümü 5 ile paketlenir. Poyraz Arcade önceki 1–4 sürümlerinin paketlerini de okur.
 - `node scripts/mechanics.mjs` örneği üretir ve iki formatta da okuma doğrulaması yapar.
 - `pnpm test`, `pnpm build` ve `pnpm test:e2e` ile birim ve tarayıcı testlerini çalıştır.
 - `pnpm mobile:sync` ve `node scripts/check-mobile.mjs` iki mobil kabuktaki web dosyalarını karşılaştırıp Chromium ile [mobil örneği](mobile-mechanics.png) açar. Fiziksel cihaz ve mağaza doğrulaması ayrıca gerekir.

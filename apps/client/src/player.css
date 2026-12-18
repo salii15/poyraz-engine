@@ -180,6 +180,35 @@
   border-radius: 20px;
   text-align: center;
 }
+.pz-scrim {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+.pause-quality {
+  margin: 0 auto 14px;
+  max-width: 260px;
+}
+.pause-quality label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 13px;
+  justify-content: space-between;
+}
+.pause-quality select {
+  background: #2c2f42;
+  border: 1px solid #585b73;
+  color: white;
+  border-radius: 7px;
+  padding: 8px;
+  font: inherit;
+}
+.pause-quality small {
+  display: block;
+  margin-top: 7px;
+  color: #c3c4d8;
+  font-size: 12px;
+}
 .pz-scrim h2 {
   margin: 0 0 20px;
 }
