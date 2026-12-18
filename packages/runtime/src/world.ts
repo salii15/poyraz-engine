@@ -228,7 +228,12 @@ export class World implements GameModule {
               }
               dest.add(root)
               if (clips.length) this.animators.set(e.id, new Animator(source, clips))
-              surface(dest, this.level.entities.find((v) => v.id === e.id) ?? e, this.environment)
+              surface(
+                dest,
+                this.level.entities.find((v) => v.id === e.id) ?? e,
+                this.environment,
+                this.level,
+              )
               this.onError?.('')
             })
             .catch((err) => {
@@ -241,7 +246,7 @@ export class World implements GameModule {
         this.nodes.set(e.id, o)
         this.scene.add(o)
       }
-      surface(o, e, this.environment)
+      surface(o, e, this.environment, p)
       this.place(e)
     }
   }

@@ -7,8 +7,9 @@
     "./format": "./src/format.ts",
     "./presets": "./src/presets.ts",
     "./graph": "./src/graph.ts",
-    "./motion":"./src/motion.ts",
-    "./model":"./src/model.ts",
+    "./motion": "./src/motion.ts",
+    "./model": "./src/model.ts",
+    "./textures": "./src/textures.ts",
     "./world": "./src/world.ts"
   },
   "dependencies": {

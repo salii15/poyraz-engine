@@ -120,6 +120,10 @@ export async function importModel(file: File) {
     binary += String.fromCharCode(...raw.subarray(i, i + 8192))
   const data: ModelData = { id, type: ext, data: btoa(binary) }
   const { root, size, triangles, clips } = await decodeModel(data)
+  data.uv1 = true
+  root.traverse((o) => {
+    if (o instanceof T.Mesh && !o.geometry.hasAttribute('uv1')) data.uv1 = false
+  })
   if (clips.length)
     data.clips = clips.map((c, i) => ({
       name: (c.name || 'Klip ' + (i + 1)).slice(0, 100),

@@ -1,4 +1,14 @@
-import type { Entity, Surface } from '@platform/runtime/format'
+import { useState, useRef } from 'react'
+import { readTexture } from '@platform/runtime/textures'
+import {
+  shaders,
+  channels,
+  type Channel,
+  type Level,
+  type Bitmap,
+  type Entity,
+  type Surface,
+} from '@platform/runtime/format'
 import { RotateCcw } from 'lucide-react'
 import './material.css'
 
@@ -18,24 +28,82 @@ const presets: Record<string, Surface> = {
   Kristal: { ...matte, metalness: 0.4, roughness: 0.08, opacity: 0.53 },
   Neon: { ...matte, intensity: 1.55, roughness: 0.28 },
 }
-export function MaterialEditor({ e, set }: { e: Entity; set: (e: Entity) => void }) {
+const titles: Record<Channel, string> = {
+  albedo: 'Albedo',
+  normal: 'Normal',
+  rough: 'Pürüz',
+  metal: 'Metal',
+  ao: 'AO',
+  orm: 'ORM',
+  emissive: 'Işıma',
+  light: 'Lightmap',
+}
+export function MaterialEditor({
+  e,
+  set,
+  level,
+  edit,
+}: {
+  e: Entity
+  set: (e: Entity) => void
+  level: Level
+  edit: (l: Level) => void
+}) {
+  const [notice, report] = useState('')
+  const live = useRef({ level, e, edit })
+  live.current = { level, e, edit }
+  const model = level.models?.find((m) => m.id === e.model)
+  function assign(ch: Channel, t?: Bitmap) {
+    const { level, e, edit } = live.current
+    const s = e.material ?? matte
+    const maps = { ...s.maps }
+    if (t) maps[ch] = t.id
+    else delete maps[ch]
+    const material = { ...s, maps }
+    if (t) {
+      if (ch === 'metal' || ch === 'orm') material.metalness = 1
+      if (ch === 'rough' || ch === 'orm') material.roughness = 1
+      if (ch === 'emissive') {
+        material.emission = '#ffffff'
+        material.intensity = 1
+      }
+    }
+    const images = level.textures ?? []
+    const textures = t && !images.some((i) => i.id === t.id) ? [...images, t] : images
+    edit({
+      ...level,
+      textures,
+      entities: level.entities.map((o) => (o.id === e.id ? { ...o, material } : o)),
+    })
+  }
   const s = e.material ?? matte
   const patch = (v: Partial<Surface>) => set({ ...e, material: { ...s, ...v } })
+  const values = { repeat: 1, detail: 0.8, wet: 0, normalPower: 1, lightPower: 1, aoPower: 1, ...s }
   const slider = (
-    key: 'metalness' | 'roughness' | 'intensity' | 'opacity',
+    key:
+      | 'metalness'
+      | 'roughness'
+      | 'intensity'
+      | 'opacity'
+      | 'repeat'
+      | 'detail'
+      | 'wet'
+      | 'normalPower'
+      | 'lightPower'
+      | 'aoPower',
     label: string,
     max = 1,
   ) => (
     <label className="surface-control">
       <span>{label}</span>
-      <output>{s[key].toFixed(2)}</output>
+      <output>{values[key].toFixed(2)}</output>
       <input
         aria-label={label}
         type="range"
-        min={key === 'opacity' ? 0.05 : 0}
+        min={key === 'opacity' ? 0.05 : key === 'repeat' ? 0.25 : 0}
         max={max}
         step=".01"
-        value={s[key]}
+        value={values[key]}
         onChange={(ev) => patch({ [key]: Number(ev.target.value) })}
       />
     </label>
@@ -49,7 +117,7 @@ export function MaterialEditor({ e, set }: { e: Entity; set: (e: Entity) => void
         {Object.entries(presets).map(([name, value]) => (
           <button
             key={name}
-            onClick={() => set({ ...e, material: value })}
+            onClick={() => patch({ ...value, shader: 'standard', wet: 0 })}
             aria-pressed={JSON.stringify(value) === JSON.stringify(e.material)}
           >
             <i />
@@ -57,6 +125,33 @@ export function MaterialEditor({ e, set }: { e: Entity; set: (e: Entity) => void
           </button>
         ))}
       </div>
+      <label className="prop">
+        <span>Shader</span>
+        <select
+          aria-label="Shader"
+          value={s.shader ?? 'standard'}
+          onChange={(ev) => {
+            const shader = ev.target.value as keyof typeof shaders
+            const [metalness, roughness, wet] = {
+              standard: [0, 0.86, 0],
+              concrete: [0, 0.9, 0],
+              brushed: [1, 0.38, 0],
+              basalt: [0, 0.81, 0],
+              asphalt: [0, 0.81, 0.2],
+            }[shader] as [number, number, number]
+            patch({ shader, metalness, roughness, wet })
+          }}
+        >
+          {Object.entries(shaders).map(([k, name]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {s.shader && s.shader !== 'standard' && slider('detail', 'Yüzey detayı')}
+      {slider('repeat', 'Doku tekrarı', 16)}
+      {slider('wet', 'Islaklık')}
       {slider('metalness', 'Metaliklik')}
       {slider('roughness', 'Pürüzlülük')}
       {slider('opacity', 'Opaklık')}
@@ -91,6 +186,69 @@ export function MaterialEditor({ e, set }: { e: Entity; set: (e: Entity) => void
           onChange={() => patch({ wire: !s.wire })}
         />
       </label>
+      <h4>PBR haritaları</h4>
+      <div className="pz-channels">
+        {channels.map((ch) => {
+          const t = level.textures?.find((t) => t.id === s.maps?.[ch])
+          return (
+            <div key={ch}>
+              <label title={t?.name ?? titles[ch] + ' yükle'}>
+                {t ? <img alt="" src={'data:image/png;base64,' + t.data} /> : <b>+</b>}
+                {titles[ch]}
+                <input
+                  type="file"
+                  accept="image/png,image/webp,image/jpeg"
+                  aria-label={titles[ch] + ' yükle'}
+                  onChange={async (ev) => {
+                    const input = ev.currentTarget
+                    const file = input.files?.[0]
+                    input.value = ''
+                    if (!file) return
+                    report('')
+                    try {
+                      const image = await readTexture(file)
+                      if (input.isConnected) assign(ch, image)
+                    } catch (error) {
+                      report((error as Error).message)
+                    }
+                  }}
+                />
+              </label>
+              {t && (
+                <button aria-label={titles[ch] + ' kaldır'} onClick={() => assign(ch)}>
+                  ×
+                </button>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      {notice && <p role="alert">{notice}</p>}
+      <p>
+        PNG, JPG, WebP · 2048 px. ORM kanalları sırasıyla AO, pürüz ve metal. Tekil haritalar
+        öncelikli.
+      </p>
+      {s.maps?.normal && slider('normalPower', 'Normal gücü', 3)}
+      {(s.maps?.orm || s.maps?.ao) && slider('aoPower', 'AO gücü')}
+      {s.maps?.light && (
+        <>
+          <label className="prop">
+            Lightmap UV
+            <select
+              aria-label="Lightmap UV"
+              value={s.lightUV ?? 0}
+              onChange={(ev) => patch({ lightUV: ev.target.value === '1' ? 1 : 0 })}
+            >
+              <option value="0">UV0</option>
+              <option disabled={!model?.uv1} value="1">
+                UV1
+              </option>
+            </select>
+          </label>
+          {slider('lightPower', 'Lightmap gücü', 6)}
+          <p>Doğrusal ışık verisi ve çakışmayan UV adaları kullan.</p>
+        </>
+      )}
       <button
         className="restore"
         disabled={!e.material}

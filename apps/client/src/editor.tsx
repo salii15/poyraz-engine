@@ -1,3 +1,4 @@
+import { pruneTextures } from '@platform/runtime/format'
 import { coast } from './coast'
 import { importModel } from '@platform/runtime/model'
 import { bodySettings, type ModelData } from '@platform/runtime/format'
@@ -180,7 +181,16 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setDoc(next)
   }
   function change(level: Level, id = e.id) {
-    commit({ level, selected: id, version: 1 })
+    const next = pruneTextures(level)
+    const size = [...(next.models ?? []), ...(next.textures ?? [])].reduce(
+      (sum, a) => sum + a.data.length,
+      0,
+    )
+    if (size > 23 * 1024 * 1024 || (next.textures?.length ?? 0) > 64) {
+      notify('Paket bütçesi dolu. Daha küçük dokular seçin.')
+      return
+    }
+    commit({ level: next, selected: id, version: 1 })
   }
   function select(id: string) {
     setDoc({ ...doc, selected: id })

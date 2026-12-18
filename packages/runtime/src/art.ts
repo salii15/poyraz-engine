@@ -8,7 +8,7 @@ class Model {
   parts: T.BufferGeometry[] = []
   add(g: T.BufferGeometry, c: string, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) {
     const a = g.index ? g.toNonIndexed() : g
-    a.deleteAttribute('uv')
+    // Preserve each part's UVs for tiled PBR textures.
     a.rotateX(rx).rotateZ(rz).rotateY(ry).translate(x, y, z)
     const col = new T.Color(c),
       values = new Float32Array(a.getAttribute('position').count * 3)

@@ -74,6 +74,7 @@ export function bodySettings(e: Entity): BodyConfig {
 const modelId = z.string().regex(/^[a-f0-9]{64}$/)
 const modelData = z.strictObject({
   id: modelId,
+  uv1: z.boolean().optional(),
   type: z.enum(['glb', 'obj', 'fbx']),
   clips: z
     .array(z.strictObject({ name: z.string().max(100), duration: z.number().nonnegative() }))
@@ -87,6 +88,44 @@ const modelData = z.strictObject({
 })
 export type ModelData = z.infer<typeof modelData>
 const fraction = z.number().min(0).max(1)
+export const channels = [
+  'albedo',
+  'normal',
+  'rough',
+  'metal',
+  'ao',
+  'orm',
+  'emissive',
+  'light',
+] as const
+export type Channel = (typeof channels)[number]
+const bitmap = z.strictObject({
+  id: modelId,
+  name: z.string().max(96),
+  data: z
+    .string()
+    .max(8388608)
+    .regex(/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/)
+    .refine((value) => {
+      try {
+        const header = Uint8Array.from(atob(value.slice(0, 32)), (c) => c.charCodeAt(0))
+        const view = new DataView(header.buffer)
+        const w = view.getUint32(16),
+          h = view.getUint32(20)
+        return w > 0 && h > 0 && w <= 2048 && h <= 2048
+      } catch {
+        return false
+      }
+    }),
+})
+export type Bitmap = z.infer<typeof bitmap>
+export const shaders = {
+  standard: 'Standart PBR',
+  concrete: 'Beton',
+  brushed: 'Fırçalı çelik',
+  basalt: 'Bazalt',
+  asphalt: 'Islak asfalt',
+}
 const surfaceSchema = z.strictObject({
   metalness: fraction,
   roughness: fraction,
@@ -95,6 +134,15 @@ const surfaceSchema = z.strictObject({
   opacity: z.number().min(0.05).max(1),
   solid: z.boolean(),
   wire: z.boolean(),
+  shader: z.enum(keys(shaders)).optional(),
+  detail: fraction.optional(),
+  wet: fraction.optional(),
+  repeat: z.number().min(0.25).max(32).optional(),
+  normalPower: z.number().min(0).max(3).optional(),
+  aoPower: fraction.optional(),
+  lightPower: z.number().min(0).max(6).optional(),
+  lightUV: z.union([z.literal(0), z.literal(1)]).optional(),
+  maps: z.partialRecord(z.enum(channels), modelId).optional(),
 })
 export type Surface = z.infer<typeof surfaceSchema>
 const entity = z.strictObject({
@@ -148,11 +196,16 @@ const level = z
       })
       .optional(),
     goal: z.int().min(0).max(999),
+    textures: z.array(bitmap).max(64).optional(),
     models: z.array(modelData).max(20).optional(),
     entities: z.array(entity).min(1).max(120),
   })
   .refine(
     (p) =>
+      new Set(p.textures?.map((t) => t.id)).size === (p.textures?.length ?? 0) &&
+      p.entities.every((e) =>
+        Object.values(e.material?.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
+      ) &&
       (p.coast || p.entities.every((e) => Math.abs(e.z) <= 8)) &&
       p.entities.filter((e) => e.model).length <= 20 &&
       p.entities.every((e) =>
@@ -168,7 +221,7 @@ export type Level = z.infer<typeof level>
 const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
 const game = z.strictObject({
   version: z.literal(1),
-  runtime: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  runtime: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
   library: z.literal(1),
   level,
 })
@@ -204,12 +257,20 @@ async function pack(magic: string, data: unknown) {
 export function saveProject(source: Source) {
   return pack('PZP1', project.parse(source))
 }
+export function pruneTextures(p: Level) {
+  if (!p.textures) return p
+  const used = new Set(p.entities.flatMap((e) => Object.values(e.material?.maps ?? {})))
+  return { ...p, textures: p.textures.filter((t) => used.has(t.id)) }
+}
 export function buildGame(p: Level) {
   checkPlayable(p)
   const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
   if (p.models)
     playable.models = p.models.filter((m) => playable.entities.some((e) => e.model === m.id))
-  return pack('PZG1', game.parse({ version: 1, runtime: 3, library: 1, level: playable }))
+  return pack(
+    'PZG1',
+    game.parse({ version: 1, runtime: 4, library: 1, level: pruneTextures(playable) }),
+  )
 }
 async function read(file: Blob, magic: string) {
   if (file.size > limit || file.size <= 36) throw Error('Paket boyutu geçersiz.')

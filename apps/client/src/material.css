@@ -1,3 +1,62 @@
+.pz-channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.pz-channels > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 7px;
+  background: #282a35;
+  min-width: 0;
+}
+.pz-channels label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  padding: 5px;
+  flex: 1;
+  cursor: pointer;
+}
+.pz-channels label:hover,
+.pz-channels label:focus-within {
+  color: #cfb5ff;
+  outline: 1px solid #9674db;
+  border-radius: 7px;
+}
+.pz-channels input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.pz-channels img,
+.pz-channels b {
+  width: 23px;
+  height: 23px;
+  border-radius: 4px;
+  background: #151720;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+.studio .pz-channels button {
+  padding: 2px 6px;
+}
+.material-editor select {
+  font: inherit;
+  max-width: 65%;
+  padding: 5px;
+  border-radius: 5px;
+  color: inherit;
+  background: #282a35;
+}
+.material-editor h4 {
+  font-size: 12px;
+  margin: 15px 0 8px;
+}
 .material-editor {
   margin-top: 16px;
   padding-top: 14px;

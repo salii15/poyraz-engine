@@ -1,5 +1,7 @@
 import * as T from 'three'
-import type { Entity } from './format'
+import { bindings, applyMaps, channelsOf } from './textures'
+import { shading } from './shading'
+import type { Entity, Level } from './format'
 
 // Share one reflection environment per world. Kept separate from the stylized sky.
 export function reflectionMap() {
@@ -26,6 +28,10 @@ export function reflectionMap() {
 
 function base(m: T.MeshStandardMaterial) {
   return {
+    maps: channelsOf(m),
+    normal: m.normalScale.clone(),
+    ao: m.aoMapIntensity,
+    light: m.lightMapIntensity,
     metalness: m.metalness,
     roughness: m.roughness,
     color: m.color.clone(),
@@ -40,17 +46,33 @@ function base(m: T.MeshStandardMaterial) {
   }
 }
 const originals = new WeakMap<T.MeshStandardMaterial, ReturnType<typeof base>>()
-export function surface(root: T.Object3D, e: Entity, environment: () => T.Texture) {
+export function surface(root: T.Object3D, e: Entity, environment: () => T.Texture, level: Level) {
+  const maps = bindings(
+    root,
+    e,
+    level.textures ?? [],
+    level.models?.find((v) => v.id === e.model)?.type === 'glb',
+  )
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return
     for (const m of [obj.material].flat()) {
       if (!(m instanceof T.MeshStandardMaterial)) continue
       const initial = originals.get(m) ?? base(m)
-      originals.set(m, initial)
+      if (!originals.has(m)) {
+        originals.set(m, initial)
+        m.addEventListener('dispose', () => {
+          const active = new Set(Object.values(channelsOf(m)))
+          for (const map of new Set(Object.values(initial.maps)))
+            if (map && !active.has(map)) map.dispose()
+        })
+      }
       const s = e.material
-      const env = s && s.metalness > 0.03 ? environment() : initial.envMap
+      const env =
+        s && !level.coast && (s.metalness > 0.03 || !!s.wet || s.roughness < 0.45)
+          ? environment()
+          : initial.envMap
       const transparent = s ? s.opacity < 1 : initial.transparent
-      const vertex = s?.solid ? false : initial.vertexColors
+      const vertex = s?.solid || maps.albedo ? false : initial.vertexColors
       const wire = s?.wire ?? initial.wireframe
       if (
         m.envMap !== env ||
@@ -59,8 +81,19 @@ export function surface(root: T.Object3D, e: Entity, environment: () => T.Textur
         m.wireframe !== wire
       )
         m.needsUpdate = true
+      const channel = maps.light?.channel
+      if (m.userData.pzUV !== channel) {
+        m.needsUpdate = true
+        m.userData.pzUV = channel
+      }
+      applyMaps(m, initial.maps, maps)
+      shading(m, s)
+      m.normalScale.copy(initial.normal).multiplyScalar(s?.normalPower ?? 1)
+      m.aoMapIntensity = s?.aoPower ?? initial.ao
+      m.lightMapIntensity = s?.lightPower ?? initial.light
       m.color.copy(initial.color)
-      if (s?.solid) m.color.set(e.color)
+      if (maps.albedo) m.color.set(0xffffff)
+      else if (s?.solid) m.color.set(e.color)
       else if (e.model) m.color.multiply(new T.Color(e.color))
       m.vertexColors = vertex
       m.metalness = s?.metalness ?? initial.metalness

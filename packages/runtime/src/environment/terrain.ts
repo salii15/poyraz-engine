@@ -1,3 +1,4 @@
+import { shading } from '../shading'
 import * as T from 'three'
 import type { Level } from '../format'
 function random(seed: number) {
@@ -103,6 +104,7 @@ export function landscape(level: Level) {
     new T.PlaneGeometry(9, 208).rotateX(-Math.PI / 2),
     new T.MeshStandardMaterial({ color: 0x484746, map: asphalt, roughness: 0.82 }),
   )
+  shading(road.material, { shader: 'asphalt', detail: 0.87, wet: 0.15 })
   road.position.y = 0.077
   road.receiveShadow = true
   group.add(road)
@@ -134,6 +136,12 @@ export function landscape(level: Level) {
         }),
         counter.get(g) ?? 0,
       )
+      if (g === stone)
+        shading(mesh.material as T.MeshStandardMaterial, {
+          shader: 'basalt',
+          repeat: 2,
+          detail: 0.85,
+        })
       mesh.count = 0
       mesh.castShadow = mesh.receiveShadow = true
       batches.set(g, mesh)

@@ -433,7 +433,7 @@ export function Inspector({
                 {e.color.toUpperCase()}
               </div>
             </label>
-            <MaterialEditor e={e} set={set} />
+            <MaterialEditor key={e.id} level={level} edit={edit} e={e} set={set} />
             {!hero && (
               <label className="prop">
                 <span>Sürekli döndür</span>
