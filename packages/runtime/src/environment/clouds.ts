@@ -31,12 +31,12 @@ export const cumulus = `
    float y=max(.055,ray.y+.046);
    float through=1.;
    vec3 scattered=vec3(0.);
-   float jitter=hash(gl_FragCoord.xy);
+   float jitter=.24+.46*hash(gl_FragCoord.xy);
    vec3 shift=vec3(flow.x+time*.012+cameraPosition.x*.0006,0.,flow.y+cameraPosition.z*.0006);
    float silver=exp(-3.6*disk);
    for(int i=0;i<14;i++){
      float h=2.94+(float(i)+jitter)*.087;
-     vec3 p=vec3(ray.x*h/y,h,ray.z*h/y)+shift;
+     vec3 p=vec3(ray.x*h/y*.62,h,ray.z*h/y*.62)+shift;
      float m=massAt(p);
      if(m>.001){
        float light=exp(-6.*massAt(p+sun*.23)-3.*m);

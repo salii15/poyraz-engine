@@ -491,6 +491,9 @@ export function Launcher() {
       >
         <Play size={17} /> Sinematik kıyı
       </button>
+      <button onClick={() => (location.search = '?carrier')}>
+        <Play size={17} /> Poyraz 07 · Güverte uçuşu
+      </button>
       <button onClick={() => setGame(highlands())}>
         <Play size={17} /> Çam Geçidi
       </button>

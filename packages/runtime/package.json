@@ -4,6 +4,8 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./carrier": "./src/carrier/scene.ts",
+    "./flight": "./src/carrier/flight.ts",
     "./sound": "./src/sound.ts",
     "./soundscape": "./src/soundscape.ts",
     "./ocean": "./src/ocean.ts",

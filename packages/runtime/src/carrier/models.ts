@@ -262,6 +262,33 @@ export function falcon(low = false) {
   root.add(finish(b), finish(glass, 0.6, 0.12), wheels)
   return { root, wheels }
 }
+export function tender() {
+  const b = builder()
+  shell(
+    b,
+    edge,
+    [
+      [-55, -3, 0.2, 3],
+      [-36, -6, 6, 6],
+      [27, -5, 8, 5],
+      [49, -5, 7, 5],
+      [50, -5, 0.1, 3],
+    ],
+    0,
+    10,
+  )
+  b.box(edge, 0, -1, 0, 13, 2, 86)
+  b.box(steel, 0, 2, -3, 11, 5, 48)
+  b.box(steel, 0, 6, -13, 10, 6, 16)
+  b.box(dark, 0, 9, -13, 10.4, 1.3, 16.4)
+  b.box(steel, 0, 10, -13, 11, 0.6, 17)
+  for (const z of [-9, 8]) {
+    tube(b, edge, [0, 5, z], [0, 24, z], 1.7, 0.26)
+    for (let i = 0; i < 3; i++) b.box(dark, 0, 14 + i * 3, z, 10 - i * 2, 0.55, 0.68)
+    b.colorize(new T.SphereGeometry(1.8, 10, 8).toNonIndexed().translate(0, 24, z), steel)
+  }
+  return finish(b)
+}
 export function carrierHull(low: boolean) {
   const b = builder()
   // Hull loft, hangar openings, overhanging sponsons and catwalks.
@@ -270,10 +297,10 @@ export function carrierHull(low: boolean) {
     edge,
     [
       [-151, -3, 0.3, 3],
-      [-130, -6, 17, 10],
-      [-87, -9, 26, 13],
-      [80, -10, 29, 14],
-      [145, -10, 23, 12],
+      [-130, -12, 17, 10],
+      [-87, -14, 26, 13],
+      [80, -15, 29, 14],
+      [145, -13, 23, 12],
       [151, -10, 1, 1],
     ],
     0,
@@ -295,6 +322,13 @@ export function carrierHull(low: boolean) {
     for (const h of [0.06, 0.55]) b.box(steel, s * 36, h, 0, 0.06, 0.065, 299)
     for (let i = -148; i <= 148; i += low ? 4 : 2) b.box(steel, s * 36, 0.08, i, 0.056, 1, 0.056)
   }
+  // Deck-edge service platforms and port-side overhang.
+  b.box(edge, -38, -1.1, 57, 8, 1.8, 76)
+  for (let i = 0; i < 8; i++) tube(b, steel, [-31, -6, 24 + i * 10], [-41, -1, 24 + i * 10], 0.33)
+  for (const z of [39, 79]) {
+    b.box(0x56636a, -38, -0.15, z, 7.8, 0.14, 27)
+    for (const x of [-41, -35]) b.box(tip, x, -0.069, z, 0.13, 0.015, 27)
+  }
   // Starboard island
   b.box(0x54626d, 23, 6, 14, 10, 13, 39, 0, 0.5)
   for (let i = 0; i < 3; i++) {
@@ -305,6 +339,24 @@ export function carrierHull(low: boolean) {
     for (let k = 0; k < 18 - i * 4; k++)
       b.box(steel, 23, y + 2, 14 - (18 - i * 4) + k * 2, 11.44, 1.59, 0.106)
   }
+  for (let i = 0; i < 13; i++) {
+    const z = -4 + i * 3
+    b.box(0x47545d, 17.93, 4.3, z, 0.17, 8.5, 0.13)
+    b.disk(dark, 17.92, 6.4, z + 1.4, 0.39, 0.26)
+    b.box(steel, 17.6, 3.8, z, 0.8, 0.15, 3)
+    b.box(steel, 17.17, 4.24, z, 0.06, 1, 0.07)
+    b.box(steel, 17.17, 4.73, z, 0.06, 0.05, 3)
+  }
+  for (const x of [19, 21, 23, 25, 27]) {
+    b.box(steel, x, 3.96, 33.56, 0.11, 7.9, 0.14)
+    b.box(dark, x + 0.7, 1.6, 33.58, 1.1, 2.76, 0.15)
+    b.box(0xf0ca65, x + 0.7, 3.15, 33.69, 0.88, 0.13, 0.08)
+    b.disk(steel, x, 5.6, 33.57, 0.48, 0.26, true)
+    b.disk(rubber, x, 5.6, 33.72, 0.41, 0.09, true)
+  }
+  b.box(steel, 23, 7.44, 33.97, 11, 0.21, 1.12)
+  b.box(steel, 23, 8.25, 34.48, 11, 0.08, 0.08)
+  for (let i = 0; i < 11; i++) b.box(steel, 18 + i, 7.9, 34.48, 0.08, 0.87, 0.08)
   b.box(steel, 23, 20, 14, 13, 0.52, 25)
   for (const z of [7, 21]) {
     tube(b, edge, [23, 20, z], [23, 39, z], 1.36, 0.13)
@@ -336,6 +388,9 @@ export function personnel() {
       tube(b, c, [x + s * 0.48, 1.21, z], [x + s * 0.59, c === tip ? 1.64 : 0.92, z], 0.081)
     }
     tube(b, c, [x, 0.8, z], [x, 1.49, z], 0.22, 0.284)
+    b.box(steel, x, 1.25, z + 0.239, 0.39, 0.07, 0.049)
+    b.box(dark, x, 1.15, z + 0.235, 0.13, 0.52, 0.07)
+    b.box(rubber, x, 1.75, z + 0.138, 0.29, 0.115, 0.136)
     tube(b, dark, [x, 1.5, z], [x, 1.76, z], 0.153)
     b.colorize(new T.SphereGeometry(0.19, 10, 8).toNonIndexed().translate(x, 1.76, z), c)
   }

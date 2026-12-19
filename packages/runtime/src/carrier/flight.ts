@@ -2,9 +2,9 @@ import { harmonics, waveHeight, waters } from '../ocean.ts'
 export const bands = harmonics({ ...waters.ocean, length: 82, direction: 217 })
 export const deckHeight = 18
 export const shipSpeed = 8
-export function deckMotion(t: number) {
+export function deckMotion(t: number, gain = 1.7) {
   const z = -shipSpeed * t
-  const sample = (x: number, d: number) => waveHeight(bands, x, z + d, t, 90) * 1.7
+  const sample = (x: number, d: number) => waveHeight(bands, x, z + d, t, 90) * gain
   const port = sample(-22, 0),
     starboard = sample(22, 0),
     bow = sample(0, -108),

@@ -1,0 +1,231 @@
+.sortie {
+  position: fixed;
+  inset: 0;
+  color: #eaf6fb;
+  background: #11222c;
+  font:
+    600 14px 'Manrope Variable',
+    sans-serif;
+  user-select: none;
+  touch-action: none;
+  --pad: max(22px, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.sortie canvas,
+.sortie:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sortie:before {
+  content: '';
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse at center, transparent 49%, #01101b52),
+    linear-gradient(#03121b66, transparent 19%, transparent 76%, #01101ab0);
+}
+.sortie header,
+.sortie footer,
+.sortie .pads {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  left: var(--pad);
+  right: var(--pad);
+}
+.sortie header {
+  top: max(var(--pad), env(safe-area-inset-top));
+}
+.sortie strong {
+  font-size: 19px;
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+.sortie em {
+  color: #ffc360;
+}
+.sortie header section {
+  border-left: 3px solid #ffc360;
+  padding-left: 13px;
+  text-shadow: 0 1px 8px #00151c;
+}
+.sortie header small {
+  display: block;
+  letter-spacing: 1.4px;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.sortie nav,
+.sortie .tapes,
+.sortie button,
+.sortie .home {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sortie button,
+.sortie .home {
+  border: 1px solid #dbf3ff41;
+  background: #071720c9;
+  color: inherit;
+  padding: 0 13px;
+  min-height: 42px;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+}
+.sortie button:hover,
+.sortie button:active,
+.sortie button[aria-pressed='true'] {
+  color: #ffd189;
+  border-color: #ffbc4e;
+}
+.sortie svg {
+  width: 17px;
+  height: 17px;
+}
+.sortie footer {
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
+  gap: 14px;
+}
+.sortie .tapes,
+.sortie aside {
+  font: 600 13px monospace;
+  text-shadow: 0 1px 5px #000;
+}
+.sortie .tapes {
+  gap: 16px;
+}
+.sortie b {
+  font-size: 21px;
+}
+.sortie b small {
+  color: #b5d7df;
+  font-size: 11px;
+  margin-left: 4px;
+}
+.sortie .launch,
+.sortie .orbit {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  min-height: 48px;
+  padding: 0 23px;
+}
+.sortie .launch {
+  background: #ffc566;
+  color: #101d25;
+  font-weight: 850;
+  border: 0;
+}
+.sortie .launch:hover {
+  background: #ffda98;
+}
+.sortie kbd {
+  font-size: 10px;
+  border: 1px solid #131c2463;
+  border-radius: 3px;
+  padding: 3px 5px;
+}
+.sortie .sight,
+.sortie .home,
+.sortie output {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #70ffae;
+  font: 17px monospace;
+  text-shadow: 0 0 4px #124330;
+}
+.sortie .home {
+  top: 18%;
+  font-size: 12px;
+  min-height: 31px;
+}
+.sortie .hold {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: #00141e99;
+}
+.sortie .pads {
+  bottom: 65px;
+  pointer-events: none;
+}
+.sortie .pads div {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  gap: 4px;
+}
+.sortie .pads div button:last-child {
+  grid-column: 2;
+}
+.sortie .pads section {
+  display: grid;
+  gap: 6px;
+}
+.sortie .pads button {
+  pointer-events: auto;
+  justify-content: center;
+}
+@media (max-width: 1050px), (pointer: coarse) {
+  .sortie aside,
+  .sortie kbd,
+  .sortie nav span {
+    display: none;
+  }
+  .sortie .launch,
+  .sortie .orbit {
+    position: static;
+    transform: none;
+  }
+  .sortie {
+    --pad: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .sortie .tapes {
+    gap: 9px;
+  }
+  .sortie nav {
+    gap: 4px;
+  }
+  .sortie nav button {
+    padding: 0 9px;
+  }
+  .sortie .home {
+    top: 22%;
+  }
+}
+@media (max-width: 600px) {
+  .sortie header {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sortie header section {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+  }
+  .sortie footer {
+    flex-direction: column-reverse;
+  }
+  .sortie .pads {
+    bottom: 122px;
+  }
+  .sortie .home {
+    top: 17%;
+  }
+  .sortie b {
+    font-size: 16px;
+  }
+}

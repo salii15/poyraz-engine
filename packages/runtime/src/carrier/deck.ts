@@ -114,6 +114,7 @@ export function deck(low: boolean) {
       'varying vec3 worldPoint;\n' +
       mirrorShader +
       noise +
+      '\n' +
       shader.fragmentShader
         .replace(
           '#include <roughnessmap_fragment>',
@@ -121,7 +122,7 @@ export function deck(low: boolean) {
  vec2 local=vMapUv*vec2(68.,300.);
  float wet=smoothstep(.26,.64,fbm(local*.68));
  float grit=noise2d(local*24.);
- roughnessFactor=clamp(.48-.34*wet+grit*.086,.09,.65);
+ roughnessFactor=clamp(.46-.29*wet+grit*.086,.09,.65);
  diffuseColor.rgb*=.68+.7*grit;
  `,
         )
@@ -131,7 +132,7 @@ export function deck(low: boolean) {
  vec3 ray=normalize(cameraPosition-worldPoint);
  float fres=pow(1.-max(ray.y,0.),4.);
  vec3 sheen=mirrorAt(worldPoint,vec2(grit-.5,noise2d(local*vec2(5.,21.))-.5)*(.018-.011*wet),vec3(.35,.47,.55));
- outgoingLight=mix(outgoingLight,sheen,(.13+.64*fres)*(.22+.78*wet));
+ outgoingLight=mix(outgoingLight,sheen,(.08+.57*fres)*(.22+.78*wet));
  #include <opaque_fragment>`,
         )
   }

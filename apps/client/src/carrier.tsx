@@ -1,0 +1,295 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  Camera,
+  CloudRain,
+  Volume2,
+  VolumeX,
+  RotateCcw,
+  PlaneTakeoff,
+  Pause,
+  Play,
+  X,
+  Navigation,
+  Compass,
+} from 'lucide-react'
+import { theatre, views, fronts } from '@platform/runtime/carrier'
+import { Sortie } from '@platform/runtime/flight'
+import { Soundscape } from '@platform/runtime/soundscape'
+import { mixes } from '@platform/runtime/sound'
+import './carrier.css'
+
+const low =
+  matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('eco')
+const label = ['Sağanak', 'Fırtına', 'Açık']
+const phase = {
+  ready: 'Kalkışa hazır',
+  launch: 'Kalkış',
+  flight: 'Serbest uçuş',
+  lost: 'Uçuş sona erdi',
+}
+function state(s: Sortie) {
+  return {
+    speed: Math.round(s.speed * 1.944),
+    alt: Math.round(s.y),
+    hdg: Math.round(((s.heading * 180) / Math.PI + 360) % 360) % 360,
+    phase: s.phase,
+    circuit: s.circuit,
+    power: Math.round(s.power * 100),
+    range: Math.round(Math.hypot(s.x, s.z)),
+    bearing: Math.atan2(-s.x, s.z) - s.heading,
+  }
+}
+export function Carrier() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const s = useRef(new Sortie()),
+    keys = useRef(new Set<string>())
+  const [hud, h] = useState(state(s.current)),
+    [error, fail] = useState('')
+  const audio = useRef<{ ctx: AudioContext; sound: Soundscape } | null>(null)
+  const [sound, setSound] = useState(false)
+  const settings = useRef({ camera: 0, weather: 0, pause: false, hide: false })
+  const [options, set] = useState(settings.current)
+  function update(change: Partial<typeof options>) {
+    settings.current = { ...settings.current, ...change }
+    set(settings.current)
+  }
+  function togglePause() {
+    const pause = !settings.current.pause
+    update({ pause })
+    keys.current.clear()
+    if (pause) void audio.current?.ctx.suspend()
+    else if (audio.current?.ctx.state === 'suspended' && enabled.current)
+      void audio.current.ctx.resume()
+  }
+  const enabled = useRef(false)
+  function toggleAudio() {
+    if (!audio.current) {
+      const ctx = new AudioContext()
+      audio.current = { ctx, sound: new Soundscape(ctx) }
+    }
+    enabled.current = !enabled.current
+    setSound(enabled.current)
+    if (enabled.current && !settings.current.pause) void audio.current.ctx.resume()
+    else void audio.current.ctx.suspend()
+  }
+  function action(code: string) {
+    const o = settings.current
+    if (code === 'KeyP' || code === 'Escape') togglePause()
+    if (code === 'KeyH') update({ hide: !o.hide })
+    if (code === 'KeyC') update({ camera: (o.camera + 1) % views.length })
+    if (code === 'KeyV') update({ weather: (o.weather + 1) % fronts.length })
+    if (code === 'KeyR') {
+      s.current = new Sortie()
+      update({ camera: 0, hide: false })
+      keys.current.clear()
+    }
+    if (o.pause) return
+    if (code === 'Space' && s.current.phase === 'ready') {
+      s.current.launch()
+      if (o.camera === 0 || o.camera === 3) update({ camera: 1 })
+    }
+    if (code === 'KeyO' && s.current.phase === 'flight') s.current.circuit = !s.current.circuit
+  }
+  useEffect(() => {
+    let stage: ReturnType<typeof theatre> | undefined,
+      raf = 0,
+      last = performance.now(),
+      lastHud = -Infinity
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
+      if (!e.repeat) action(e.code)
+      keys.current.add(e.code)
+    }
+    const up = (e: KeyboardEvent) => keys.current.delete(e.code)
+    const release = () => keys.current.clear()
+    const hidden = () => {
+      if (document.hidden && !settings.current.pause) togglePause()
+    }
+    function draw(now: number) {
+      if (!stage) return
+      const ship = s.current,
+        o = settings.current
+      const k = (key: string) => Number(keys.current.has(key))
+      let dt = Math.min(0.15, Math.max(0, (now - last) / 1000))
+      last = now
+      if (!o.pause) {
+        while (dt > 0) {
+          const step = Math.min(1 / 90, dt)
+          ship.step(
+            step,
+            k('KeyD') - k('KeyA') || k('ArrowRight') - k('ArrowLeft'),
+            k('ArrowUp') - k('ArrowDown'),
+            k('KeyW') - k('KeyS'),
+          )
+          dt -= step
+        }
+        stage.draw(ship, o.camera, o.weather)
+        if (enabled.current)
+          audio.current?.sound.update(
+            {
+              climate: fronts[o.weather],
+              sea: 1,
+              depth: Math.min(1, 20 / ship.y),
+              motor: 'plane',
+              power: ship.power,
+              speed: ship.speed * 3.6,
+              rpm: ship.power * 6000,
+              inside: o.camera === 2,
+              score: 0,
+              health: 100,
+            },
+            mixes.balanced,
+            ship.time,
+          )
+        if (now - lastHud > 96) {
+          h(state(ship))
+          lastHud = now
+        }
+      }
+      raf = requestAnimationFrame(draw)
+    }
+    try {
+      stage = theatre(canvas.current!, low)
+      raf = requestAnimationFrame(draw)
+    } catch (e) {
+      fail(String(e))
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', release)
+    document.addEventListener('visibilitychange', hidden)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', release)
+      document.removeEventListener('visibilitychange', hidden)
+      stage?.dispose()
+      audio.current?.sound.dispose()
+      void audio.current?.ctx.close()
+    }
+  }, [])
+  const flight = hud.phase === 'flight',
+    lost = hud.phase === 'lost'
+  function pad(key: string, name: string) {
+    return (
+      <button
+        key={key}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          keys.current.add(key)
+        }}
+        onLostPointerCapture={() => keys.current.delete(key)}
+      >
+        {name}
+      </button>
+    )
+  }
+  return (
+    <main className="sortie" data-phase={hud.phase} data-profile={low ? 'eco' : 'full'}>
+      <canvas
+        ref={canvas}
+        aria-label="Poyraz 07 uçuş güvertesi"
+        onClick={() => {
+          if (options.hide) update({ hide: false })
+        }}
+      />
+      {error && <output>{error}</output>}
+      {(!options.hide || options.pause || lost) && (
+        <>
+          <header>
+            <section>
+              <strong>
+                POYRAZ <em>07</em>
+              </strong>
+              <small>{hud.circuit ? 'Otomatik tur' : phase[hud.phase]}</small>
+            </section>
+            <nav>
+              <button aria-label="Kamera" onClick={() => action('KeyC')}>
+                <Camera />
+                {views[options.camera]}
+              </button>
+              <button aria-label="Hava" onClick={() => action('KeyV')}>
+                <CloudRain />
+                <span>{label[options.weather]}</span>
+              </button>
+              <button aria-label="Ses" onClick={toggleAudio}>
+                {sound ? <Volume2 /> : <VolumeX />}
+              </button>
+              <button aria-label="Yeniden başlat" onClick={() => action('KeyR')}>
+                <RotateCcw />
+              </button>
+              <button aria-label="Duraklat" onClick={togglePause}>
+                {options.pause ? <Play /> : <Pause />}
+              </button>
+              <button aria-label="Arcade'e dön" onClick={() => (location.search = '?player')}>
+                <X />
+              </button>
+            </nav>
+          </header>
+          {options.camera === 2 && <div className="sight">─ ⊕ ─</div>}
+          {flight && (
+            <div className="home">
+              <Navigation style={{ transform: 'rotate(' + (hud.bearing - Math.PI / 4) + 'rad)' }} />{' '}
+              CV 07 · {hud.range} m
+            </div>
+          )}
+          <footer>
+            <div className="tapes">
+              {[
+                [hud.speed, 'KT'],
+                [hud.alt, 'M'],
+                [String(hud.hdg).padStart(3, '0'), '°'],
+                [hud.power, '%'],
+              ].map(([v, u]) => (
+                <b key={u}>
+                  {v}
+                  <small>{u}</small>
+                </b>
+              ))}
+            </div>
+            {!options.pause && hud.phase === 'ready' && (
+              <button className="launch" onClick={() => action('Space')}>
+                <PlaneTakeoff />
+                Kalkış <kbd>BOŞLUK</kbd>
+              </button>
+            )}
+            {flight && (
+              <button className="orbit" aria-pressed={hud.circuit} onClick={() => action('KeyO')}>
+                <Compass />
+                {hud.circuit ? 'Elle uç' : 'Gemi turu'}
+              </button>
+            )}
+            <aside>
+              {flight
+                ? 'A D  Yatış  ·  ↑ ↓  Tırman / dal  ·  W S  Gaz  ·  O  Tur'
+                : 'C  Kamera  ·  V  Hava  ·  H  Arayüz'}
+            </aside>
+          </footer>
+          {flight && low && (
+            <div className="pads">
+              <div>
+                {pad('KeyA', '◀')}
+                {pad('ArrowUp', '▲')}
+                {pad('KeyD', '▶')}
+                {pad('ArrowDown', '▼')}
+              </div>
+              <section>
+                {pad('KeyW', 'Gaz +')}
+                {pad('KeyS', 'Gaz −')}
+              </section>
+            </div>
+          )}
+          {(lost || options.pause) && (
+            <div className="hold">
+              <h2>{options.pause ? 'Duraklatıldı' : 'Uçuş sona erdi'}</h2>
+              <button onClick={() => action(options.pause ? 'KeyP' : 'KeyR')}>
+                {options.pause ? 'Devam et' : 'Güverteye dön'}
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
