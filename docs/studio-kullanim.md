@@ -4,6 +4,8 @@
 
 [Panel yerleşimi ve çalışma düzenlerini yönetme](calisma-duzenleri.md)
 
+[İçerik tarayıcısı ve Blueprint ile materyal sekmeleri](icerik-tarayicisi.md)
+
 ## Hızlı erişim
 
 Üst çubuktaki büyüteci kullan veya **Ctrl + K** tuşlarına bas. Mac’te **⌘ + K** çalışır. Oklarla sonuçlar arasında gez, **Enter** ile seç, **Esc** ile çık. Sonuçların sağında işlemin türü görünür.

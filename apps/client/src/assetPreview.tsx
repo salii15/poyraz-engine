@@ -77,6 +77,7 @@ function ModelPreview({ data, level, large }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [failed, fail] = useState(false)
   const rotate = useRef<(x: number) => void>(undefined)
+  const angle = useRef(0)
   const state = useRef(level)
   state.current = level
   useEffect(() => {
@@ -117,6 +118,7 @@ function ModelPreview({ data, level, large }: Props) {
       const sphere = new T.Box3().setFromObject(object, true).getBoundingSphere(new T.Sphere())
       object.position.sub(sphere.center)
       const pivot = new T.Group()
+      pivot.rotation.y = angle.current
       pivot.add(object)
       scene.add(pivot)
       surface(object, e, () => (env ??= reflectionMap()), p, redraw)
@@ -125,28 +127,42 @@ function ModelPreview({ data, level, large }: Props) {
       camera.zoom = (data.type === 'material' ? 1.53 : 1.08) / Math.max(0.001, sphere.radius)
       camera.updateProjectionMatrix()
       rotate.current = (x) => {
-        pivot.rotation.y += x * 0.017
+        angle.current += x * 0.017
+        pivot.rotation.y = angle.current
         redraw()
       }
       redraw()
     }
+    let pending: ReturnType<typeof setTimeout> | undefined
+    const start = () => {
+      void init().catch(() => {
+        if (!closed) fail(true)
+      })
+    }
     const observer = new IntersectionObserver((entries) => {
       if (!started && entries.some((t) => t.isIntersecting)) {
         started = true
-        void init().catch(() => {
-          if (!closed) fail(true)
-        })
+        observer.disconnect()
+        // Batch slider events before re-decoding a large model or its texture maps.
+        if (
+          large &&
+          ((data.type === 'object' && data.entity.model) ||
+            (data.type === 'object' ? data.entity.material : data.material)?.maps)
+        )
+          pending = setTimeout(start, 100)
+        else start()
       }
     })
     observer.observe(canvas)
     return () => {
       closed = true
+      clearTimeout(pending)
       rotate.current = undefined
       observer.disconnect()
       if (object) releaseTree(object)
       env?.dispose()
     }
-  }, [data])
+  }, [data, large])
   return failed ? (
     <Box />
   ) : (

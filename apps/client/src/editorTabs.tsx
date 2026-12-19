@@ -18,15 +18,35 @@ const title = (tab: DocumentTab) =>
   (tab.mode === 'material' ? 'Materyal' : 'Blueprint') + ' · ' + tab.initial.name
 function MaterialPage({
   entity,
+  content,
   level,
   apply,
 }: {
   entity: Entity
+  content: Source['content']
   level: Level
   apply: (e: Entity, images: Bitmap[]) => void
 }) {
   const [draft, edit] = useState(entity)
-  const [images, store] = useState(level.textures ?? [])
+  const [local, store] = useState<Bitmap[]>(
+    () =>
+      level.textures?.filter((t) => Object.values(entity.material?.maps ?? {}).includes(t.id)) ??
+      [],
+  )
+  const images = useMemo(
+    () => [
+      ...(level.textures ?? []),
+      ...local.filter((image) => !level.textures?.some((t) => t.id === image.id)),
+    ],
+    [level.textures, local],
+  )
+  const library = useMemo(
+    () =>
+      content?.items.flatMap(({ id, name, payload }) =>
+        payload.type === 'texture' ? [{ id, name, ref: payload.ref }] : [],
+      ),
+    [content],
+  )
   const [sphere, shape] = useState(true)
   const data = useMemo<Payload>(
     () =>
@@ -73,12 +93,14 @@ function MaterialPage({
           </label>
           <MaterialEditor
             standalone
+            library={library}
             e={draft}
             level={preview}
             set={edit}
             edit={(next) => {
               edit(next.entities[0]!)
-              store(next.textures ?? [])
+              const used = Object.values(next.entities[0]!.material?.maps ?? {})
+              store(next.textures?.filter((t) => used.includes(t.id)) ?? [])
             }}
           />
         </section>
@@ -250,6 +272,7 @@ export function useEditorTabs(
               />
             ) : (
               <MaterialPage
+                content={doc.content}
                 level={level}
                 entity={entity}
                 apply={(e, images) => apply(tab, e, images)}

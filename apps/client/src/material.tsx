@@ -40,18 +40,21 @@ const titles: Record<Channel, string> = {
 }
 export function MaterialEditor({
   standalone,
+  library,
   e,
   set,
   level,
   edit,
 }: {
   standalone?: boolean
+  library?: { id: string; name: string; ref: string }[]
   e: Entity
   set: (e: Entity) => void
   level: Level
   edit: (l: Level) => void
 }) {
   const [notice, report] = useState('')
+  const [channel, pick] = useState<Channel>('albedo')
   const live = useRef({ level, e, edit })
   live.current = { level, e, edit }
   const model = level.models?.find((m) => m.id === e.model)
@@ -189,6 +192,38 @@ export function MaterialEditor({
         />
       </label>
       <h4>PBR haritaları</h4>
+      {!!library?.length && (
+        <div className="library-textures">
+          <select
+            aria-label="Doku kanalı"
+            value={channel}
+            onChange={(ev) => pick(ev.target.value as Channel)}
+          >
+            {channels.map((ch) => (
+              <option key={ch} value={ch}>
+                {titles[ch]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="İçerikten doku seç"
+            value=""
+            onChange={(ev) => {
+              const source = level.textures?.find((t) => t.id === ev.target.value)
+              if (source) assign(channel, source)
+            }}
+          >
+            <option value="" disabled>
+              İçerikten doku seç
+            </option>
+            {library.map((item) => (
+              <option key={item.id} value={item.ref}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="pz-channels">
         {channels.map((ch) => {
           const t = level.textures?.find((t) => t.id === s.maps?.[ch])

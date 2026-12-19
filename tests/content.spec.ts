@@ -139,3 +139,43 @@ test('phone content navigation and preview', async ({ page }, info) => {
   await page.getByRole('button', { name: 'İçeriğe kaydet' }).click()
   await expect(page.locator('.asset-card')).toHaveCount(1)
 })
+
+test('a project texture can drive two PBR channels and ships once with a saved material', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('/')
+  await button('İçerik').click()
+  const png = await page.evaluate(() => {
+    const el = document.createElement('canvas')
+    el.width = el.height = 16
+    const ctx = el.getContext('2d')!
+    ctx.fillStyle = '#cc7744'
+    ctx.fillRect(0, 0, 16, 16)
+    return el.toDataURL().split(',')[1]!
+  })
+  await page
+    .getByLabel('Varlık dosyası')
+    .setInputFiles({ name: 'clay.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await expect(page.locator('[data-asset][title=clay] img')).toBeVisible()
+  await page.getByLabel('Seçilenden oluştur').selectOption('material')
+  await button('Sekmede düzenle').click()
+  const pick = page.getByLabel('İçerikten doku seç')
+  await pick.selectOption({ label: 'clay' })
+  await page.getByLabel('Doku kanalı').selectOption('rough')
+  await pick.selectOption({ label: 'clay' })
+  await expect(page.locator('.material-fields .pz-channels img')).toHaveCount(2)
+  await page.keyboard.press('Control+s')
+  const download = page.waitForEvent('download')
+  await button('Varlığı indir').click()
+  const asset = await openAsset(
+    new Blob([new Uint8Array(await readFile(await (await download).path()))]),
+  )
+  expect(asset.textures).toHaveLength(1)
+  if (asset.payload.type !== 'material') throw Error('Expected a material')
+  expect(asset.payload.material?.maps).toEqual({
+    albedo: asset.textures[0]!.id,
+    rough: asset.textures[0]!.id,
+  })
+})
