@@ -295,7 +295,117 @@ const level = z
   )
 export type Entity = z.infer<typeof entity>
 export type Level = z.infer<typeof level>
-const project = z.strictObject({ version: z.literal(1), level, selected: z.string().max(48) })
+const assetId = z.string().regex(/^[a-z0-9-]{1,48}$/)
+const payload = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('object'),
+    entity: entity.refine((o) => o.kind !== 'hero' && (o.kind === 'model' ? !!o.model : !o.model)),
+  }),
+  z.strictObject({
+    type: z.literal('material'),
+    color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+    material: surfaceSchema.optional(),
+  }),
+  z.strictObject({ type: z.literal('blueprint'), graph }),
+  z.strictObject({ type: z.literal('texture'), ref: modelId }),
+])
+const directory = z.strictObject({ id: assetId, name: text, parent: assetId.nullable() })
+const entry = directory.extend({ favorite: z.boolean(), payload })
+export type ContentItem = z.infer<typeof entry>
+export type Payload = ContentItem['payload']
+export function dependencies(item: Payload) {
+  const object = item.type === 'object' ? item.entity : undefined
+  const mat = item.type === 'material' ? item.material : object?.material
+  return {
+    model: object?.model,
+    images: new Set(item.type === 'texture' ? [item.ref] : Object.values(mat?.maps ?? {})),
+  }
+}
+const content = z
+  .strictObject({
+    folders: z.array(directory).max(128),
+    items: z.array(entry).max(512),
+  })
+  .refine(({ folders, items }) => {
+    const rows = [...folders, ...items]
+    if (new Set(rows.map((f) => f.id)).size !== rows.length) return false
+    const parents = new Map(folders.map((f) => [f.id, f.parent]))
+    return rows.every((row) => {
+      let id = row.parent
+      for (let i = 0; id !== null; i++) {
+        if (!parents.has(id) || i >= folders.length) return false
+        id = parents.get(id)!
+      }
+      return true
+    })
+  })
+export type Content = z.infer<typeof content>
+const project = z
+  .strictObject({
+    version: z.literal(1),
+    level,
+    selected: z.string().max(48),
+    content: content.optional(),
+  })
+  .refine(
+    ({ level, content }) =>
+      !content ||
+      content.items.every(({ payload }) => {
+        const { model, images } = dependencies(payload)
+        return (
+          (!model || level.models?.some((m) => m.id === model)) &&
+          [...images].every((id) => level.textures?.some((t) => t.id === id))
+        )
+      }),
+  )
+const assetBundle = z
+  .strictObject({
+    version: z.literal(1),
+    name: text,
+    payload,
+    model: modelData.optional(),
+    textures: z.array(bitmap).max(channels.length),
+  })
+  .refine((b) => {
+    const { model, images } = dependencies(b.payload)
+    return (
+      model === b.model?.id &&
+      images.size === b.textures.length &&
+      [...images].every((id) => b.textures.some((t) => t.id === id))
+    )
+  })
+export type AssetBundle = z.infer<typeof assetBundle>
+export function bundle(item: ContentItem, p: Level): AssetBundle {
+  const { model, images } = dependencies(item.payload)
+  return assetBundle.parse({
+    version: 1,
+    name: item.name,
+    payload: item.payload,
+    model: p.models?.find((m) => m.id === model),
+    textures: p.textures?.filter((t) => images.has(t.id)) ?? [],
+  })
+}
+export function saveAsset(data: AssetBundle) {
+  return pack('PZA1', assetBundle.parse(data))
+}
+export async function openAsset(file: Blob) {
+  const result = assetBundle.safeParse(await read(file, 'PZA1'))
+  if (!result.success) throw Error('Varlık dosyası veya bağımlılıkları eksik.')
+  return result.data
+}
+export function addDependencies(level: Level, asset: AssetBundle): Level {
+  const models = [...(level.models ?? [])],
+    textures = [...(level.textures ?? [])]
+  function merge<T extends { id: string; data: string }>(all: T[], item: T) {
+    const prior = all.find((m) => m.id === item.id)
+    if (prior && prior.data !== item.data) throw Error('Aynı kimlikte farklı içerik var.')
+    if (!prior) all.push(item)
+  }
+  if (asset.model) merge(models, asset.model)
+  for (const image of asset.textures) merge(textures, image)
+  if (models.length > 20 || textures.length > 64) throw Error('Proje kaynak sınırı aşıldı.')
+  return { ...level, models, textures }
+}
 const game = z.strictObject({
   version: z.literal(1),
   runtime: z.union([
@@ -352,9 +462,11 @@ async function pack(magic: string, data: unknown) {
 export function saveProject(source: Source) {
   return pack('PZP1', project.parse(source))
 }
-export function pruneTextures(p: Level) {
+export function pruneTextures(p: Level, catalog?: Content) {
   if (!p.textures) return p
   const used = new Set(p.entities.flatMap((e) => Object.values(e.material?.maps ?? {})))
+  for (const item of catalog?.items ?? [])
+    for (const id of dependencies(item.payload).images) used.add(id)
   for (const layer of p.land?.layers ?? [])
     for (const id of Object.values(layer.maps ?? {})) used.add(id)
   return { ...p, textures: p.textures.filter((t) => used.has(t.id)) }
@@ -406,9 +518,11 @@ async function read(file: Blob, magic: string) {
   const decode = new TextDecoder('utf-8', { fatal: true })
   if (decode.decode(bytes.slice(0, 4)) !== magic)
     throw Error(
-      magic === 'PZP1'
-        ? 'Düzenleme için .poyproj dosyası seçin.'
-        : 'Oynatmak için .poygame dosyası seçin.',
+      magic === 'PZA1'
+        ? 'Bir .poyasset dosyası seçin.'
+        : magic === 'PZP1'
+          ? 'Düzenleme için .poyproj dosyası seçin.'
+          : 'Oynatmak için .poygame dosyası seçin.',
     )
   const body = bytes.slice(36)
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', body))

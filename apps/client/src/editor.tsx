@@ -5,7 +5,7 @@ import { QuickFind, type Command } from './quickFind'
 import { Search, Focus } from 'lucide-react'
 import { modes, type Mode, Workbar, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
-import { pruneTextures } from '@platform/runtime/format'
+import { dependencies, pruneTextures, type Content } from '@platform/runtime/format'
 import { FilterField, matches, templates, createScene, SceneCards, type Template } from './catalog'
 import { importModel } from '@platform/runtime/model'
 import { bodySettings, type ModelData } from '@platform/runtime/format'
@@ -210,9 +210,12 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     redo.current = []
     setDoc(next)
   }
-  function change(level: Level, id = e.id) {
-    const next = pruneTextures(level)
-    const size = [...(next.models ?? []), ...(next.textures ?? [])].reduce(
+  function change(level: Level, id = e.id, content: Content | undefined = doc.content) {
+    const next = pruneTextures(level, content)
+    const keep = new Set(content?.items.map((a) => dependencies(a.payload).model))
+    for (const entity of next.entities) keep.add(entity.model)
+    const models = next.models?.filter((m) => keep.has(m.id))
+    const size = [...(models ?? []), ...(next.textures ?? [])].reduce(
       (sum, a) => sum + a.data.length,
       0,
     )
@@ -222,13 +225,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         (next.panorama?.data.length ?? 0) +
         (next.bake?.data.length ?? 0) >
         23 * 1024 * 1024 ||
+      (models?.length ?? 0) > 20 ||
       (next.textures?.length ?? 0) > 64
     ) {
       if (p.land) viewWorld.current?.landscape?.sync(p.land)
       notify('Paket bütçesi dolu. Bu değişiklik kaydedilmedi.')
       return
     }
-    commit({ level: next, selected: id, version: 1 })
+    commit({ level: { ...next, models }, selected: id, version: 1, content })
+    return true
   }
   useEffect(() => {
     if (!interfaceMode && !p.carrier && !collapsed)
@@ -310,9 +315,6 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       change(
         {
           ...p,
-          models: p.models?.filter((m) =>
-            p.entities.some((o) => o.model === m.id && o.id !== e.id),
-          ),
           entities: p.entities.filter((o) => o.id !== e.id),
         },
         p.entities.find((o) => o.kind === 'hero')!.id,

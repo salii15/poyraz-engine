@@ -10,6 +10,7 @@ async function read(id: string) {
 }
 export async function write(id: string, doc: Source) {
   if (
+    doc.content?.items.length ||
     doc.level.models?.length ||
     doc.level.textures?.length ||
     doc.level.bake ||
