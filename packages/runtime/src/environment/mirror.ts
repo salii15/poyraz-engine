@@ -11,10 +11,11 @@ export function mirrorUniforms() {
   }
 }
 export function planar(
-  mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>,
+  mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial | T.MeshStandardMaterial>,
   offset: number,
   size: number,
   range: number,
+  u: Record<string, T.IUniform> = (mesh.material as T.ShaderMaterial).uniforms,
 ) {
   const plane = new Reflector(new T.BufferGeometry(), {
     textureWidth: size,
@@ -22,7 +23,6 @@ export function planar(
     multisample: 0,
     clipBias: 0.0001,
   })
-  const u = mesh.material.uniforms
   const proxy = new T.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, offset, 0)
   const inverse = new T.Matrix4(),
     local = new T.Vector3()
