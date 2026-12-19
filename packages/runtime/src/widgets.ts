@@ -1,0 +1,121 @@
+import { z } from 'zod'
+import { graph, events, block, type Graph, type Op } from './graph.ts'
+export const widgetNames = {
+  button: 'Buton',
+  menu: 'Menü',
+  health: 'Can barı',
+  inventory: 'Envanter',
+  text: 'Metin',
+  score: 'Puan',
+  panel: 'Panel',
+}
+export const itemNames = { gem: 'Kristal', key: 'Anahtar', potion: 'İksir' }
+export type Item = keyof typeof itemNames
+export type WidgetKind = keyof typeof widgetNames
+export const themesUI = { tactical: 'Taktik', glass: 'Cam', ember: 'Köz' }
+const unit = z.number().min(0).max(100)
+export const interactive = (kind: WidgetKind) =>
+  kind === 'button' || kind === 'menu' || kind === 'inventory'
+export const widgetSchema = z
+  .strictObject({
+    id: z.string().uuid(),
+    kind: z.enum(Object.keys(widgetNames) as WidgetKind[]),
+    label: z.string().max(64),
+    x: unit,
+    y: unit,
+    w: z.int().min(80).max(640),
+    h: z.int().min(36).max(360),
+    accent: z.string().regex(/^#[0-9a-f]{6}$/i),
+    style: z.enum(['glass', 'tactical', 'ember']),
+    opacity: z.int().min(10).max(100),
+    font: z.int().min(10).max(40),
+    graph: graph.optional(),
+  })
+  .refine(
+    (w) =>
+      !w.graph ||
+      (interactive(w.kind) &&
+        w.graph.nodes.every((n) =>
+          events.includes(n.op)
+            ? n.op === 'press'
+            : !['remove', 'playClip', 'resumeMotion'].includes(n.op),
+        )),
+  )
+export const widgetsSchema = z
+  .array(widgetSchema)
+  .max(32)
+  .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length)
+export type Widget = z.infer<typeof widgetSchema>
+export const clickPresets = {
+  leap: 'Zıplat',
+  heal: 'Can yenile',
+  reward: 'Kristal ver',
+  dash: 'Hızlandır',
+  ping: 'Mesaj göster',
+  victory: 'Bölümü bitir',
+}
+export function clickGraph(name: string): Graph {
+  const ops: Record<string, Op> = {
+    leap: 'jump',
+    heal: 'heal',
+    reward: 'giveItem',
+    dash: 'speed',
+    ping: 'message',
+    victory: 'win',
+  }
+  const a = block('press', 30, 120),
+    b = block(
+      ops[name] ?? 'message',
+      330,
+      120,
+      name === 'heal' ? 25 : name === 'leap' ? 8 : name === 'dash' ? 4 : 1,
+      'Hazır!',
+    )
+  return { nodes: [a, b], edges: [{ from: a.id, to: b.id, port: 'next' }] }
+}
+export function widget(kind: WidgetKind, x = 50, y = 50): Widget {
+  const sizes = {
+    button: [144, 48],
+    health: [226, 58],
+    inventory: [212, 76],
+    text: [222, 44],
+    menu: [128, 46],
+    panel: [264, 158],
+    score: [120, 46],
+  } as const
+  const [w, h] = sizes[kind]
+  return {
+    id: crypto.randomUUID(),
+    kind,
+    x,
+    y,
+    w,
+    h,
+    label:
+      kind === 'button'
+        ? 'Zıpla'
+        : kind === 'text'
+          ? 'Yeni görev'
+          : kind === 'health'
+            ? 'Sağlık'
+            : widgetNames[kind],
+    style: 'tactical',
+    accent: kind === 'health' ? '#60e3b4' : '#e5bb70',
+    font: 14,
+    opacity: 96,
+    graph: kind === 'button' ? clickGraph('leap') : undefined,
+  }
+}
+export function widgetKit(style: Widget['style']) {
+  const kit = [
+    widget('health', 3, 4),
+    widget('inventory', 97, 4),
+    widget('menu', 3, 95),
+    widget('button', 97, 95),
+  ]
+  return kit.map((w) => ({
+    ...w,
+    style,
+    accent: style === 'glass' ? '#8ddaff' : style === 'ember' ? '#ff8458' : w.accent,
+  }))
+}

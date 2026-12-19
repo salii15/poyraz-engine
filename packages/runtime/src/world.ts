@@ -27,6 +27,8 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  health: number
+  inventory: Round['inventory']
   driving: boolean
   speed: number
   nearby: boolean
@@ -482,6 +484,8 @@ export class World implements GameModule {
     this.jumpHeld = a.held('jump')
     r.step(dt, x, z, this.sprint || a.held('sprint'))
     const hud = {
+      health: r.health,
+      inventory: { ...r.inventory },
       speed: rover?.speed ?? 0,
       nearby: !!rover?.near(r.physics.player.body),
       driving: !!rover?.driving,

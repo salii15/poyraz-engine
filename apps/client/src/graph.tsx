@@ -32,6 +32,7 @@ import type { Entity } from '@platform/runtime/format'
 import './graph.css'
 
 const category = (op: Op) => (events.includes(op) ? 'event' : op === 'score' ? 'test' : 'action')
+import { clickPresets, clickGraph, itemNames, type Item } from '@platform/runtime/widgets'
 const presets = {
   gift: 'Kristal topla',
   gate: 'Puan kapısı',
@@ -110,6 +111,20 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
           />
         </label>
       )}
+      {(b.op === 'giveItem' || b.op === 'takeItem') && (
+        <select
+          className="nodrag"
+          aria-label="Eşya türü"
+          value={b.item ?? 'gem'}
+          onChange={(ev) => patch(b.id, { item: ev.target.value as Item })}
+        >
+          {Object.entries(itemNames).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      )}
       {b.op === 'message' && (
         <input
           className="nodrag"
@@ -153,29 +168,32 @@ function toGraph(nodes: FlowNode[], edges: Edge[]): Graph {
   }
 }
 type Props = {
+  widget?: boolean
   clips: string[]
   entity: Entity
   goal: number
   apply: (g?: Graph) => void
   close: () => void
 }
-function Canvas({ clips, entity: e, goal, apply, close }: Props) {
+function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
   const flow = useReactFlow()
   const [state, set] = useState(() =>
     toFlow(
       e.graph ??
-        template(
-          e.rule === 'finish'
-            ? 'gate'
-            : e.rule === 'collect'
-              ? 'gift'
-              : e.rule === 'speed'
-                ? 'speed'
-                : e.rule === 'hurt'
-                  ? 'hurt'
-                  : 'hello',
-          e.rule === 'finish' ? goal : e.points,
-        ),
+        (widget
+          ? clickGraph('ping')
+          : template(
+              e.rule === 'finish'
+                ? 'gate'
+                : e.rule === 'collect'
+                  ? 'gift'
+                  : e.rule === 'speed'
+                    ? 'speed'
+                    : e.rule === 'hurt'
+                      ? 'hurt'
+                      : 'hello',
+              e.rule === 'finish' ? goal : e.points,
+            )),
     ),
   )
   const { nodes, edges } = state
@@ -231,7 +249,9 @@ function Canvas({ clips, entity: e, goal, apply, close }: Props) {
       toFlow(
         name === 'blank'
           ? { nodes: [], edges: [] }
-          : template(name, name === 'gate' ? goal : e.points),
+          : widget
+            ? clickGraph(name)
+            : template(name, name === 'gate' ? goal : e.points),
       ),
     )
     warn('')
@@ -245,9 +265,10 @@ function Canvas({ clips, entity: e, goal, apply, close }: Props) {
         <span>{e.name}</span>
         <select aria-label="Akış şablonu" value="" onChange={(ev) => load(ev.target.value)}>
           <option value="">Şablon seç</option>
-          {Object.entries(presets)
+          {Object.entries(widget ? clickPresets : presets)
             .filter(
               ([id]) =>
+                widget ||
                 e.kind !== 'hero' ||
                 ['clock', 'hello', 'tunnel', 'current', 'asphalt'].includes(id),
             )
@@ -261,7 +282,7 @@ function Canvas({ clips, entity: e, goal, apply, close }: Props) {
         {e.graph && (
           <button title="Basit kurala dön" onClick={() => apply()}>
             <Trash2 />
-            Basit kural
+            {widget ? 'Bağı kaldır' : 'Basit kural'}
           </button>
         )}
         <button className="primary" onClick={() => apply(g)} disabled={!!problem}>
@@ -283,6 +304,7 @@ function Canvas({ clips, entity: e, goal, apply, close }: Props) {
               .filter(
                 (op) =>
                   category(op) === c &&
+                  (widget ? !events.includes(op) || op === 'press' : op !== 'press') &&
                   (clips.length > 0 || !['playClip', 'resumeMotion'].includes(op)) &&
                   !(e.kind === 'hero' && ['enter', 'exit', 'remove'].includes(op)),
               )

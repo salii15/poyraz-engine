@@ -1,6 +1,7 @@
 import { landSchema, landLimit } from './land.ts'
 import { graphicsSchema } from './graphics.ts'
 import { baked } from './lighting.ts'
+import { widgetsSchema } from './widgets.ts'
 import { graph } from './graph.ts'
 import { z } from 'zod'
 
@@ -199,6 +200,7 @@ const level = z
   .strictObject({
     name: text,
     land: landSchema.optional(),
+    widgets: widgetsSchema.optional(),
     hud: z
       .strictObject({
         right: z.boolean(),
@@ -292,6 +294,7 @@ const game = z.strictObject({
     z.literal(5),
     z.literal(6),
     z.literal(7),
+    z.literal(8),
   ]),
   library: z.literal(1),
   level,
@@ -301,12 +304,14 @@ export type Source = z.infer<typeof project>
 export function checkPlayable(p: Level) {
   const active = p.entities.filter((e) => e.visible)
   if (!active.some((e) => e.kind === 'hero')) throw Error('Gezgini görünür yapın.')
-  const flowWin = active.some((e) => e.graph?.nodes.some((n) => n.op === 'win'))
+  const hasOp = (op: string) =>
+    [...active, ...(p.widgets ?? [])].some((e) => e.graph?.nodes.some((n) => n.op === op))
+  const flowWin = hasOp('win')
   if (!flowWin && !active.some((e) => !e.graph && e.kind !== 'hero' && e.rule === 'finish'))
     throw Error('Kazanmak için bir geçit veya bitiş kuralı ekleyin.')
   if (
     !flowWin &&
-    !active.some((e) => e.graph?.nodes.some((n) => n.op === 'bonus')) &&
+    !hasOp('bonus') &&
     active.reduce(
       (sum, e) => sum + (!e.graph && e.rule === 'collect' && e.kind !== 'hero' ? e.points : 0),
       0,
@@ -346,7 +351,15 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime: p.land || p.hud ? 7 : 5,
+      runtime:
+        p.widgets?.length ||
+        p.entities.some((e) =>
+          e.graph?.nodes.some((n) => ['heal', 'damage', 'giveItem', 'takeItem'].includes(n.op)),
+        )
+          ? 8
+          : p.land || p.hud
+            ? 7
+            : 5,
       library: 1,
       level: pruneTextures(playable),
     }),

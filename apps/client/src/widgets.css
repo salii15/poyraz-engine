@@ -1,0 +1,164 @@
+.game-widgets {
+  position: absolute;
+  inset: calc(74px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+    calc(92px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  pointer-events: none;
+  z-index: 2;
+}
+.ui-place {
+  position: absolute;
+}
+.ui-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  overflow: hidden;
+  background: linear-gradient(120deg, #192734ef, #09121bf2);
+  border: 1px solid color-mix(in srgb, var(--ink) 48%, transparent);
+  box-shadow:
+    0 5px 18px #060b1133,
+    inset 0 1px #ffffff0d;
+  color: #f3f7fd;
+  font-weight: 760;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.ui-face.skin-tactical {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+  border-left: 3px solid var(--ink);
+}
+.ui-face.skin-glass {
+  border-radius: 15px;
+  backdrop-filter: blur(13px);
+  background: linear-gradient(145deg, #375268bb, #102233c9);
+  box-shadow:
+    inset 0 1px #ffffff4f,
+    0 6px 18px #02192735;
+}
+.ui-face.skin-ember {
+  border-radius: 6px;
+  background: linear-gradient(180deg, #412b29ed, #201718fb);
+  border-bottom: 2px solid var(--ink);
+}
+.ui-face svg {
+  width: 1.2em;
+  height: 1.2em;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.ui-face > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+}
+.ui-face > div span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-face b {
+  color: var(--ink);
+}
+.ui-face.ui-text {
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--ink);
+  text-shadow: 0 2px 5px #000;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ui-face.ui-health,
+.ui-face.ui-inventory {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 5px 12px;
+  gap: 5px;
+}
+.ui-health meter {
+  position: absolute;
+  opacity: 0;
+  height: 0;
+  width: 0;
+}
+.ui-health i {
+  display: block;
+  height: 20%;
+  min-height: 4px;
+  background: #ffffff21;
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+}
+.ui-health em {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.22s;
+}
+.ui-inventory section {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  min-height: 0;
+}
+.studio .ui-face button,
+.pz-play .ui-face button {
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: inherit;
+  border: 0;
+  padding: 0 3px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  box-shadow: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pz-play .ui-face button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.ui-face.ui-inventory section button {
+  background: #ffffff0d;
+  border: 1px solid #ffffff1a;
+  border-radius: 3px;
+  font-size: 0.93em;
+}
+.ui-face.ui-inventory button:disabled {
+  opacity: 0.8;
+  cursor: default;
+}
+.pz-play .ui-face button:enabled:hover {
+  background: #ffffff19;
+}
+.pz-play .ui-face button:enabled:active {
+  background: #ffffff30;
+}
+@media (pointer: coarse), (max-width: 700px) {
+  .game-widgets {
+    bottom: calc(168px + env(safe-area-inset-bottom));
+    left: 10px;
+    right: 10px;
+  }
+}
+@media (max-height: 500px) {
+  .game-widgets {
+    top: 68px;
+    bottom: 110px;
+  }
+}

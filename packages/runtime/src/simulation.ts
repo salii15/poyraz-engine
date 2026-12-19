@@ -16,6 +16,25 @@ export class Round {
   z: number
   heading: number
   score = 0
+  health = 100
+  inventory = { gem: 0, key: 0, potion: 0 }
+  private immuneUntil = 0
+  private damage(n: number) {
+    this.health = Math.max(0, this.health - n)
+    if (!this.health) this.status = 'lost'
+  }
+  press(id: string, item?: keyof Round['inventory']) {
+    const widget = this.level.widgets?.find((w) => w.id === id)
+    if (!widget || this.status !== 'playing') return
+    if (widget.kind === 'inventory') {
+      if (!item || !this.inventory[item]) return
+      if (item === 'potion' && !widget.graph && this.health === 100) return
+      if (!widget.graph && item !== 'potion') return
+      this.inventory[item]--
+      if (!widget.graph) this.health = Math.min(100, this.health + 25)
+    }
+    if (widget.graph) this.emit({ ...this.hero, graph: widget.graph }, 'press')
+  }
   taken = new Set<string>()
   boosted = 0
   status: Status = 'playing'
@@ -58,6 +77,22 @@ export class Round {
       () => this.score,
       (b) => {
         switch (b.op) {
+          case 'damage':
+            this.damage(b.amount)
+            if (!this.health) return false
+            break
+          case 'heal':
+            this.health = Math.min(100, this.health + b.amount)
+            break
+          case 'giveItem':
+          case 'takeItem': {
+            const key = b.item ?? 'gem'
+            this.inventory[key] = Math.min(
+              999,
+              Math.max(0, this.inventory[key] + (b.op === 'giveItem' ? b.amount : -b.amount)),
+            )
+            break
+          }
           case 'sprint':
             this.sprintUntil = this.elapsed + b.amount
             break
@@ -188,6 +223,8 @@ export class Round {
       switch (e.rule) {
         case 'collect':
           this.score += e.points
+          const item = e.kind === 'chest' ? 'potion' : e.kind === 'crystal' ? 'gem' : 'key'
+          this.inventory[item] = Math.min(999, this.inventory[item] + 1)
           this.taken.add(e.id)
           break
         case 'speed':
@@ -195,8 +232,16 @@ export class Round {
           this.taken.add(e.id)
           break
         case 'hurt':
-          this.status = 'lost'
-          return
+          if (!this.level.widgets?.some((w) => w.kind === 'health')) {
+            this.damage(100)
+            return
+          }
+          if (this.immuneUntil <= this.elapsed) {
+            this.damage(25)
+            this.immuneUntil = this.elapsed + 1
+            if (!this.health) return
+          }
+          break
         case 'finish':
           if (this.score >= this.level.goal) {
             this.status = 'won'

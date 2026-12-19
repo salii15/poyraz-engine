@@ -1,5 +1,10 @@
 import { z } from 'zod'
 export const blocks = {
+  press: 'Bileşene basıldığında',
+  heal: 'Can yenile',
+  damage: 'Hasar ver',
+  giveItem: 'Envantere ekle',
+  takeItem: 'Envanterden çıkar',
   start: 'Oyun başladığında',
   roadEnter: 'Yola girildiğinde',
   waterEnter: 'Suya girildiğinde',
@@ -32,6 +37,7 @@ export const blocks = {
 }
 export type Op = keyof typeof blocks
 export const events: Op[] = [
+  'press',
   'roadEnter',
   'waterEnter',
   'caveEnter',
@@ -52,6 +58,10 @@ export const events: Op[] = [
 ]
 export const terminal: Op[] = ['win', 'lose']
 export const args: Partial<Record<Op, string>> = {
+  heal: 'Can',
+  damage: 'Hasar',
+  giveItem: 'Adet',
+  takeItem: 'Adet',
   playClip: 'Süre (sn)',
   sprint: 'Süre (sn)',
   score: 'En az puan',
@@ -67,6 +77,7 @@ const node = z.strictObject({
   op: z.enum(Object.keys(blocks) as Op[]),
   x: z.number().min(-10000).max(10000),
   y: z.number().min(-10000).max(10000),
+  item: z.enum(['gem', 'key', 'potion']).optional(),
   clip: z.int().min(0).max(127).optional(),
   amount: z.int().min(1).max(999),
   text: z.string().max(96),

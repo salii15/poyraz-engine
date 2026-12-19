@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./widgets": "./src/widgets.ts",
     "./brush": "./src/brush.ts",
     "./landMaterial": "./src/landMaterial.ts",
     "./paths": "./src/paths.ts",

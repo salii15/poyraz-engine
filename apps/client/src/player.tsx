@@ -8,6 +8,7 @@ import { highlands, preset } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
 import './player.css'
+import { GameWidgets } from './widgets'
 function cinematic(level: Level): Level {
   return { ...level, graphics: { ...defaultGraphics, ...film } }
 }
@@ -120,6 +121,18 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
       </div>
       {!ended && !pause && !error && (
         <>
+          {level.widgets && (
+            <GameWidgets
+              widgets={level.widgets}
+              hud={hud}
+              press={(w, item) => {
+                const g = active.current?.game
+                if (!g) return
+                g.round.press(w.id, item)
+                if (w.kind === 'menu' && g.round.status === 'playing') setPause(true)
+              }}
+            />
+          )}
           <div
             className="pz-stick"
             onPointerDown={(e) => {
@@ -370,7 +383,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 7'}</small>
+      <small>{error || '.poygame  ·  Motor 8'}</small>
     </div>
   )
 }
