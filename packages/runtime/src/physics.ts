@@ -1,4 +1,5 @@
 import { Body, Box, Sphere, Vec3, World, Material, Plane, SAPBroadphase } from 'cannon-es'
+import { Rig } from './rig.ts'
 import { LandPhysics } from './landPhysics.ts'
 import { type Land, elevation, landLimit } from './land.ts'
 import { Rover } from './vehicle.ts'
@@ -12,6 +13,15 @@ export class Dynamics {
   bodies = new Map<string, BodyInfo>()
   private lookup = new Map<number, string>()
   rover?: Rover
+  rig?: Rig
+  get mount() {
+    return this.rig ?? this.rover
+  }
+  private *streamBodies() {
+    if (this.rig) yield this.rig
+    for (const info of this.bodies.values())
+      if (info !== this.player || !this.rig?.driving) yield info
+  }
   limit = 8
   private boundX = 8
   private entities: Entity[]
@@ -23,7 +33,10 @@ export class Dynamics {
     this.field = level.land
     if (this.field) this.boundX = landLimit(this.field)
     this.limit = level.coast ? 80 : this.boundX
-    this.world = new World({ gravity: new Vec3(0, -(level.gravity ?? 18), 0), allowSleep: true })
+    this.world = new World({
+      gravity: new Vec3(0, -(level.gravity ?? (level.vehicle ? 9.81 : 18)), 0),
+      allowSleep: true,
+    })
     this.world.broadphase = new SAPBroadphase(this.world)
     const ground = new Body({
       shape: level.coast ? new Box(new Vec3(12, 0.5, 90)) : new Plane(),
@@ -42,6 +55,8 @@ export class Dynamics {
     }
     for (const e of level.entities) if (e.visible || e.kind === 'hero') this.add(e)
     this.player = this.bodies.get(level.entities.find((e) => e.kind === 'hero')!.id)!
+    if (level.land && level.vehicle)
+      this.rig = new Rig(this.world, level.land, level.vehicle, this.player.body, level.climate)
     this.grounded =
       this.player.body.position.y <=
       this.player.offset +
@@ -80,7 +95,7 @@ export class Dynamics {
     this.lookup.set(body.id, e.id)
   }
   jump(v: number, force = false) {
-    if (this.rover?.driving) return
+    if (this.mount?.driving) return
     if (this.grounded || force) {
       this.player.body.velocity.y = Math.min(v, 16)
       this.grounded = false
@@ -102,8 +117,8 @@ export class Dynamics {
         this.lookup.delete(info.body.id)
       }
     }
-    const driving = this.rover?.driving
-    const p = driving ? this.rover!.body : this.player.body
+    const driving = this.mount?.driving
+    const p = driving ? this.mount!.body : this.player.body
     this.rover?.input(dt, x, -z)
     const hits = new Set<string>()
     const steps = Math.max(1, Math.ceil(dt * 120))
@@ -113,7 +128,8 @@ export class Dynamics {
         p.velocity.z = z
       }
       if (this.field)
-        this.terrain.update(this.world, this.field, this.entities, this.bodies.values())
+        this.terrain.update(this.world, this.field, this.entities, this.streamBodies())
+      this.rig?.step(dt / steps, x, -z, -this.world.gravity.y)
       this.world.step(dt / steps)
       if (this.rover) {
         const b = this.rover.body

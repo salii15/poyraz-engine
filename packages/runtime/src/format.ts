@@ -1,3 +1,4 @@
+import { rigSchema } from './rigConfig.ts'
 import { climateSchema } from './climate.ts'
 import { landSchema, landLimit } from './land.ts'
 import { graphicsSchema } from './graphics.ts'
@@ -202,6 +203,7 @@ const level = z
     name: text,
     land: landSchema.optional(),
     climate: climateSchema.optional(),
+    vehicle: rigSchema.optional(),
     widgets: widgetsSchema.optional(),
     hud: z
       .strictObject({
@@ -268,6 +270,7 @@ const level = z
         p.land.layers.every((s) =>
           Object.values(s.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
         )) &&
+      (!p.vehicle || (!!p.land && (p.vehicle.kind !== 'boat' || !!p.land.sea))) &&
       (!p.climate || !!(p.land || p.coast)) &&
       !(p.land && (p.coast || p.bake)) &&
       p.entities.every((e) =>
@@ -355,19 +358,20 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime: p.climate
-        ? 9
-        : p.land?.look ||
-            p.widgets?.length ||
-            p.entities.some((e) =>
-              e.graph?.nodes.some((n) =>
-                ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
-              ),
-            )
-          ? 8
-          : p.land || p.hud
-            ? 7
-            : 5,
+      runtime:
+        p.vehicle || p.climate
+          ? 9
+          : p.land?.look ||
+              p.widgets?.length ||
+              p.entities.some((e) =>
+                e.graph?.nodes.some((n) =>
+                  ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
+                ),
+              )
+            ? 8
+            : p.land || p.hud
+              ? 7
+              : 5,
       library: 1,
       level: pruneTextures(playable),
     }),

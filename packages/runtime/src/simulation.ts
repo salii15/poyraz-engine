@@ -49,7 +49,9 @@ export class Round {
     const l = this.level.land
     if (!l) return
     const s = crossing(l.paths, this.x, this.z)
-    const feet = this.physics.player.body.position.y - this.physics.player.offset
+    const feet = this.physics.rig?.driving
+      ? this.physics.rig.body.position.y - 0.5
+      : this.physics.player.body.position.y - this.physics.player.offset
     let zone: typeof this.zone
     if (s && s.edge <= 0) {
       if (s.path.kind === 'road') zone = 'road'
@@ -142,9 +144,10 @@ export class Round {
     this.x = hero.x
     this.z = hero.z
     this.heading = (hero.yaw * Math.PI) / 180
+    if (level.vehicle?.seated) this.physics.rig?.board(this.physics.world, this.physics.player.body)
   }
   toggleVehicle() {
-    const { world, player, rover } = this.physics
+    const { world, player, mount: rover } = this.physics
     if (!rover || this.status !== 'playing') return
     if (rover.toggle(world, player.body, player.offset)) {
       const pos = (rover.driving ? rover.body : player.body).position
@@ -162,7 +165,10 @@ export class Round {
     if (this.elapsed >= this.until) this.message = ''
     for (const e of this.level.entities)
       if (e.visible && e.graph) {
-        if (prev === 0) this.emit(e, 'start')
+        if (prev === 0) {
+          this.emit(e, 'start')
+          if (this.physics.rig?.driving) this.emit(e, 'board')
+        }
         this.emit(e, 'timer', prev)
       }
     if (this.status !== 'playing') return
@@ -175,7 +181,7 @@ export class Round {
       Math.max(1, len)
     this.boosted = Math.max(0, this.boosted - dt)
     if (len > 0.01) this.heading = Math.atan2(dx, dz)
-    const rover = this.physics.rover
+    const rover = this.physics.mount
     const driving = rover?.driving
     const collisions = this.physics.step(
       dt,
