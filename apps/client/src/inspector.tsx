@@ -1,6 +1,8 @@
+import { SectionJump } from './sectionJump'
 import { promote, states, type State } from '@platform/runtime/motion'
 import { useState, useEffect } from 'react'
 import {
+  RotateCcw,
   Box,
   ChevronDown,
   Copy,
@@ -286,6 +288,7 @@ export function Inspector({
           </button>
         )}
       </div>
+      <SectionJump context={terrain ? 'terrain' : world ? 'world' : 'entity-' + e.id} />
       {terrain ? (
         <LandPanel {...terrain} level={level} edit={edit} />
       ) : world ? (
@@ -464,14 +467,33 @@ export function Inspector({
               />
               <small>{hero ? 'Oyuncu' : labels[e.kind]}</small>
             </div>
-            <button title="Nesneye odaklan" aria-label="Nesneye odaklan" onClick={focus}>
+            <button title="Nesneye odaklan (F)" aria-label="Nesneye odaklan" onClick={focus}>
               <Focus />
             </button>
+            {!hero && (
+              <>
+                <button title="Çoğalt (Ctrl+D)" aria-label="Çoğalt" onClick={duplicate}>
+                  <Copy />
+                </button>
+                <button title="Sil (Delete)" aria-label="Sil" onClick={remove}>
+                  <Trash2 />
+                </button>
+              </>
+            )}
           </section>
-          <Motion edit={edit} e={e} level={level} set={set} />
           <section>
             <h3>
               <Move3d /> Dönüşüm
+              <button
+                className="reset-transform"
+                title="Konumu ve dönüşü sıfırla, ölçeği 1 yap"
+                aria-label="Dönüşümü sıfırla"
+                disabled={!e.x && !e.y && !e.z && !e.yaw && e.scale === 1}
+                onClick={() => set({ ...e, x: 0, y: 0, z: 0, yaw: 0, scale: 1 })}
+              >
+                <RotateCcw />
+                Sıfırla
+              </button>
             </h3>
             <div className="xyz">
               {(['x', 'y', 'z'] as const).map((axis, i) => (
@@ -527,6 +549,7 @@ export function Inspector({
               />
             </label>
           </section>
+          <Motion edit={edit} e={e} level={level} set={set} />
           <section>
             <h3>
               <Palette /> Görünüm
@@ -679,18 +702,6 @@ export function Inspector({
               )}
             </details>
           </section>
-          {!hero && (
-            <section className="actions">
-              <button onClick={duplicate}>
-                <Copy />
-                Çoğalt
-              </button>
-              <button onClick={remove}>
-                <Trash2 />
-                Sil
-              </button>
-            </section>
-          )}
         </>
       )}
     </aside>

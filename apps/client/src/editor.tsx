@@ -218,6 +218,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     }
     commit({ level: next, selected: id, version: 1 })
   }
+  useEffect(()=>{
+    if(!interfaceMode && !p.carrier && !collapsed)
+      document.getElementById('node-'+e.id)?.scrollIntoView({block:'nearest'})
+  },[e.id,phone,interfaceMode,collapsed,p.carrier])
   function select(id: string) {
     design(false)
     setDoc({ ...doc, selected: id })
@@ -259,9 +263,6 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     collapse(false)
     openPanel('')
     setPhone('')
-    requestAnimationFrame(() =>
-      document.getElementById('node-' + o.id)?.scrollIntoView({ block: 'nearest' }),
-    )
   }
   function add(kind: Kind, x?: number, z?: number) {
     if (kind === 'hero' || kind === 'model') return
@@ -369,6 +370,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         if (k === 'o') file.current?.click()
         if (k === 'z' || k === 'y') travel(k === 'z' && !ev.shiftKey)
       } else if (ev.key === 'Delete' && !p.carrier) interfaceMode ? designer.remove() : remove()
+      else if (ev.key.toLowerCase()==='f' && !p.carrier && !interfaceMode) {
+        setFocus(crypto.randomUUID())
+        setPhone('')
+      }
       else if (ev.key === 'F5') {
         ev.preventDefault()
         run()
@@ -551,6 +556,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     className={
                       'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
                     }
+                    data-kind={o.kind}
                     key={o.id}
                     id={'node-' + o.id}
                   >
@@ -591,7 +597,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           toggle(false)
           openLand(false)
         }}
-        choose={select}
+        choose={(id)=>{filter('');collapse(false);select(id)}}
         change={update}
         drop={add}
         focus={focus}

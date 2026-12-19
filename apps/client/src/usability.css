@@ -221,3 +221,123 @@
     font-size: 11px;
   }
 }
+
+.studio .inspector {
+  scroll-padding-top: 88px;
+  overscroll-behavior: contain;
+}
+.section-jump {
+  position: sticky;
+  z-index: 2;
+  top: 39px;
+  padding: 4px 12px 7px;
+  display: flex;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.studio .section-jump select {
+  width: 100%;
+  height: 30px;
+  padding: 0 28px 0 32px;
+  background: #202934;
+  color: #c4d5ea;
+  border: 1px solid #344253;
+  cursor: pointer;
+  appearance: none;
+  font-size: 12px;
+}
+.section-jump svg {
+  position: absolute;
+  left: 21px;
+  top: 11px;
+  color: #8ebce6;
+  pointer-events: none;
+}
+.section-jump svg:last-child {
+  left: auto;
+  right: 20px;
+}
+.studio .inspector .entity-name {
+  gap: 3px;
+  padding: 12px;
+}
+.studio .entity-name div:first-child {
+  margin-right: 6px;
+  background: #25303e;
+}
+.studio .entity-name button {
+  padding: 7px;
+}
+.studio .entity-name button[aria-label='Sil']:hover {
+  color: #ff96a3;
+  background: #5b313d;
+}
+.studio .entity-name input:hover {
+  box-shadow: 0 1px #567eac;
+}
+.studio .inspector .reset-transform {
+  margin-left: auto;
+  color: #9fbbd9;
+  padding: 3px 5px;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.studio .reset-transform svg {
+  width: 14px;
+  height: 14px;
+}
+.studio .inspector h3 > svg {
+  color: #8fb6e6;
+}
+.studio .tools3d {
+  border-radius: 8px;
+  background: #131c29ef;
+}
+.studio .tools3d button span {
+  display: none;
+}
+.studio .tools3d button[aria-label='Adımlı düzenleme'][aria-pressed='true'] {
+  background: #59421f;
+  color: #ffce77;
+}
+.studio .node button:first-child svg {
+  color: #92a9c5;
+}
+.studio .node button:first-child :is(.ic-pine, .ic-bush) {
+  color: #68c5a0;
+}
+.studio .node button:first-child .ic-crystal {
+  color: #eac076;
+}
+.studio .node button:first-child :is(.ic-hero, .ic-gate) {
+  color: #bea0ff;
+}
+.studio .node button:first-child :is(.ic-chest, .ic-crate, .ic-fence) {
+  color: #daa27d;
+}
+@media (min-width: 1100px) {
+  .studio .tools3d button span {
+    display: inline;
+    font-size: 11.5px;
+    font-weight: 650;
+  }
+  .studio .tools3d button {
+    gap: 5px;
+  }
+}
+@media (max-width: 355px) {
+  .studio .viewport .tools3d {
+    left: 7px;
+    gap: 2px;
+  }
+  .studio .viewport .tools3d button {
+    padding: 7px;
+  }
+  .studio .viewport .expand {
+    right: 7px;
+  }
+  .studio .phonebar button {
+    font-size: 11px;
+  }
+}

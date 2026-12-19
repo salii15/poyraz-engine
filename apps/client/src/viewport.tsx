@@ -11,6 +11,7 @@ import { make } from '@platform/runtime/presets'
 import * as T from 'three'
 import {
   Activity,
+  Magnet,
   MousePointer2,
   Move,
   RotateCw,
@@ -85,6 +86,7 @@ export function Viewport(props: Props) {
   const terrainInput = useLandPointer(props.instance, props.brush, props.level.land, props.sculpt)
   const live = useRef(props)
   live.current = props
+  const [snap, setSnap] = useState(false)
   const [mode, setMode] = useState<Mode>('select')
   const [error, setError] = useState('')
   const [meter, showMeter] = useState(false)
@@ -198,7 +200,8 @@ export function Viewport(props: Props) {
             k = e.dataTransfer.getData('poyraz') as Kind
           if (!w || !Object.hasOwn(labels, k)) return
           const p = w.ground(w.ray(e.currentTarget, e.clientX, e.clientY))
-          if (p) props.drop(k, round(clamp(p.x, -bound, bound)), round(clamp(p.z, -limit, limit)))
+          const quant = snap || e.shiftKey ? Math.round : round
+          if (p) props.drop(k, clamp(quant(p.x), -bound, bound), clamp(quant(p.z), -limit, limit))
         }}
         onPointerDown={(e) => {
           const w = runtime.current?.world
@@ -233,14 +236,16 @@ export function Viewport(props: Props) {
           const delta = e.clientX - g.x
           if (Math.hypot(delta, e.clientY - g.y) < 4) return
           const next = { ...g.ent }
-          if (g.tool === 'rotate') next.yaw = round((next.yaw + delta) % 360)
-          else if (g.tool === 'size') next.scale = round(clamp(next.scale + delta * 0.013, 0.3, 3))
+          const quant = (value: number, step = 1) =>
+            round(snap || e.shiftKey ? Math.round(value / step) * step : value)
+          if (g.tool === 'rotate') next.yaw = quant(next.yaw + delta, 15) % 360
+          else if (g.tool === 'size')
+            next.scale = clamp(quant(next.scale + delta * 0.013, 0.1), 0.3, 3)
           else {
             const p = w.ground(w.ray(e.currentTarget, e.clientX, e.clientY), next.y)
             if (!p) return
-            const quant = e.shiftKey ? Math.round : round
-            next.x = quant(clamp(p.x - g.offset.x, -bound, bound))
-            next.z = quant(clamp(p.z - g.offset.z, -limit, limit))
+            next.x = clamp(quant(p.x - g.offset.x), -bound, bound)
+            next.z = clamp(quant(p.z - g.offset.z), -limit, limit)
           }
           g.next = next
           w.place(next)
@@ -264,10 +269,19 @@ export function Viewport(props: Props) {
               }}
             >
               <Icon size={17} />
+              <span>{label.split(' ')[0]}</span>
             </button>
           )
         })}
         <em />
+        <button
+          aria-label="Adımlı düzenleme"
+          title="Adımlı düzenleme · 1 birim, 15°, 0,1 ölçek (Shift)"
+          aria-pressed={snap}
+          onClick={() => setSnap(!snap)}
+        >
+          <Magnet />
+        </button>
         <button
           title="Performans"
           aria-label="Performans"
@@ -292,8 +306,8 @@ export function Viewport(props: Props) {
       </div>
       <button
         className="expand"
-        title="Görünümü genişlet"
-        aria-label="Görünümü genişlet"
+        title={props.expanded ? 'Görünümü daralt (Esc)' : 'Görünümü genişlet'}
+        aria-label={props.expanded ? 'Görünümü daralt' : 'Görünümü genişlet'}
         onClick={props.expand}
       >
         {props.expanded ? <Minimize /> : <Maximize />}
@@ -359,7 +373,16 @@ export function Viewport(props: Props) {
         </div>
       ) : (
         <div className="tips">
-          <Orbit size={15} /> Sürükle · Döndür <span />
+          {snap ? (
+            <>
+              <Magnet />1 birim · 15° · 0,1
+            </>
+          ) : (
+            <>
+              <Orbit size={15} /> Sürükle · Döndür
+            </>
+          )}{' '}
+          <span />
           <Mouse size={14} /> Kaydır · Yakınlaş
         </div>
       )}

@@ -8,7 +8,7 @@ test('browse scene previews and filter the asset library in Turkish', async ({ p
   await expect(dock.locator('img')).toHaveCount(15)
   await expect
     .poll(() =>
-      dock.locator('img').evaluateAll((images) => images.every((img) => img.naturalWidth > 0)),
+      dock.locator('img').evaluateAll((images) => images.every((img) => img instanceof HTMLImageElement && img.naturalWidth > 0)),
     )
     .toBe(true)
   await dock.getByPlaceholder('Şablon ara').fill('ucak gemi')
@@ -34,4 +34,17 @@ test('phone library controls fit and remain reachable', async ({ page }) => {
     await bar.getByRole('button', { name: 'Kütüphaneyi kapat' }).click()
     await expect(bar).toBeHidden()
   }
+})
+
+test('jump directly to physics, reset transforms and undo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('Bölüme git').selectOption({ label: 'Fizik' })
+  await expect(page.getByText('Çarpıştırıcı', { exact: true })).toBeInViewport()
+  await page.getByLabel('Bölüme git').selectOption({ label: 'Dönüşüm' })
+  await page.getByLabel('Dönüşümü sıfırla').click()
+  await expect(page.getByLabel('Konum Z')).toHaveValue('0')
+  await page.getByLabel('Geri al', { exact: true }).click()
+  await expect(page.getByLabel('Konum Z')).toHaveValue('3')
+  await page.getByLabel('Adımlı düzenleme').click()
+  await expect(page.getByLabel('Adımlı düzenleme')).toHaveAttribute('aria-pressed', 'true')
 })
