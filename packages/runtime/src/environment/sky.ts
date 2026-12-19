@@ -1,3 +1,4 @@
+import { cloudField, cumulus } from './clouds.ts'
 import * as T from 'three'
 import type { Level } from '../format'
 export const noise = `
@@ -21,6 +22,7 @@ export function atmosphere(light: Level['light'], density: number) {
   const sun = new T.Vector3(-0.52, night ? 0.39 : gold ? 0.135 : 0.64, -1).normalize()
   const haze = new T.Color(night ? 0x455476 : gold ? 0xfec098 : 0xbfdcef)
   const uniforms = {
+    field: { value: cloudField() },
     sun: { value: sun },
     haze: { value: haze },
     time: { value: 0 },
@@ -54,6 +56,7 @@ export function atmosphere(light: Level['light'], density: number) {
   uniform vec3 bolt;
  uniform float time,cover,nightLight,daylight,moon,cloudCost,squall;uniform vec2 flow;
   ${noise}
+  ${cumulus}
   void main(){
     vec3 d=normalize(dir);
     float h=max(0.,d.y);
@@ -70,7 +73,7 @@ export function atmosphere(light: Level['light'], density: number) {
     float cloud=fbm(uv)+.13*noise2d(uv*15.);
     float cirrus=noise2d(uv*vec2(2.,7.)-flow*.45);
     col=mix(col,haze*1.14,smoothstep(.52,.95,cirrus)*.13*daylight*h);
-    if(cloudCost>.5)cloud+=.1*(fbm(uv*5.+flow*.35)-.45);
+
     float solarHalo=exp(-disk*4.)*.22+exp(-disk*24.)*1.2;
     float diskMask=1.-smoothstep(.018,.021,disk);
     col+=glow*daylight*(solarHalo+diskMask*8.)*(1.-cover*.98);
@@ -87,7 +90,8 @@ export function atmosphere(light: Level['light'], density: number) {
     float edge=smoothstep(.52,.79,cloud+cover*.45)*smoothstep(.01,.24,h);
     float shade=1.32-.81*cloud-.31*squall;
     float rim=exp(-disk*4.)*(1.-edge)*daylight;
-    col=mix(col,haze*max(.16,shade)+glow*(.21*exp(-disk)+rim*.77),edge);
+    if(cloudCost>.5&&d.y>-.005)col=banks(d,col,disk);
+    else col=mix(col,haze*max(.16,shade)+glow*(.21*exp(-disk)+rim*.77),edge);
     if(bolt.y>.005&&d.z<-.2&&h>.002){
       float sx=d.x/-d.z-bolt.x;
       float height=d.y/-d.z;
@@ -104,6 +108,7 @@ export function atmosphere(light: Level['light'], density: number) {
   }`,
     }),
   )
+  sky.material.addEventListener('dispose', () => uniforms.field.value.dispose())
   sky.frustumCulled = false
   sky.renderOrder = -100
   return { sky, uniforms }

@@ -25,6 +25,31 @@ export function harmonics(o: Ocean) {
 }
 export const seaState = (wind: number, storm: number) =>
   0.8 + Math.min(1.3, 0.035 * wind + 0.59 * storm)
+// Linear wave particle motion at a submerged hull station. The vertical term
+// is the time derivative of waveHeight, attenuated with depth below the surface.
+export function orbitalVelocity(
+  bands: ReturnType<typeof harmonics>,
+  x: number,
+  z: number,
+  t: number,
+  depth: number,
+  submerged: number,
+) {
+  let vx = 0,
+    vy = 0,
+    vz = 0
+  const shoal = Math.max(0.08, Math.min(1, depth * 0.29))
+  for (const [kx, kz, w, a] of bands) {
+    const k = (w * w) / 9.81,
+      phase = kx * x + kz * z - w * t
+    const scale = shoal * a * w * Math.exp(-k * Math.max(0, submerged))
+    const drift = (scale * Math.sin(phase)) / k
+    vx += kx * drift
+    vz += kz * drift
+    vy -= scale * Math.cos(phase)
+  }
+  return { vx, vy, vz }
+}
 export function waveHeight(
   bands: ReturnType<typeof harmonics>,
   x: number,

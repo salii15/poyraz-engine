@@ -260,6 +260,7 @@ export class Landscape {
     this.last = key
     const low = radius <= 3,
       refresh = this.low !== low
+    this.sky.uniforms.cloudCost.value = low ? 0 : 1
     this.tide(x, z, low)
     this.low = low
     const needed = visibleTiles(this.data, x, z, radius)

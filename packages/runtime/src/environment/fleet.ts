@@ -262,5 +262,30 @@ function pilotShip(beam: number) {
   }
   b.box(steel, 0, 2.33, 2.14, 1.04, 1.65, 0.05)
   b.box(windowTint, 0, 2.61, 2.18, 0.59, 0.58, 0.04)
+  // Rescue rings, davits, mooring equipment and the stern boarding ladder.
+  for (const sign of [-1, 1]) {
+    const x = sign * 1.96
+    b.colorize(
+      new T.TorusGeometry(0.375, 0.082, 8, 24).toNonIndexed().translate(x, 2.12, 8.51),
+      fire,
+    )
+    for (const a of [0, Math.PI / 2, Math.PI, 1.5 * Math.PI])
+      b.box(paint, x + 0.37 * Math.cos(a), 2.12 + 0.37 * Math.sin(a), 8.52, 0.16, 0.16, 0.16)
+    for (const z of [-4.6, 7.35]) {
+      b.box(black, x, 1.54, z, 0.54, 0.12, 0.73)
+      for (const dz of [-0.18, 0.18]) {
+        b.box(steel, x, 1.73, z + dz, 0.14, 0.36, 0.14)
+        b.box(black, x, 1.92, z + dz, 0.24, 0.06, 0.24)
+      }
+    }
+    b.box(black, sign * 0.43, 1.06, 9.11, 0.06, 2.45, 0.06)
+    b.box(steel, sign * 1.13, 6.05, -1.2, 0.044, 1.82, 0.044)
+    for (let i = 0; i < 6; i++)
+      b.box(black, sign * 1.12, 4.12 + 0.1 * i, 2.83 - 0.012 * i, 0.62, 0.052, 0.055)
+    b.disk(paint, sign * 1.68, 5.36, -2.2, 0.24, 0.44, true)
+    b.disk(0xfff8d0, sign * 1.68, 5.36, -2.43, 0.2, 0.035, true)
+  }
+  for (let i = 0; i < 8; i++) b.box(steel, 0, 0.04 + i * 0.3, 9.11, 0.9, 0.055, 0.06)
+  for (let i = 0; i < 7; i++) b.box(steel, 0, 5.37 + i * 0.26, -1.11, 0.89, 0.036, 0.06)
   return b.mesh(0.22, 0.45)
 }

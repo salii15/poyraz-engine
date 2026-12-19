@@ -1,6 +1,6 @@
 import { Vec3, type Body } from 'cannon-es'
 import type { RigConfig } from './rigConfig.ts'
-import { waveHeight, type harmonics } from './ocean.ts'
+import { orbitalVelocity, waveHeight, type harmonics } from './ocean.ts'
 import { elevation, type Land } from './land.ts'
 // Matches environment/sea.ts vertex displacement in world space.
 export function seaSurface(sea: NonNullable<Land['sea']>, x: number, z: number, t: number) {
@@ -23,21 +23,29 @@ export function marine(
   bands: ReturnType<typeof harmonics> | undefined,
   strength: number,
 ) {
-  let immersed = 0
+  let immersed = 0,
+    shoal = 0
+  const current = new Vec3()
   const ship = c.kind === 'ship'
   const stations = ship ? [-7.2, -3.6, 0, 3.6, 7.2] : [-2, 0, 2]
   for (const z of stations)
     for (const side of [-1, 1]) {
       const p = body.pointToWorldFrame(new Vec3(side * c.beam * 0.37, ship ? -1.46 : -0.42, z))
+      const bed = bands ? sea.height - elevation(land, p.x, p.z) : 80
       const depth =
         (bands
-          ? sea.height +
-            sea.swell *
-              strength *
-              waveHeight(bands, p.x, p.z, t, sea.height - elevation(land, p.x, p.z))
+          ? sea.height + sea.swell * strength * waveHeight(bands, p.x, p.z, t, bed)
           : seaSurface(sea, p.x, p.z, t)) - p.y
       if (depth <= 0) continue
       const velocity = body.getVelocityAtWorldPoint(p, new Vec3())
+      if (ship && bands) {
+        const flow = orbitalVelocity(bands, p.x, p.z, t, bed, depth * 0.5)
+        const k = sea.swell * strength
+        velocity.y -= flow.vy * k
+        current.x += flow.vx * k * 0.1
+        current.z += flow.vz * k * 0.1
+        shoal += Math.max(0, 1 - bed / 4) * 0.1
+      }
       const area =
         c.beam *
         (ship ? 1.47 : 0.48) *
@@ -52,6 +60,8 @@ export function marine(
     }
   const v = body.vectorToLocalFrame(body.velocity)
   if (ship) {
+    const water = body.vectorToLocalFrame(current)
+    v.vsub(water, v)
     // Displacement hull with lateral drag at bow and stern and prop wash over the rudder.
     const order = brake ? Math.max(-0.68, Math.min(0.68, v.z * 0.23)) : gas
     const thrust = (order * c.kw * 535) / Math.max(7, Math.abs(v.z))
@@ -69,8 +79,19 @@ export function marine(
       new Vec3(rudder * immersed, 0, -thrust * immersed),
       new Vec3(0, -0.86, 7.8),
     )
-    body.applyLocalForce(new Vec3(0, 0, -v.z * (1550 + 475 * Math.abs(v.z)) * immersed))
-    body.applyForce(wind.scale(24 * wind.length()), new Vec3(0, 2, 0))
+    body.applyLocalForce(
+      new Vec3(0, 0, -v.z * (1550 + 475 * Math.abs(v.z)) * immersed * (1 + shoal * 1.65)),
+    )
+    // Project apparent wind on the wheelhouse sides and the smaller frontal area.
+    const air = body.vectorToLocalFrame(wind.vsub(body.velocity))
+    body.applyLocalForce(
+      new Vec3(24 * air.x * Math.abs(air.x), 0, 9 * air.z * Math.abs(air.z)),
+      new Vec3(0, 2.3, -1.25),
+    )
+    // Speed-dependent squat when clearance decreases.
+    body.applyLocalForce(
+      new Vec3(0, -shoal * Math.min(0.14, 0.0012 * v.z * v.z) * gravity * c.mass, 0),
+    )
     return
   }
   const thrust =

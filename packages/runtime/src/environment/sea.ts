@@ -1,15 +1,17 @@
+import { mirrorUniforms, mirrorShader, planar } from './mirror.ts'
 import * as T from 'three'
 import { noise, type atmosphere } from './sky.ts'
 export function ocean(
   uniforms: ReturnType<typeof atmosphere>['uniforms'],
   swell: number,
   segments = 200,
+  extent = 640,
 ) {
-  const g = new T.PlaneGeometry(640, 640, segments, segments).rotateX(-Math.PI / 2)
+  const g = new T.PlaneGeometry(extent, extent, segments, segments).rotateX(-Math.PI / 2)
   // Keep close hull contacts well sampled and spend fewer vertices at the horizon.
   if (segments !== 200) {
     const p = g.getAttribute('position')
-    const warp = (v: number) => v * (0.22 + (0.78 * Math.abs(v)) / 320)
+    const warp = (v: number) => v * (0.22 + (0.78 * Math.abs(v)) / (extent / 2))
     for (let i = 0; i < p.count; i++) {
       p.setX(i, warp(p.getX(i)))
       p.setZ(i, warp(p.getZ(i)))
@@ -24,6 +26,7 @@ export function ocean(
     new T.ShaderMaterial({
       uniforms: {
         ...uniforms,
+        ...mirrorUniforms(),
         basin: { value: false },
         seaState: { value: 1 },
         coastline: { value: new T.Vector2(1, 6) },
@@ -42,6 +45,7 @@ export function ocean(
     uniform vec3 haze,glow,sun,zenith; uniform vec4 wake; uniform bool basin; uniform vec2 coastline; uniform float seaState,visibilityRange;
     varying float waterDepth,crestHeight;varying vec2 waveSlope;
     ${segments <= 64 ? noise.replace('i<5', 'i<3') : noise}
+    ${mirrorShader}
     float wave(vec2 p){
       return fbm(p*vec2(.7,1.4)+time*vec2(.27,.2))+.33*noise2d(4.*p-time*.45);
     }
@@ -62,7 +66,9 @@ export function ocean(
         water=mix(vec3(.003,.048,.099),vec3(.026,.48,.44),shallow)*haze;
         water=mix(water,vec3(.48,.52,.335)*haze,exp(-d*1.75)*.84);
       }
-      vec3 col=mix(water,mix(haze,zenith,smoothstep(0.,.55,r.y)),.1+.86*f);
+      vec3 env=mix(haze,zenith,smoothstep(0.,.55,r.y));
+      vec3 reflectedLight=mirrorAt(vec3(v.x,v.y,v.z),n.xz*.064,env);
+      vec3 col=mix(water,reflectedLight,.095+.88*f);
       float shine=max(dot(r,sun),0.);
       col+=glow*(.56*pow(shine,38.)+8.*pow(shine,670.));
       if(basin){
@@ -89,5 +95,6 @@ export function ocean(
     }`,
     }),
   )
+  if (segments > 64 && segments !== 200) planar(water, -2, 512, 85)
   return water
 }
