@@ -96,3 +96,43 @@ test('reject orphan, nested, mismatched and duplicate class definitions', () => 
   assert.throws(() => revise(item, make('pine')))
   assert.throws(() => createClass(make('hero'), 'Hero'))
 })
+
+test('updating a class migrates textures, keeping those used by local material overrides', () => {
+  const { doc, item, a, b } = fixture()
+  const image = {
+    name: 'red.png',
+    id: 'a'.repeat(64),
+    data: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1sAAAAASUVORK5CYII=',
+  }
+  const mat = {
+    metalness: 0.5,
+    roughness: 0.8,
+    opacity: 1,
+    emission: '#ffffff',
+    intensity: 0,
+    solid: false,
+    wire: false,
+    maps: { albedo: image.id },
+  }
+  const painted = revise(item, { ...a, material: mat })
+  const next = upgrade(doc, bundle(painted, { ...doc.level, textures: [image] }))
+  assert.equal(next.level.textures?.length, 1)
+  assert.equal(next.level.entities.at(-1)?.material?.maps?.albedo, image.id)
+  const clear = bundle(revise(painted, a), next.level)
+  const reset = upgrade(next, clear)
+  assert.equal(reset.level.textures?.length, 0)
+  const changed = {
+    ...next,
+    level: {
+      ...next.level,
+      entities: next.level.entities.map((e) =>
+        e.id === b.id ? { ...e, material: { ...mat, roughness: 0.1 } } : e,
+      ),
+    },
+  }
+  const updated = upgrade(changed, clear)
+  assert.equal(updated.level.entities.at(-1)?.material?.roughness, 0.1)
+  assert.equal(updated.level.textures?.length, 1)
+  assert.equal(updated.level.entities.at(-2)?.material, undefined)
+  validateSource(updated)
+})

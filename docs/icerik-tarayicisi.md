@@ -22,7 +22,7 @@ Bir kartı çift tıklayarak veya **Önizle** ile büyüt. 3B önizlemeyi sürü
 | Doku | Nesnenin veya satırının üzerine, albedo olarak | Hedefi seç, **Seçime uygula** |
 | Kayıtlı varlık | Sol ağaçtaki klasör | **Klasöre taşı** menüsü |
 
-Uygulanan varlıklar bağımsız kopyalardır. Kütüphanedeki materyali değiştirirsen önceki kopyalar aynı kalır. Sahneye yeni sürümü vermek için tekrar uygula. Animasyon kullanan bir Blueprint için hedefte ilgili klip bulunmalıdır.
+Ortak bir ana nesneye bağlanmak için [Prefab ve Blueprint sınıflarını](prefablar.md) kullan. Standart nesne, materyal ve Blueprint kartları bağımsız kopyalar oluşturur. Kütüphanedeki materyali değiştirirsen önceki kopyalar aynı kalır. Sahneye yeni sürümü vermek için tekrar uygula. Animasyon kullanan bir Blueprint için hedefte ilgili klip bulunmalıdır.
 
 ## Projeler arasında taşı
 
