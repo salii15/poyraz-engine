@@ -26,6 +26,11 @@ export function atmosphere(light: Level['light'], density: number) {
     time: { value: 0 },
     cover: { value: 0 },
     nightLight: { value: night ? 1 : 0 },
+    daylight: { value: night ? 0 : 1 },
+    moon: { value: 1 },
+    cloudCost: { value: 0 },
+    squall: { value: 0 },
+    bolt: { value: new T.Vector3() },
     wake: { value: new T.Vector4(0, 0, 0, 0) },
     flow: { value: new T.Vector2() },
     density: { value: density },
@@ -45,7 +50,8 @@ export function atmosphere(light: Level['light'], density: number) {
       vertexShader: `varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
       fragmentShader: `varying vec3 dir;
   uniform vec3 sun,zenith,glow,haze;
-  uniform float time,cover,nightLight;uniform vec2 flow;
+  uniform vec3 bolt;
+ uniform float time,cover,nightLight,daylight,moon,cloudCost,squall;uniform vec2 flow;
   ${noise}
   void main(){
     vec3 d=normalize(dir);
@@ -61,9 +67,36 @@ export function atmosphere(light: Level['light'], density: number) {
       col+=vec3(.66,.76,1.)*smoothstep(.981,1.,star)*core*nightLight*smoothstep(.04,.45,h);
     }
     float cloud=fbm(uv)+.13*noise2d(uv*15.);
+    float cirrus=noise2d(uv*vec2(2.,7.)-flow*.45);
+    col=mix(col,haze*1.14,smoothstep(.52,.95,cirrus)*.13*daylight*h);
+    if(cloudCost>.5)cloud+=.1*(fbm(uv*5.+flow*.35)-.45);
+    float solarHalo=exp(-disk*4.)*.22+exp(-disk*24.)*1.2;
+    float diskMask=1.-smoothstep(.018,.021,disk);
+    col+=glow*daylight*(solarHalo+diskMask*8.)*(1.-cover*.98);
+    if(daylight<.99&&disk<.16){
+      vec3 east=normalize(cross(sun,vec3(0.,1.,0.)));
+      vec2 local=vec2(dot(d,east),dot(d,cross(east,sun)))/.026;
+      float sphere=sqrt(max(0.,1.-dot(local,local)));
+      float phase=moon*3.14159265;
+      float terminator=smoothstep(-.04,.04,local.x*sin(phase)-sphere*cos(phase));
+      float albedo=.64+.34*noise2d(local*8.);
+      vec3 lunar=vec3(.62,.8,1.)*((terminator*albedo*1.3+.025)*(1.-smoothstep(.95,1.,length(local)))+.31*moon*exp(-disk*33.));
+      col+=lunar*(1.-daylight);
+    }
     float edge=smoothstep(.52,.79,cloud+cover*.45)*smoothstep(.01,.24,h);
-    col=mix(col,haze*(1.32-.81*cloud)+glow*.38*exp(-disk),edge);
-    col+=glow*(.42*exp(-3.*disk)+1.4*exp(-17.*disk)+8.*(1.-smoothstep(.019,.022,disk)))*(1.-.88*edge);
+    float shade=1.32-.81*cloud-.31*squall;
+    float rim=exp(-disk*4.)*(1.-edge)*daylight;
+    col=mix(col,haze*max(.16,shade)+glow*(.21*exp(-disk)+rim*.77),edge);
+    if(bolt.y>.005&&d.z<-.2&&h>.002){
+      float sx=d.x/-d.z-bolt.x;
+      float height=d.y/-d.z;
+      float kink=.11*(noise2d(vec2(height*14.,bolt.z))-.5)+.025*(noise2d(vec2(height*94.,bolt.z))-.5);
+      float path=abs(sx+kink+.22*height);
+      float fork=abs(sx+kink-.1*height+.071);
+      if(height<.22&&height>.085)path=min(path,fork*1.8);
+      float arc=exp(-path*280.)*4.+exp(-path*31.)*.65;
+      col+=vec3(.65,.76,1.)*bolt.y*(arc*(1.-smoothstep(.23,.49,height))+.22*exp(-abs(sx)*4.));
+    }
     gl_FragColor=vec4(col,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

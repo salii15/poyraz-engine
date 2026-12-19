@@ -58,3 +58,14 @@ test('wave spectrum loses amplitude on shoals and ship follows a held course und
   rig.step(1 / 120, 0.25, 0, 9.81)
   assert.equal(rig.courseLock, false)
 })
+
+import { climateDefault, conditions, strike } from '../packages/runtime/src/climate.ts'
+test('thunder follows lightning, automatic weather reaches a storm then clears', () => {
+  const s = strike(0),
+    start = -s.age
+  assert.ok(strike(start + 0.01).flash > 0.8)
+  assert.equal(strike(start + 0.01).rumble, 0)
+  assert.ok(strike(start + s.delay + 0.001).rumble > 0.99)
+  assert.equal(conditions(climateDefault, 360).storm, 1)
+  assert.equal(conditions(climateDefault, 480).storm, 0)
+})

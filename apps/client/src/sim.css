@@ -27,3 +27,22 @@
   width: 15px;
   accent-color: #62cfbf;
 }
+.sky-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.studio .sky-presets button {
+  background: linear-gradient(115deg, #1a3f52, #233042);
+  border: 1px solid #35526a;
+  min-height: 31px;
+  font-size: 12px;
+}
+.sim-panel summary {
+  cursor: pointer;
+  color: #a9d3f6;
+  padding: 6px 0;
+}
+.sim-panel details label {
+  margin: 10px 0;
+}

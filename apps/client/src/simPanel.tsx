@@ -1,4 +1,4 @@
-import { climateDefault, modes, type Climate } from '@platform/runtime/climate'
+import { skies, climateDefault, modes, type Climate } from '@platform/runtime/climate'
 import type { Level } from '@platform/runtime/format'
 import './sim.css'
 type Panel = { level: Level; edit: (p: Level) => void }
@@ -49,6 +49,18 @@ export function ClimatePanel({ level, edit }: Panel) {
       </label>
       {c && (
         <>
+          <div className="sky-presets">
+            {Object.values(skies).map(({ name, ...v }) => (
+              <button
+                key={name}
+                onClick={() =>
+                  set({ ...v, cover: undefined, strength: 'strength' in v ? v.strength : 0.85 })
+                }
+              >
+                {name}
+              </button>
+            ))}
+          </div>
           <label>
             Hava durumu
             <select
@@ -91,6 +103,48 @@ export function ClimatePanel({ level, edit }: Panel) {
             step={0.05}
             on={(strength) => set({ strength })}
           />
+          <details>
+            <summary>Gökyüzü ve atmosfer</summary>
+            <Range
+              title="Ay evresi"
+              value={c.moon ?? 1}
+              max={1}
+              step={0.05}
+              on={(moon) => set({ moon })}
+            />
+            <Range
+              title="Pus yoğunluğu"
+              value={c.haze ?? 0}
+              max={1}
+              step={0.05}
+              on={(haze) => set({ haze })}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={c.cover === undefined}
+                onChange={(e) => set({ cover: e.target.checked ? undefined : 0.5 })}
+              />{' '}
+              Bulutları hava belirlesin
+            </label>
+            {c.cover !== undefined && (
+              <Range
+                title="Bulut örtüsü"
+                value={c.cover}
+                max={1}
+                step={0.05}
+                on={(cover) => set({ cover })}
+              />
+            )}
+            <label>
+              <input
+                type="checkbox"
+                checked={c.lightning !== false}
+                onChange={(e) => set({ lightning: e.target.checked })}
+              />{' '}
+              Şimşek ışığı
+            </label>
+          </details>
           <Range title="Rüzgâr · m/sn" value={c.wind} max={24} on={(wind) => set({ wind })} />
           <Range
             title="Rüzgâr yönü · °"

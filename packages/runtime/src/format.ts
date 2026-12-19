@@ -362,6 +362,11 @@ export function buildGame(p: Level) {
     game.parse({
       version: 1,
       runtime:
+        p.climate?.mode === 'storm' ||
+        p.climate?.moon !== undefined ||
+        p.climate?.lightning !== undefined ||
+        p.climate?.cover !== undefined ||
+        p.climate?.haze !== undefined ||
         p.land?.sea?.ocean ||
         p.vehicle?.kind === 'ship' ||
         p.widgets?.some((w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon')

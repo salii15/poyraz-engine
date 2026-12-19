@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { conditions, particleBudget, type Climate } from './climate'
+import { strike, conditions, particleBudget, type Climate } from './climate'
 import type { atmosphere } from './environment/sky'
 
 function shower(flakes: boolean, low: boolean) {
@@ -57,6 +57,8 @@ export class Weather {
   private snow?: ReturnType<typeof shower>
   private tint = new T.Color()
   private previous = 0
+  private reduced =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   private drift = new T.Vector2()
   update(
     c: Climate,
@@ -75,11 +77,19 @@ export class Weather {
       day = T.MathUtils.smoothstep(altitude, -0.16, 0.27)
     const warmth = 1 - T.MathUtils.smoothstep(Math.abs(altitude), 0, 0.42)
     const over = s.clouds
+    const event = strike(t)
+    const flash = c.lightning === false || this.reduced ? 0 : s.storm * event.flash
+    sky.bolt.value.set(event.azimuth, flash, event.id % 91)
+    sky.moon.value = c.moon ?? 1
+    sky.daylight.value = day
+    sky.cloudCost.value = low ? 0 : 1
+    sky.squall.value = s.storm
     sky.sun.value.set(Math.cos(angle), Math.abs(altitude) * 0.85 + 0.065, -0.42).normalize()
     sun.color.set(0xaccbff).lerp(this.tint.set(0xfff3d7), day).lerp(this.tint.set(0xff8541), warmth)
-    sun.intensity = (0.23 + day * 3.65) * (1 - 0.84 * over)
+    sun.intensity =
+      (0.23 * (c.moon ?? 1) * (1 - day) + day * 3.88) * (1 - 0.84 * over) * (1 - 0.57 * s.storm)
     ambient.color.set(0x6689d4).lerp(this.tint.set(0xcbe1ff), day)
-    ambient.intensity = 0.22 + day * 1.32
+    ambient.intensity = (0.22 + day * 1.32) * (1 - 0.61 * s.storm) + flash * 1.85
     ambient.groundColor.set(0x978879)
     sky.zenith.value
       .set(0x070c24)
@@ -90,6 +100,8 @@ export class Weather {
       .lerp(this.tint.set(0xc4e1f6), day)
       .lerp(this.tint.set(0xffac73), warmth * 0.83)
       .lerp(this.tint.set(0x9aa8b6).multiplyScalar(0.09 + day), over)
+    sky.zenith.value.multiplyScalar(1 - 0.79 * s.storm).addScalar(flash * 0.23)
+    sky.haze.value.multiplyScalar(1 - 0.56 * s.storm).addScalar(flash * 0.33)
     sky.glow.value.copy(sun.color).multiplyScalar(0.45 * sun.intensity)
     sky.nightLight.value = (1 - day) * (1 - over)
     sky.cover.value = over
@@ -98,10 +110,13 @@ export class Weather {
     this.drift.x += s.windX * dt
     this.drift.y += s.windZ * dt
     sky.flow.value.copy(this.drift).multiplyScalar(-0.003)
-    const obscurity = 0.48 * s.rain + 0.6 * s.snow + 0.1 * over
+    const obscurity = Math.min(
+      0.67,
+      0.34 * s.rain + 0.43 * s.snow + 0.08 * over + 0.09 * s.storm + 0.27 * (c.haze ?? 0),
+    )
     if (scene.fog) {
       scene.fog.color.copy(sky.haze.value)
-      if (scene.fog instanceof T.Fog) scene.fog.far = range * (1 - obscurity)
+      if (scene.fog instanceof T.Fog) scene.fog.far = Math.max(46, range * (1 - obscurity))
       else if (scene.fog instanceof T.FogExp2) scene.fog.density = baseFog + 0.024 * obscurity
     }
     sky.density.value = baseFog + 0.024 * obscurity
