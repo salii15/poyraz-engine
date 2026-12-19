@@ -2,6 +2,10 @@
 
 **Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
 
+**Aşama 54–57** · [Güverte editörü ve iniş eğitimi](docs/poyraz-07.md) · [Studio projesi](examples/Poyraz-07.poyproj) · [Arcade paketi](examples/Poyraz-07.poygame)
+
+![Poyraz 07 düzenleyicisi](docs/guverte-studio.jpg)
+
 **Aşama 50–53** · [Poyraz 07 uçuş demosu, kontroller ve görsel hedef analizi](docs/poyraz-07.md) · [Yerel sunucuda oyna](http://localhost:5173/?carrier) · [Ekonomik profil](http://localhost:5173/?carrier&eco)
 
 ![Poyraz 07 uçuş güvertesi](docs/poyraz07-guverte.jpg)

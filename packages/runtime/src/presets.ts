@@ -6,6 +6,15 @@ import { climateDefault } from './climate.ts'
 import { alpineLook, landSchema, trail } from './land.ts'
 import { defaultGraphics } from './graphics.ts'
 import { labels, type Kind, type Level, type Entity, type Rule } from './format.ts'
+import { standard, type CarrierConfig } from './carrier/config.ts'
+export function carrierLevel(config: CarrierConfig = standard): Level {
+  const level = preset('forest', true)
+  level.name = 'Poyraz 07'
+  level.goal = 0
+  level.carrier = { ...config }
+  level.entities[0]!.name = 'Pilot'
+  return level
+}
 const defaults: Record<Kind, [string, Rule]> = {
   model: ['#ffffff', 'block'],
   hero: ['#ff9f25', 'none'],

@@ -1,7 +1,7 @@
 import { film, defaultGraphics, profiles, budget, type Graphics } from '@platform/runtime/graphics'
 import { coast } from './coast'
 import { install, listGames, forget } from './installed'
-import { useState, useRef, useEffect } from 'react'
+import { lazy, Suspense, useState, useRef, useEffect } from 'react'
 import { Engine } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
 import { highlands, preset, training } from '@platform/runtime/presets'
@@ -22,7 +22,18 @@ import { GameWidgets } from './widgets'
 function cinematic(level: Level): Level {
   return { ...level, graphics: { ...defaultGraphics, ...film } }
 }
-export function Player({ level, close }: { level: Level; close: () => void }) {
+const CarrierGame = lazy(() => import('./carrier').then((m) => ({ default: m.Carrier })))
+type PlayProps = { level: Level; close: () => void }
+export function Player({ level, close }: PlayProps) {
+  if (level.carrier)
+    return (
+      <Suspense fallback={<div className="pz-play">Uçuş yükleniyor…</div>}>
+        <CarrierGame title={level.name} close={close} config={level.carrier} />
+      </Suspense>
+    )
+  return <ScenePlayer level={level} close={close} />
+}
+function ScenePlayer({ level, close }: PlayProps) {
   const screen = useRef<HTMLCanvasElement>(null)
   const active = useRef<{ game: World; engine: Engine } | null>(null)
   const ui = level.hud
@@ -547,7 +558,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 10'}</small>
+      <small>{error || '.poygame  ·  Motor 11'}</small>
     </div>
   )
 }

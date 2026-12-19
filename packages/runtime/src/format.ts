@@ -199,9 +199,11 @@ const entity = z.strictObject({
     })
     .optional(),
 })
+import { carrierSchema } from './carrier/config.ts'
 const level = z
   .strictObject({
     name: text,
+    carrier: carrierSchema.optional(),
     land: landSchema.optional(),
     climate: climateSchema.optional(),
     audio: audioSchema.optional(),
@@ -307,6 +309,7 @@ const game = z.strictObject({
     z.literal(8),
     z.literal(9),
     z.literal(10),
+    z.literal(11),
   ]),
   library: z.literal(1),
   level,
@@ -314,6 +317,10 @@ const game = z.strictObject({
 export type Source = z.infer<typeof project>
 
 export function checkPlayable(p: Level) {
+  if (p.carrier) {
+    carrierSchema.parse(p.carrier)
+    return
+  }
   const active = p.entities.filter((e) => e.visible)
   if (!active.some((e) => e.kind === 'hero')) throw Error('Gezgini görünür yapın.')
   const hasOp = (op: string) =>
@@ -363,16 +370,17 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime:
-        p.audio ||
-        p.climate?.mode === 'storm' ||
-        p.climate?.moon !== undefined ||
-        p.climate?.lightning !== undefined ||
-        p.climate?.cover !== undefined ||
-        p.climate?.haze !== undefined ||
-        p.land?.sea?.ocean ||
-        p.vehicle?.kind === 'ship' ||
-        p.widgets?.some((w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon')
+      runtime: p.carrier
+        ? 11
+        : p.audio ||
+            p.climate?.mode === 'storm' ||
+            p.climate?.moon !== undefined ||
+            p.climate?.lightning !== undefined ||
+            p.climate?.cover !== undefined ||
+            p.climate?.haze !== undefined ||
+            p.land?.sea?.ocean ||
+            p.vehicle?.kind === 'ship' ||
+            p.widgets?.some((w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon')
           ? 10
           : p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
             ? 9
@@ -422,6 +430,8 @@ export async function openProject(file: Blob) {
 export async function openGame(file: Blob) {
   const result = game.safeParse(await read(file, 'PZG1'))
   if (!result.success) throw Error('Oyun paketi bu motorla uyumlu değil.')
+  if (result.data.level.carrier && result.data.runtime !== 11)
+    throw Error('Güverte projesi Motor 11 gerektirir.')
   checkPlayable(result.data.level)
   return result.data.level
 }

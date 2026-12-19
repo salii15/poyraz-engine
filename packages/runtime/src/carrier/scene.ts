@@ -144,6 +144,7 @@ export function theatre(
     return sprite
   }
   const flames: T.Sprite[] = []
+  const rings: T.Object3D[] = []
   const cores: T.MeshBasicMaterial[] = []
   for (const s of [-1, 1]) {
     const nozzle = new T.Mesh(
@@ -158,7 +159,7 @@ export function theatre(
       band.position.z = 0.008
       nozzle.add(band)
     }
-    for (const ring of nozzle.children) ring.visible = config.exhaust > 0
+    rings.push(...nozzle.children)
     cores.push(nozzle.material)
     nozzle.position.set(s * 0.93, 2.22, 7.85)
     jet.root.add(nozzle)
@@ -181,7 +182,7 @@ export function theatre(
   }
   resize()
   window.addEventListener('resize', resize)
-  function draw(s: Sortie, view: number, front: number) {
+  function draw(s: Sortie, view: number, front: number, live: CarrierConfig = config) {
     const t = s.time,
       climate = fronts[front]!
     const m = deckMotion(t, s.waveGain)
@@ -210,7 +211,8 @@ export function theatre(
     jet.root.visible = view !== 2
     panel.frame.visible = view === 2
     if (view === 2) panel.draw(s)
-    const heat = plume.update(t, s.power, config.exhaust)
+    for (const ring of rings) ring.visible = live.exhaust > 0
+    const heat = plume.update(t, s.power, live.exhaust)
     for (const core of cores)
       core.color.setRGB(0.15 + heat * 3, 0.04 + heat * 0.65, 0.02 + heat * 0.24)
     for (const f of flames) {
@@ -268,7 +270,7 @@ export function theatre(
     water.position.z = Math.round(camera.position.z / 4) * 4
     u.time.value = t
     const state = weather.update(climate, t, u, sun, ambient, scene, 4000, low, 0.0003)
-    glass(t, state.rain * config.glass, s.speed, view === 2)
+    glass(t, state.rain * live.glass, s.speed, view === 2)
     u.density.value = 0.00041 + 0.00046 * state.storm
     u.sun.value.set(-0.05, 0.22, -1).normalize()
     u.zenith.value.set(front === 2 ? 0x426f96 : 0x253d50)
@@ -287,6 +289,7 @@ export function theatre(
   }
   return {
     draw,
+    resize,
     dispose() {
       window.removeEventListener('resize', resize)
       scene.traverse((o) => {
@@ -306,6 +309,9 @@ export function theatre(
       })
       maps?.dispose()
       sun.shadow.dispose()
+      // Studio can reuse this canvas for a different preset. Clear the unpack flags
+      // left by CanvasTexture before Three creates the next renderer's 3D textures.
+      renderer.resetState()
       renderer.dispose()
     },
   }

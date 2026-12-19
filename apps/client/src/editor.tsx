@@ -1,3 +1,4 @@
+import { Hangar } from './hangar'
 import { Workbar, useLayout, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
@@ -58,6 +59,7 @@ import {
 import { SceneKit } from './sceneKit'
 import { CarFront, Plane, Ship } from 'lucide-react'
 import {
+  carrierLevel,
   training,
   make,
   preset,
@@ -101,6 +103,7 @@ const library: Kind[] = [
   'spike',
 ]
 const templates = [
+  ['carrier','Poyraz 07 · Uçak gemisi'],
   ['coast', 'Kıyı Tatbikatı'],
   ['land', 'Çam Geçidi'],
   ['ridge', 'Kuzey Sırtı'],
@@ -386,10 +389,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         if (!['s', 'z', 'y', 'd', 'o'].includes(k)) return
         ev.preventDefault()
         if (k === 's') void download()
-        if (k === 'd') interfaceMode ? designer.duplicate() : duplicate()
+        if (k === 'd' && !p.carrier) interfaceMode ? designer.duplicate() : duplicate()
         if (k === 'o') file.current?.click()
         if (k === 'z' || k === 'y') travel(k === 'z' && !ev.shiftKey)
-      } else if (ev.key === 'Delete') interfaceMode ? designer.remove() : remove()
+      } else if (ev.key === 'Delete' && !p.carrier) interfaceMode ? designer.remove() : remove()
       else if (ev.key === 'F5') {
         ev.preventDefault()
         run()
@@ -402,6 +405,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     o.name.toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr')),
   )
   const showTemplates = () => {
+    if(p.carrier){openPanel('newScene');return}
     design(false)
     openPanel('')
     setTab('templates')
@@ -493,6 +497,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           }}
         />
       </header>
+      {p.carrier ? <Hangar config={p.carrier} apply={carrier=>change({...p,carrier})} playing={playing} run={run}/> : <>
       <Workbar
         {...layout}
         active={
@@ -765,6 +770,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     key={t}
                     className={'tile template ' + t}
                     onClick={() =>
+                      t==='carrier'?propose(source(carrierLevel())):
                       t === 'truck' || t === 'plane' || t === 'boat' || t === 'ship'
                         ? propose(source(training(t)))
                         : t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
@@ -780,7 +786,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   >
                     {t === 'empty' ? (
                       <Plus />
-                    ) : t === 'truck' ? (
+                    ) : t === 'carrier' ? <Plane/> : t === 'truck' ? (
                       <CarFront />
                     ) : t === 'plane' ? (
                       <Plane />
@@ -822,6 +828,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           </button>
         ))}
       </div>
+      </>}
       {panel && (
         <div
           className="shade"
@@ -899,6 +906,12 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
                 <X />
               </button>
+              {panel==='newScene'&&<>
+               <h2>Yeni proje</h2>
+               <button onClick={()=>propose(source(carrierLevel()))}>Poyraz 07 · Uçak gemisi</button>
+               <button onClick={()=>propose(source(preset('forest',true)))}>Boş sahne</button>
+               <button onClick={()=>propose(source(training('ship')))}>Fener Boğazı</button>
+              </>}
               {panel === 'kit' && (
                 <SceneKit
                   level={p}

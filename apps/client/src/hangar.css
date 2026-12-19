@@ -1,0 +1,134 @@
+.studio .hangar {
+  grid-area: 2/1/-1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 315px;
+  min-height: 0;
+  min-width: 0;
+  background: #10151b;
+  color: #e7eef5;
+  gap: 2px;
+}
+.bay-view {
+  position: relative;
+  min-height: 0;
+  isolation: isolate;
+}
+.bay-view canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: -1;
+}
+.bay-cam,
+.bay-info {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.bay-cam {
+  top: 12px;
+  width: max-content;
+  background: #081321b8;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+.bay-info {
+  bottom: 12px;
+  justify-content: space-between;
+}
+.bay-info span {
+  font: 11px monospace;
+  letter-spacing: 1.6px;
+  color: white;
+  text-shadow: 0 1px 5px #000;
+}
+.studio .hangar .bay-view button {
+  color: #edf6ff;
+  background: #0d1925bb;
+  padding: 6px 10px;
+}
+.studio .hangar button[aria-pressed='true'] {
+  background: #235c82;
+  border-color: #67c9fc;
+}
+.bay-settings {
+  background: #191e25;
+  overflow: auto;
+  padding: 14px;
+  touch-action: pan-y;
+}
+.bay-settings h2,
+.bay-settings h3 {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.bay-settings h3 {
+  font-size: 13px;
+  margin: 14px 0;
+  padding-top: 12px;
+  border-top: 1px solid #313941;
+}
+.bay-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 5px;
+  margin: 11px 0;
+}
+.bay-settings input[type='range'] {
+  flex: 1 0 100%;
+  width: 100%;
+  height: 14px;
+  accent-color: #71c7ff;
+}
+.bay-settings input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  accent-color: #60aeff;
+}
+.bay-settings output {
+  font: 12px monospace;
+  color: #97d6ff;
+}
+.bay-settings p {
+  color: #a2b0bf;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.bay-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.bay-settings .primary {
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 760px) {
+  .studio .hangar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(165px, 42%) minmax(0, 1fr);
+  }
+  .bay-cam {
+    left: 5px;
+    top: 5px;
+    padding: 3px;
+  }
+  .studio .hangar .bay-view button {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .bay-info {
+    bottom: 6px;
+  }
+}
