@@ -57,7 +57,7 @@ export function HeightImport({ level, edit }: Props) {
           {(['amplitude', 'offset'] as const).map((k) => (
             <label key={k} className="land-slider">
               {k === 'amplitude' ? 'Yükseklik farkı' : 'Taban kotu'}
-              <output>{map[k]} m</output>
+              <output>{Number(map[k].toFixed(2))} m</output>
               <input
                 type="range"
                 min={k === 'offset' ? -60 : 0}

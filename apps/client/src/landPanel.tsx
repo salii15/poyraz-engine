@@ -1,3 +1,4 @@
+import { LandGenerator } from './landGenerator'
 import { PathPanel } from './pathPanel'
 import {
   Spline,
@@ -143,6 +144,7 @@ export function LandPanel({
         {tool('pan')}
         {tool('orbit')}
       </div>
+      <LandGenerator land={land} save={(land) => edit({ ...level, land })} />
       <PathPanel
         brush={brush}
         apply={apply}

@@ -44,3 +44,54 @@ test('UI rejects invalid geometry, duplicate ids and non-click events', () => {
   w.graph!.nodes[0]!.op = 'timer'
   assert.ok(!widgetsSchema.safeParse([w]).success)
 })
+import {
+  generate,
+  recipe,
+  applyRelief,
+  talus,
+  hydraulic,
+  forms,
+} from '../packages/runtime/src/erosion.ts'
+import { landSchema, lattice } from '../packages/runtime/src/land.ts'
+import { dab, defaultBrush } from '../packages/runtime/src/brush.ts'
+import { heightSchema } from '../packages/runtime/src/height.ts'
+test('both erosion passes conserve material and smooth a steep ridge', () => {
+  const f = Float32Array.from(
+    { length: 4096 },
+    (_, i) => Math.abs((i % 64) - 32) + Math.cos(i * 0.13),
+  )
+  const mass = () => f.reduce((a, b) => a + b, 0),
+    start = mass(),
+    original = f.slice()
+  hydraulic(f, 64, 1, 80, 76)
+  assert.ok(Math.abs(mass() - start) < 0.01)
+  assert.notDeepEqual(original, f)
+  const peak = Math.max(...f)
+  talus(f, 64, 1, 28, 8)
+  assert.ok(Math.abs(mass() - start) < 0.01)
+  assert.ok(Math.max(...f) < peak)
+})
+test('reproducible generated and eroded surfaces round trip as 16-bit heights', () => {
+  const l = landSchema.parse({ size: 256 })
+  const config = { ...recipe, resolution: 257 as const }
+  const a = generate(l, config)
+  assert.equal(generate(l, config).map.data === a.map.data, true)
+  assert.notEqual(generate(l, { ...config, seed: 212 }).map.data === a.map.data, true)
+  for (const form of Object.keys(forms) as (keyof typeof forms)[]) {
+    const { field, map } = generate(l, { ...config, form })
+    assert.ok(heightSchema.safeParse(map).success)
+    const m = applyRelief(l, map, false)
+    assert.ok(Math.abs(lattice(m, 0, 0) - field[128 * 257 + 128]!) < 0.002)
+  }
+})
+test('erosion of existing heights keeps paint, scatter and the undo snapshot', () => {
+  const base = landSchema.parse({ size: 256, relief: 0 })
+  const hill = dab(base, defaultBrush, { x: 0, z: 0 }, 0)
+  const l = dab(hill, { ...defaultBrush, mode: 'paint' }, { x: 0, z: 0 }, 0)
+  const { map } = generate(l, { ...recipe, form: 'current', resolution: 257, rain: 0, thermal: 0 })
+  const m = applyRelief(l, map, true)
+  assert.ok(l.tiles['0,0']!.heights)
+  assert.equal(m.tiles['0,0']!.heights, undefined)
+  assert.deepEqual(m.tiles['0,0']!.paint, l.tiles['0,0']!.paint)
+  assert.ok(Math.abs(lattice(m, 0, 0) - lattice(l, 0, 0)) < 0.001)
+})

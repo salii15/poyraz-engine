@@ -49,3 +49,33 @@ test('drag, resize, connect click graph and play the published HUD', async ({ pa
   await page.screenshot({ path: test.info().outputPath('inventory.png') })
   expect(errors).toEqual([])
 })
+test('worker generates and erodes a new heightmap, reuses it and supports undo', async ({
+  page,
+}) => {
+  test.setTimeout(160000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.text().includes('GL_INVALID')) errors.push(m.text().slice(0, 550))
+  })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Arazi tasarımı')
+  await click('Çam Geçidi')
+  await click('Projeyi aç')
+  await page.locator('.terrain-lab summary').click()
+  await page.getByLabel('Yer şekli').selectOption('mesa')
+  await click('Kabartmayı önizle')
+  await expect(page.getByLabel('Kabartma önizlemesi')).toBeVisible({ timeout: 20000 })
+  await click('Araziye uygula')
+  await expect(page.locator('.terrain-import summary')).toContainText('513')
+  await page.getByLabel('Yer şekli').selectOption('current')
+  await click('Kabartmayı önizle')
+  await click('Araziye uygula')
+  await click('Geri al')
+  await page.locator('.terrain-import summary').click()
+  await expect(page.locator('.terrain-import')).toContainText('Katmanlı kanyon')
+  await click('Geri al')
+  await expect(page.locator('.terrain-import summary')).not.toContainText('513')
+  expect(errors).toEqual([])
+})

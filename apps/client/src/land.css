@@ -256,3 +256,37 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+.terrain-lab canvas {
+  display: block;
+  width: 100%;
+  max-width: 256px;
+  aspect-ratio: 1;
+  margin: auto;
+  border: 1px solid #546378;
+  border-radius: 4px;
+}
+.terrain-seed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.studio .terrain-seed input {
+  background: #151a21;
+  flex: 1;
+  padding: 6px;
+}
+.studio .terrain-seed button {
+  background: #314255;
+  padding: 5px;
+}
+.studio .terrain-lab .primary {
+  width: 100%;
+  padding: 9px;
+}
+.studio .terrain-lab select {
+  max-width: 65%;
+}
+.terrain-lab [role='alert'] {
+  color: #ffb287;
+}
