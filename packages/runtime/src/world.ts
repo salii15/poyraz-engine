@@ -69,7 +69,7 @@ export class World implements GameModule {
   }
   private radius() {
     const q = budget(this.level.graphics ?? defaultGraphics, this.mobile)
-    return q.low ? 3 : this.mobile ? 4 : q.high ? 6 : 5
+    return q.low || (this.mobile && this.level.land?.look) ? 3 : this.mobile ? 4 : q.high ? 6 : 5
   }
   bake(resolution: NonNullable<Level['bake']>['resolution']) {
     const direction = this.sunDirection
@@ -521,7 +521,9 @@ export class World implements GameModule {
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
     const sky = this.landscape?.sky.uniforms ?? this.coast?.uniforms
-    if (this.level.climate && sky)
+    const weather =
+      this.level.climate &&
+      sky &&
       this.weather?.update(
         this.level.climate,
         t,
@@ -538,6 +540,7 @@ export class World implements GameModule {
         cam = this.perspective
       const x = this.editing ? this.view.x : hero.x,
         z = this.editing ? this.view.z : hero.z
+      land.climate(t, weather)
       land.update(x, z, this.radius())
       land.sky.uniforms.time.value = t
       const y = elevation(this.level.land, x, z)

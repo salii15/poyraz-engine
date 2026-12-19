@@ -85,7 +85,11 @@ export class Landscape {
   }
   private caves = new Caverns()
   private water: Waterways
-  private vegetation = new Vegetation()
+  private vegetation: Vegetation
+  climate(t: number, s?: { rain: number; snow: number; windX: number; windZ: number }) {
+    this.soil.cover.set(s?.rain ?? 0, s?.snow ?? 0)
+    this.vegetation.wind.set(s?.windX ?? 0, s?.windZ ?? 0, t)
+  }
   private entities: Level['entities']
   private soil: Soil
   private low = false
@@ -131,6 +135,7 @@ export class Landscape {
     this.entities = level.entities
     this.data = level.land!
     this.soil = new Soil(this.data)
+    this.vegetation = new Vegetation(this.soil.texture, this.soil.cover)
     this.sky = atmosphere(level.light, 0.008)
     this.ring.visible = false
     this.ring.frustumCulled = false

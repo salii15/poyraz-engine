@@ -85,7 +85,7 @@ export function spruce(far: boolean) {
         vertex((k * Math.PI) / 3, top ? 5.2 : -0.62, top ? 0.022 : 0.145, 0, 0.5, 0.24, 0.82)
     join()
   }
-  const levels = far ? 8 : 13,
+  const levels = far ? 6 : 13,
     count = far ? 5 : 7
   const tips = new T.Color('#86a060')
   for (let i = 0; i < levels; i++)
@@ -102,6 +102,23 @@ export function spruce(far: boolean) {
       for (const k of [-1, 1]) vertex(angle, y, 0, k * spread, k < 0 ? 0 : 1, 0, 0.36)
       for (const k of [-1, 1]) vertex(angle, end + k * tilt, r, k * spread, k < 0 ? 0 : 1, 1, 1.1)
       join()
+      if (!far && j % 2 === 0) {
+        // Secondary fans droop below the main tier and break the radial outline.
+        const direction = angle + (0.38 + 0.24 * variation) * (i % 2 ? 1 : -1)
+        for (const k of [-1, 1])
+          vertex(direction, y - 0.06, r * 0.18, k * spread * 0.42, k < 0 ? 0 : 1, 0, 0.49)
+        for (const k of [-1, 1])
+          vertex(
+            direction,
+            end - 0.28 + k * 0.17,
+            r * 0.94,
+            k * spread * 0.42,
+            k < 0 ? 0 : 1,
+            1,
+            0.86,
+          )
+        join()
+      }
     }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))

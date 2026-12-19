@@ -1,3 +1,4 @@
+import { meadow, surfaceResponse } from './understory.ts'
 import * as T from 'three'
 import { spruce, needles, crag } from './spruce.ts'
 import { hash, type Land } from './land.ts'
@@ -93,10 +94,24 @@ function boulder() {
 }
 export class Vegetation {
   material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: T.DoubleSide })
+  readonly wind = new T.Vector3()
+  private grass = this.material.clone()
+  private rock = this.material.clone()
+  private tree = this.material.clone()
+  private grain: T.Texture
+  private cover: T.Vector2
+  constructor(grain: T.Texture, cover: T.Vector2) {
+    this.grain = grain
+    this.cover = cover
+    surfaceResponse(this.grass, 'grass', this.wind, cover, grain)
+    surfaceResponse(this.tree, 'tree', this.wind, cover, grain)
+    surfaceResponse(this.rock, 'rock', this.wind, cover, grain)
+  }
   private shapes = {
     trees: treeOrGrass(true, false),
     pine: treeOrGrass(true, true),
     grass: treeOrGrass(false, false),
+    meadow: meadow(),
     rocks: boulder(),
   }
   private foliage?: T.MeshStandardMaterial
@@ -111,6 +126,7 @@ export class Vegetation {
         vertexColors: true,
         roughness: 0.94,
       })
+      surfaceResponse(this.foliage, 'tree', this.wind, this.cover, this.grain)
     }
     return this.fine
   }
@@ -135,18 +151,28 @@ export class Vegetation {
       if (!points.length) continue
       const detailed = l.look?.conifers
       const shape =
-        kind === 'trees' && detailed
-          ? far || low
-            ? this.forest().far
-            : this.forest().near
-          : kind === 'rocks' && detailed && !low && !far
-            ? this.forest().rocks
-            : kind === 'trees' && (far || low)
-              ? this.shapes.pine
-              : this.shapes[kind]
+        grass && detailed && !low
+          ? this.shapes.meadow
+          : kind === 'trees' && detailed
+            ? far || low
+              ? this.forest().far
+              : this.forest().near
+            : kind === 'rocks' && detailed && !low && !far
+              ? this.forest().rocks
+              : kind === 'trees' && (far || low)
+                ? this.shapes.pine
+                : this.shapes[kind]
       const mesh = new T.InstancedMesh(
         shape,
-        kind === 'trees' && detailed ? this.foliage! : this.material,
+        grass
+          ? this.grass
+          : kind === 'trees'
+            ? detailed
+              ? this.foliage!
+              : this.tree
+            : detailed && !far && !low
+              ? this.rock
+              : this.material,
         points.length,
       )
       mesh.name = kind
@@ -172,6 +198,9 @@ export class Vegetation {
     this.foliage?.map?.dispose()
     this.foliage?.dispose()
     if (this.fine) for (const g of Object.values(this.fine)) g.dispose()
+    this.grass.dispose()
+    this.rock.dispose()
+    this.tree.dispose()
     this.material.dispose()
     for (const g of Object.values(this.shapes)) g.dispose()
   }

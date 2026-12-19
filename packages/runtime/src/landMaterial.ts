@@ -48,7 +48,8 @@ function grain() {
 }
 export class Soil {
   material = new T.MeshStandardMaterial({ roughness: 1 })
-  private texture = grain()
+  readonly texture = grain()
+  readonly cover = new T.Vector2()
   maps = new SoilMaps()
   private colors = [new T.Color(), new T.Color(), new T.Color(), new T.Color()]
   private geology = new T.Vector4()
@@ -75,6 +76,7 @@ export class Soil {
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
         ...this.maps.uniforms,
+        deposit: { value: this.cover },
         soilNoise: { value: this.texture },
         soilGeology: { value: this.geology },
         soilColors: { value: this.colors },
@@ -102,7 +104,7 @@ export class Soil {
         uniform vec3 soilColors[4];
         uniform highp sampler2DArray soilBase,soilN,soilORM;
         uniform vec4 soilFlags[4];
-        uniform sampler2D soilNoise; uniform vec4 soilGeology;
+        uniform vec2 deposit;uniform sampler2D soilNoise; uniform vec4 soilGeology;
         uniform vec4 soilRough,soilRepeat,soilDepth;
       ` +
         shader.fragmentShader.replace(
@@ -149,7 +151,13 @@ export class Soil {
           float seam=vTerrain.y*.84+dot(vTerrain.xz,vec2(.079,-.125))+macro.r*.71+stone*.21;
           float crack=1.-smoothstep(.028,.16,abs(fract(seam)-.5));
           float cliff=soilGeology.x*w.z;
-          flake=(stone*.145-crack*.048)*cliff;
+          vec4 scatter=texture2D(soilNoise,mat2(.79,.61,-.61,.79)*p*.83+macro.ga*.06);
+          float pebble=smoothstep(.62,.84,scatter.g)*(w.y+w.z*.46);
+          float humus=w.x*smoothstep(.43,.71,macro.a*.57+scatter.a*.43);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.21,.165)*(.76+scatter.b),pebble);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.083,.059,.032)*(.47+scatter.r),humus*.58);
+          
+          flake=.021*pebble+(stone*.145-crack*.048)*cliff;
           float proximity=1.-smoothstep(0.,1.4,vTerrain.y-soilGeology.z);
           float moisture=clamp(soilGeology.y*(.42+macro.b*.83)+proximity*.65,0.,1.)*(1.-w.w);
           diffuseColor.rgb*=mix(1.,.52+stone-.44*crack,cliff)*mix(.78,1.19,macro.g)*(1.-moisture*.43);
@@ -161,6 +169,11 @@ export class Soil {
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.049,.056)*(.55+grains.x)+vec3(.72,.68,.5)*stripe,asphalt);
         metalnessFactor*=1.-asphalt;
         roughnessFactor=mix(clamp(roughnessFactor,.04,1.),.82,asphalt);
+        float skySide=inverseTransformDirection(normal,viewMatrix).y;
+        float wet=deposit.x*smoothstep(.14,1.,skySide)*(.73+.27*macro.b);
+        float snow=deposit.y*smoothstep(.24,.82,skySide+.35*(macro.a-.5))*(1.-.42*asphalt);
+        diffuseColor.rgb=mix(diffuseColor.rgb*(1.-wet*.48),vec3(.77,.85,.94)*(.73+grains.a*.48),snow);
+        roughnessFactor=mix(mix(roughnessFactor,.105,wet),.87,snow);
         vec3 axisX=mat3(viewMatrix)*vec3(1.,0.,0.);
         vec3 tangentX=normalize(axisX-normal*dot(axisX,normal));
         normal=normalize(normal+tangentX*slopes.x+cross(normal,tangentX)*slopes.y);
