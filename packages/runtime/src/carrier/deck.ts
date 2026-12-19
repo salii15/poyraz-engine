@@ -18,7 +18,7 @@ export const parked = [
   [-24, 85, 0.78],
 ] as const
 
-function markings(low: boolean) {
+function markings(low: boolean, slots: number) {
   const canvas = document.createElement('canvas')
   canvas.width = low ? 512 : 1024
   canvas.height = canvas.width * 4
@@ -74,7 +74,7 @@ function markings(low: boolean) {
   g.fillText('07', -16, 136)
   g.font = 'bold 2px sans-serif'
   g.fillText('POYRAZ   /   07', 5, 42)
-  for (const [x, z] of parked) {
+  for (const [x, z] of parked.slice(0, slots)) {
     const ao = g.createRadialGradient(x, z, 1, x, z, 9)
     ao.addColorStop(0, '#020710d6')
     ao.addColorStop(1, '#02071000')
@@ -98,10 +98,10 @@ function markings(low: boolean) {
   tex.anisotropy = low ? 2 : 8
   return tex
 }
-export function deck(low: boolean) {
+export function deck(low: boolean, slots = parked.length as number) {
   const u = mirrorUniforms()
   const surface = new T.MeshStandardMaterial({
-    map: markings(low),
+    map: markings(low, slots),
     metalness: 0.22,
     roughness: 0.3,
   })

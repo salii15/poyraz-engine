@@ -1,3 +1,5 @@
+import { exhaust, wetGlass } from './effects'
+import { standard, carrierBudget, type CarrierConfig } from './config'
 import * as T from 'three'
 import { arrestingGear } from './cables'
 import { ocean } from '../environment/sea'
@@ -30,7 +32,13 @@ function glowMap() {
   ctx.fillRect(0, 0, 128, 128)
   return new T.CanvasTexture(el)
 }
-export function theatre(canvas: HTMLCanvasElement, low: boolean) {
+export function theatre(
+  canvas: HTMLCanvasElement,
+  mobile: boolean,
+  config: CarrierConfig = standard,
+) {
+  const limits = carrierBudget(config, mobile),
+    low = limits.low
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: !low,
@@ -88,21 +96,24 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
   scene.fog = new T.Fog(u.haze.value, 15, 2350)
   scene.background = u.haze.value
   camera.add(panel.frame)
+  const plume = exhaust(low),
+    glass = wetGlass(camera, low)
+  jet.root.add(plume.root)
   const hull = carrierHull(low),
-    maps = panelMaps(low),
-    crew = deckCrew(low, 8)
-  maps.coat(jet.hull, 2.9)
-  maps.coat(hull, 7.2, 0.75)
-  ship.add(hull, deck(low), crew.root)
+    maps = config.panels ? panelMaps(low) : undefined,
+    crew = deckCrew(low, limits.crew)
+  maps?.coat(jet.hull, 2.9)
+  maps?.coat(hull, 7.2, 0.75)
+  ship.add(hull, deck(low, limits.parked), crew.root)
   const escort = tender()
-  maps.coat(escort, 6.7, 0.7)
+  maps?.coat(escort, 6.7, 0.7)
   escort.position.set(-165, 7, -312)
   const wingman = escort.clone()
   wingman.position.set(265, 7, -210)
   scene.add(escort, wingman)
   const staticJet = falcon(true)
-  maps.coat(staticJet.hull, 2.9)
-  const slots = low ? parked.slice(0, 8) : parked
+  maps?.coat(staticJet.hull, 2.9)
+  const slots = parked.slice(0, limits.parked)
   const squadron = new T.Group()
   for (const child of staticJet.root.children) {
     const part = child as T.Mesh
@@ -133,6 +144,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
     return sprite
   }
   const flames: T.Sprite[] = []
+  const cores: T.MeshBasicMaterial[] = []
   for (const s of [-1, 1]) {
     const nozzle = new T.Mesh(
       new T.CircleGeometry(0.455, 32),
@@ -146,6 +158,8 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
       band.position.z = 0.008
       nozzle.add(band)
     }
+    for (const ring of nozzle.children) ring.visible = config.exhaust > 0
+    cores.push(nozzle.material)
     nozzle.position.set(s * 0.93, 2.22, 7.85)
     jet.root.add(nozzle)
     flames.push(glow(jet.root, 0xff641e, s * 0.93, 2.22, 8, 3))
@@ -160,10 +174,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
-    const scale = Math.min(
-      devicePixelRatio,
-      Math.sqrt((low ? 680000 : 2200000) / Math.max(1, w * h)),
-    )
+    const scale = Math.min(devicePixelRatio, Math.sqrt(limits.pixels / Math.max(1, w * h)))
     renderer.setSize(Math.round(w * scale), Math.round(h * scale), false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -199,7 +210,13 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
     jet.root.visible = view !== 2
     panel.frame.visible = view === 2
     if (view === 2) panel.draw(s)
-    for (const f of flames) f.scale.setScalar(1.6 + s.power * 3.5 + 0.18 * Math.sin(t * 71))
+    const heat = plume.update(t, s.power, config.exhaust)
+    for (const core of cores)
+      core.color.setRGB(0.15 + heat * 3, 0.04 + heat * 0.65, 0.02 + heat * 0.24)
+    for (const f of flames) {
+      f.scale.setScalar(1.6 + heat * 3.5)
+      f.material.opacity = Math.min(1, heat * 1.44)
+    }
     flare.material.opacity = 0.55 + 0.45 * Math.sin(t * 3)
     const p = jet.root.position
     camera.up.set(0, 1, 0)
@@ -251,6 +268,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
     water.position.z = Math.round(camera.position.z / 4) * 4
     u.time.value = t
     const state = weather.update(climate, t, u, sun, ambient, scene, 4000, low, 0.0003)
+    glass(t, state.rain * config.glass, s.speed, view === 2)
     u.density.value = 0.00041 + 0.00046 * state.storm
     u.sun.value.set(-0.05, 0.22, -1).normalize()
     u.zenith.value.set(front === 2 ? 0x426f96 : 0x253d50)
@@ -286,7 +304,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
           }
         }
       })
-      maps.dispose()
+      maps?.dispose()
       sun.shadow.dispose()
       renderer.dispose()
     },

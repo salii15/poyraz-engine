@@ -18,7 +18,13 @@ import { Soundscape } from '@platform/runtime/soundscape'
 import { mixes } from '@platform/runtime/sound'
 import './carrier.css'
 
-const low =
+import { standard, type CarrierConfig } from '@platform/runtime/carrierConfig'
+function spawn(c: CarrierConfig) {
+  const plane = new Sortie()
+  if (c.start !== 'deck') plane.finalApproach(c.start === 'guided')
+  return plane
+}
+const mobile =
   matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('eco')
 const label = ['Sağanak', 'Fırtına', 'Açık']
 const phase = {
@@ -50,15 +56,25 @@ function state(s: Sortie) {
     bearing: Math.atan2(-s.x, s.z) - s.heading,
   }
 }
-export function Carrier() {
+export function Carrier({
+  config = standard,
+  close,
+  title,
+}: { config?: CarrierConfig; close?: () => void; title?: string } = {}) {
+  const low = mobile || config.eco
   const canvas = useRef<HTMLCanvasElement>(null)
-  const s = useRef(new Sortie()),
+  const s = useRef(spawn(config)),
     keys = useRef(new Set<string>())
   const [hud, h] = useState(state(s.current)),
     [error, fail] = useState('')
   const audio = useRef<{ ctx: AudioContext; sound: Soundscape } | null>(null)
   const [sound, setSound] = useState(false)
-  const settings = useRef({ camera: 0, weather: 0, pause: false, hide: false })
+  const settings = useRef({
+    camera: config.camera,
+    weather: config.weather,
+    pause: false,
+    hide: false,
+  })
   const [options, set] = useState(settings.current)
   function update(change: Partial<typeof options>) {
     settings.current = { ...settings.current, ...change }
@@ -90,8 +106,8 @@ export function Carrier() {
     if (code === 'KeyC') update({ camera: (o.camera + 1) % views.length })
     if (code === 'KeyV') update({ weather: (o.weather + 1) % fronts.length })
     if (code === 'KeyR') {
-      s.current = new Sortie()
-      update({ camera: 0, hide: false })
+      s.current = spawn(config)
+      update({ camera: config.camera, hide: false })
       keys.current.clear()
     }
     if (o.pause) return
@@ -182,7 +198,7 @@ export function Carrier() {
       raf = requestAnimationFrame(draw)
     }
     try {
-      stage = theatre(canvas.current!, low)
+      stage = theatre(canvas.current!, low, config)
       raf = requestAnimationFrame(draw)
     } catch (e) {
       fail(String(e))
@@ -234,7 +250,11 @@ export function Carrier() {
           <header>
             <section>
               <strong>
-                POYRAZ <em>07</em>
+                {title || (
+                  <>
+                    POYRAZ <em>07</em>
+                  </>
+                )}
               </strong>
               <small>
                 {hud.returning
@@ -264,7 +284,10 @@ export function Carrier() {
               <button aria-label="Duraklat" onClick={togglePause}>
                 {options.pause ? <Play /> : <Pause />}
               </button>
-              <button aria-label="Arcade'e dön" onClick={() => (location.search = '?player')}>
+              <button
+                aria-label={close ? 'Oyundan çık' : "Arcade'e dön"}
+                onClick={close ?? (() => (location.search = '?player'))}
+              >
                 <X />
               </button>
             </nav>
