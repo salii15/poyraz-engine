@@ -10,6 +10,7 @@ import {
   Gem,
 } from 'lucide-react'
 import { useState } from 'react'
+import { activate, preset, type Pane, type Layout } from './docking'
 import type { Level } from '@platform/runtime/format'
 export const modes = {
   scene: ['Sahne düzeni', Box],
@@ -54,6 +55,7 @@ export function Workbar({
           value={layout}
           onChange={(e) => change(e.target.value)}
         >
+          {layout === 'custom' && <option value="custom">Özel düzen</option>}
           <option value="standard">Standart</option>
           <option value="wide">Geniş görünüm</option>
           <option value="detail">Geniş denetçi</option>
@@ -70,7 +72,9 @@ export function useLayout() {
       return 'standard'
     }
   })
+  const [data, setData] = useState(() => preset(layout))
   function change(v: string) {
+    setData(preset(v))
     set(v)
     try {
       localStorage.setItem('poyraz-layout', v)
@@ -78,7 +82,14 @@ export function useLayout() {
       /* session only */
     }
   }
-  return { layout, change }
+  function update(next: Layout) {
+    setData(next)
+    set('custom')
+  }
+  function reveal(id: Pane) {
+    setData((current) => activate(current, id))
+  }
+  return { layout, change, data, update, reveal }
 }
 type Hud = NonNullable<Level['hud']>
 const defaults: Hud = {

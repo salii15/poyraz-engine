@@ -1,3 +1,4 @@
+import { Dock } from './Dock'
 import { Hangar } from './hangar'
 import { QuickFind, type Command } from './quickFind'
 import { Search, Focus } from 'lucide-react'
@@ -71,6 +72,7 @@ import { Inspector } from './inspector'
 import './studio.css'
 import './workbench.css'
 import './usability.css'
+import './dock.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -263,6 +265,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       notify('Bu sürümde sahne sınırı 120 nesne.')
       return
     }
+    layout.reveal('view')
+    enlarge(false)
     change({ ...p, models, entities: [...p.entities, o] }, o.id)
     toggle(false)
     filter('')
@@ -377,6 +381,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         }
         openPanel('')
         setPhone('')
+        enlarge(false)
         expand(false)
         return
       }
@@ -424,6 +429,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     }
     design(false)
     openPanel('')
+    layout.reveal('library')
     setTab('templates')
     setPhone('library')
   }
@@ -440,6 +446,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       )
       return
     }
+    enlarge(false)
+    layout.reveal(m === 'light' || m === 'terrain' ? 'inspector' : 'view')
     design(m === 'ui')
     if (m === 'terrain' && !p.land) {
       showTemplates()
@@ -462,6 +470,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     filter('')
     collapse(false)
     select(id)
+    layout.reveal('view')
     setFocus(crypto.randomUUID())
     setPhone('')
   }
@@ -687,259 +696,273 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             }
             go={go}
           />
-          {interfaceMode ? (
-            designer.tree
-          ) : (
-            <aside className="tree panel">
-              <div className="panelhead">
-                <h2>
-                  <Layers3 />
-                  Sahne
-                </h2>
-                <button title="Nesne ekle" aria-label="Nesne ekle" onClick={() => openPanel('add')}>
-                  <Plus />
-                </button>
-              </div>
-              <FilterField placeholder="Sahnede ara" value={search} update={filter} />
-              <button className="root" onClick={() => collapse(!collapsed)}>
-                {collapsed ? <ChevronRight /> : <ChevronDown />}
-                <Globe2 />
-                Ana sahne<small>{p.entities.length}</small>
-              </button>
-              <div className="nodes">
-                {(!collapsed || search) &&
-                  items.map((o) => {
-                    const Icon = icons[o.kind]
-                    return (
-                      <div
-                        className={
-                          'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
-                        }
-                        key={o.id}
-                        id={'node-' + o.id}
-                      >
-                        <button
-                          onClick={() => {
-                            select(o.id)
-                            setPhone('')
-                          }}
-                          onDoubleClick={() => setFocus(crypto.randomUUID())}
-                          title={o.name}
-                        >
-                          <Icon className={'ic-' + o.kind} />
-                          <span>{o.name}</span>
-                        </button>
-                        <button
-                          aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
-                          onClick={() => update({ ...o, visible: !o.visible })}
-                        >
-                          {o.visible ? <Eye /> : <EyeOff />}
-                        </button>
-                      </div>
-                    )
-                  })}
-                {!items.length && <p>Sonuç bulunamadı.</p>}
-              </div>
-            </aside>
-          )}
-          <Viewport
-            previewHud={interfaceMode ? designer.board : null}
-            instance={viewWorld}
-            key={id}
-            level={p}
-            selected={e.id}
-            paused={playing || panel === 'graph' || panel === 'widget'}
-            brush={world && landTab && p.land ? brush : undefined}
-            sculpt={(land) => change({ ...p, land })}
-            exitBrush={() => {
-              toggle(false)
-              openLand(false)
-            }}
-            choose={(id) => {
-              filter('')
-              collapse(false)
-              select(id)
-            }}
-            change={update}
-            drop={add}
-            focus={focus}
-            expanded={expanded}
-            expand={() => expand(!expanded)}
-          />
-          {interfaceMode ? (
-            <HudPanel
-              key={designer.chosen?.id}
-              controls={designer.inspector}
-              level={p}
-              edit={change}
-              close={() => {
-                design(false)
-                setPhone('')
-              }}
-            />
-          ) : (
-            <Inspector
-              playing={playing}
-              instance={viewWorld}
-              level={p}
-              e={e}
-              graph={() => openPanel('graph')}
-              thumb={previews[e.kind]}
-              world={world}
-              terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
-              openLand={() => {
-                toggle(true)
-                openLand(true)
-              }}
-              toggle={(v) => {
-                toggle(v)
-                openLand(false)
-              }}
-              set={update}
-              edit={change}
-              duplicate={duplicate}
-              remove={remove}
-              focus={() => {
-                setFocus(crypto.randomUUID())
-                setPhone('')
-              }}
-            />
-          )}
-          {interfaceMode ? (
-            designer.library
-          ) : (
-            <section className={'library panel browser' + (large ? ' large' : '')}>
-              <div className="shelfbar">
-                <div className="tabs">
-                  <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
-                    <Boxes />
-                    Nesneler
-                  </button>
+          <Dock
+            data={layout.data}
+            update={layout.update}
+            designer={interfaceMode}
+            large={large}
+            shrink={() => enlarge(false)}
+          >
+            {interfaceMode ? (
+              designer.tree
+            ) : (
+              <aside className="tree panel">
+                <div className="panelhead">
+                  <h2>
+                    <Layers3 />
+                    Sahne
+                  </h2>
                   <button
-                    title="Sahne kurucu"
-                    aria-label="Sahne kurucu"
-                    onClick={() => openPanel('kit')}
+                    title="Nesne ekle"
+                    aria-label="Nesne ekle"
+                    onClick={() => openPanel('add')}
                   >
-                    <Grid2X2 />
-                    Kurucu
-                  </button>
-                  <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
-                    <PanelsTopLeft />
-                    Hazır sahneler
+                    <Plus />
                   </button>
                 </div>
-                <input
-                  hidden
-                  ref={modelFile}
-                  aria-label="3B model dosyası"
-                  type="file"
-                  accept=".obj,.glb,.fbx"
-                  onChange={async (ev) => {
-                    const file = ev.target.files?.[0]
-                    ev.target.value = ''
-                    if (!file) return
-                    try {
-                      openPanel('loading')
-                      const { data, size, triangles } = await importModel(file)
-                      const entity = make('model', 0, 0)
-                      entity.name =
-                        file.name
-                          .replace(/\.[^.]+$/, '')
-                          .trim()
-                          .slice(0, 56) || 'Model'
-                      entity.model = data.id
-                      const dim = (v: number) => Math.max(0.1, round(v))
-                      entity.body = {
-                        ...bodySettings(entity),
-                        size: dim(size.x),
-                        depth: dim(size.z),
-                        height: dim(size.y),
-                      }
-                      append(entity, data)
-                      notify(
-                        entity.name +
-                          ' · ' +
-                          Math.round(triangles).toLocaleString('tr-TR') +
-                          ' üçgen',
+                <FilterField placeholder="Sahnede ara" value={search} update={filter} />
+                <button className="root" onClick={() => collapse(!collapsed)}>
+                  {collapsed ? <ChevronRight /> : <ChevronDown />}
+                  <Globe2 />
+                  Ana sahne<small>{p.entities.length}</small>
+                </button>
+                <div className="nodes">
+                  {(!collapsed || search) &&
+                    items.map((o) => {
+                      const Icon = icons[o.kind]
+                      return (
+                        <div
+                          className={
+                            'node ' +
+                            (o.id === e.id ? 'selected ' : '') +
+                            (o.visible ? '' : 'hidden')
+                          }
+                          key={o.id}
+                          id={'node-' + o.id}
+                        >
+                          <button
+                            onClick={() => {
+                              select(o.id)
+                              setPhone('')
+                            }}
+                            onDoubleClick={() => setFocus(crypto.randomUUID())}
+                            title={o.name}
+                          >
+                            <Icon className={'ic-' + o.kind} />
+                            <span>{o.name}</span>
+                          </button>
+                          <button
+                            aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
+                            onClick={() => update({ ...o, visible: !o.visible })}
+                          >
+                            {o.visible ? <Eye /> : <EyeOff />}
+                          </button>
+                        </div>
                       )
-                    } catch (err) {
-                      notify((err as Error).message)
-                    } finally {
-                      openPanel('')
-                    }
-                  }}
-                />
-                <button
-                  className="import3d"
-                  aria-label="Model aktar"
-                  title="FBX, GLB veya OBJ dosyası içe aktar"
-                  onClick={() => modelFile.current?.click()}
+                    })}
+                  {!items.length && <p>Sonuç bulunamadı.</p>}
+                </div>
+              </aside>
+            )}
+            <Viewport
+              previewHud={interfaceMode ? designer.board : null}
+              instance={viewWorld}
+              key={id}
+              level={p}
+              selected={e.id}
+              paused={playing || panel === 'graph' || panel === 'widget'}
+              brush={world && landTab && p.land ? brush : undefined}
+              sculpt={(land) => change({ ...p, land })}
+              exitBrush={() => {
+                toggle(false)
+                openLand(false)
+              }}
+              choose={(id) => {
+                filter('')
+                collapse(false)
+                select(id)
+              }}
+              change={update}
+              drop={add}
+              focus={focus}
+              expanded={expanded}
+              expand={() => expand(!expanded)}
+            />
+            {interfaceMode ? (
+              <HudPanel
+                key={designer.chosen?.id}
+                controls={designer.inspector}
+                level={p}
+                edit={change}
+                close={() => {
+                  design(false)
+                  setPhone('')
+                }}
+              />
+            ) : (
+              <Inspector
+                playing={playing}
+                instance={viewWorld}
+                level={p}
+                e={e}
+                graph={() => openPanel('graph')}
+                thumb={previews[e.kind]}
+                world={world}
+                terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
+                openLand={() => {
+                  toggle(true)
+                  openLand(true)
+                }}
+                toggle={(v) => {
+                  toggle(v)
+                  openLand(false)
+                }}
+                set={update}
+                edit={change}
+                duplicate={duplicate}
+                remove={remove}
+                focus={() => {
+                  setFocus(crypto.randomUUID())
+                  setPhone('')
+                }}
+              />
+            )}
+            {interfaceMode ? (
+              designer.library
+            ) : (
+              <section className={'library panel browser' + (large ? ' large' : '')}>
+                <div className="shelfbar">
+                  <div className="tabs">
+                    <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
+                      <Boxes />
+                      Nesneler
+                    </button>
+                    <button
+                      title="Sahne kurucu"
+                      aria-label="Sahne kurucu"
+                      onClick={() => openPanel('kit')}
+                    >
+                      <Grid2X2 />
+                      Kurucu
+                    </button>
+                    <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
+                      <PanelsTopLeft />
+                      Hazır sahneler
+                    </button>
+                  </div>
+                  <input
+                    hidden
+                    ref={modelFile}
+                    aria-label="3B model dosyası"
+                    type="file"
+                    accept=".obj,.glb,.fbx"
+                    onChange={async (ev) => {
+                      const file = ev.target.files?.[0]
+                      ev.target.value = ''
+                      if (!file) return
+                      try {
+                        openPanel('loading')
+                        const { data, size, triangles } = await importModel(file)
+                        const entity = make('model', 0, 0)
+                        entity.name =
+                          file.name
+                            .replace(/\.[^.]+$/, '')
+                            .trim()
+                            .slice(0, 56) || 'Model'
+                        entity.model = data.id
+                        const dim = (v: number) => Math.max(0.1, round(v))
+                        entity.body = {
+                          ...bodySettings(entity),
+                          size: dim(size.x),
+                          depth: dim(size.z),
+                          height: dim(size.y),
+                        }
+                        append(entity, data)
+                        notify(
+                          entity.name +
+                            ' · ' +
+                            Math.round(triangles).toLocaleString('tr-TR') +
+                            ' üçgen',
+                        )
+                      } catch (err) {
+                        notify((err as Error).message)
+                      } finally {
+                        openPanel('')
+                      }
+                    }}
+                  />
+                  <button
+                    className="import3d"
+                    aria-label="Model aktar"
+                    title="FBX, GLB veya OBJ dosyası içe aktar"
+                    onClick={() => modelFile.current?.click()}
+                  >
+                    <FileBox />
+                    <span>Model aktar</span>
+                  </button>
+                  <FilterField
+                    placeholder={tab === 'objects' ? 'Nesne ara' : 'Şablon ara'}
+                    value={query}
+                    update={setQuery}
+                  />
+                  <button
+                    className="scroll-shelf"
+                    aria-label="Geri kaydır"
+                    onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <button
+                    className="scroll-shelf"
+                    aria-label="İleri kaydır"
+                    onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
+                  >
+                    <ChevronRight />
+                  </button>
+                  <button
+                    className="resize-shelf"
+                    title={large ? 'Kütüphaneyi küçült' : 'Kütüphaneyi genişlet'}
+                    aria-expanded={large}
+                    onClick={() => enlarge(!large)}
+                  >
+                    {large ? <ChevronsDown /> : <ChevronsUp />}
+                  </button>
+                  <button
+                    className="dismiss-shelf"
+                    aria-label="Kütüphaneyi kapat"
+                    onClick={() => setPhone('')}
+                  >
+                    <X />
+                  </button>
+                </div>
+                <div
+                  key={tab + query}
+                  ref={shelf}
+                  className={tab === 'objects' ? 'shelf' : 'shelf scenes'}
                 >
-                  <FileBox />
-                  <span>Model aktar</span>
-                </button>
-                <FilterField
-                  placeholder={tab === 'objects' ? 'Nesne ara' : 'Şablon ara'}
-                  value={query}
-                  update={setQuery}
-                />
-                <button
-                  className="scroll-shelf"
-                  aria-label="Geri kaydır"
-                  onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
-                >
-                  <ChevronLeft />
-                </button>
-                <button
-                  className="scroll-shelf"
-                  aria-label="İleri kaydır"
-                  onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
-                >
-                  <ChevronRight />
-                </button>
-                <button
-                  className="resize-shelf"
-                  title={large ? 'Kütüphaneyi küçült' : 'Kütüphaneyi genişlet'}
-                  aria-expanded={large}
-                  onClick={() => enlarge(!large)}
-                >
-                  {large ? <ChevronsDown /> : <ChevronsUp />}
-                </button>
-                <button
-                  className="dismiss-shelf"
-                  aria-label="Kütüphaneyi kapat"
-                  onClick={() => setPhone('')}
-                >
-                  <X />
-                </button>
-              </div>
-              <div
-                key={tab + query}
-                ref={shelf}
-                className={tab === 'objects' ? 'shelf' : 'shelf scenes'}
-              >
-                {tab === 'objects' ? (
-                  library
-                    .filter((k) => matches(query, labels[k]))
-                    .map((k) => (
-                      <button
-                        className="tile"
-                        key={k}
-                        draggable
-                        onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
-                        onClick={() => add(k)}
-                        title={labels[k] + ' ekle'}
-                      >
-                        <img draggable={false} alt="" src={previews[k]} />
-                        <span>{labels[k]}</span>
-                      </button>
-                    ))
-                ) : (
-                  <SceneCards query={query} choose={startTemplate} />
-                )}
-              </div>
-            </section>
-          )}
+                  {tab === 'objects' ? (
+                    library
+                      .filter((k) => matches(query, labels[k]))
+                      .map((k) => (
+                        <button
+                          className="tile"
+                          key={k}
+                          draggable
+                          onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
+                          onClick={() => add(k)}
+                          title={labels[k] + ' ekle'}
+                        >
+                          <img draggable={false} alt="" src={previews[k]} />
+                          <span>{labels[k]}</span>
+                        </button>
+                      ))
+                  ) : (
+                    <SceneCards query={query} choose={startTemplate} />
+                  )}
+                </div>
+              </section>
+            )}
+          </Dock>
           <div className="phonebar">
             {[
               ['tree', interfaceMode ? 'Katmanlar' : 'Sahne'],

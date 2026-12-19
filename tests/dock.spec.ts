@@ -1,0 +1,80 @@
+import { test, expect, type Locator, type Page } from '@playwright/test'
+async function drag(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  fx: number,
+  fy: number,
+  finish = true,
+) {
+  const a = (await source.boundingBox())!,
+    b = (await target.boundingBox())!
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + fx * b.width, b.y + fy * b.height, { steps: 5 })
+  if (finish) await page.mouse.up()
+}
+async function stretch(page: Page, source: Locator, dx: number, dy: number) {
+  const a = (await source.boundingBox())!
+  const x = a.x + a.width * 0.75,
+    y = a.y + a.height * 0.75
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + dx, y + dy, { steps: 4 })
+  await page.mouse.up()
+}
+test('dock, tab and float keep the scene canvas and support cancellation', async ({
+  page,
+}, info) => {
+  test.setTimeout(90000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/')
+  const view = page.locator('[data-pane=view]'),
+    tree = page.locator('[data-pane=tree]')
+  const handle = page.locator('[data-handle=tree]')
+  await expect(page.locator('.scene-status')).toContainText('FPS')
+  const canvas = await page.getByLabel('Sahne görünümü').elementHandle()
+  await drag(page, handle, view, 0.95, 0.5, false)
+  await expect(page.locator('.dock-preview')).toHaveText('Sağ')
+  await page.screenshot({ path: info.outputPath('dock-preview.jpg'), quality: 92 })
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  await expect(page.locator('.dock-preview')).toHaveCount(0)
+  expect((await tree.boundingBox())!.x).toBeLessThan(20)
+  await drag(page, handle, view, 0.96, 0.5)
+  await expect.poll(async () => (await tree.boundingBox())!.x).toBeGreaterThan(360)
+  await drag(page, handle, page.locator('[data-pane=inspector]'), 0.5, 0.5)
+  await expect(page.locator('[data-pane=inspector]')).toBeHidden()
+  await page.locator('[data-handle=inspector]').click()
+  await expect(tree).toBeHidden()
+  await page.keyboard.down('Shift')
+  await drag(page, handle, view, 0.4, 0.3)
+  await page.keyboard.up('Shift')
+  await expect(tree).toHaveAttribute('data-floating', 'true')
+  const width = (await tree.boundingBox())!.width
+  await stretch(page, page.locator('.dock-corner'), 50, -40)
+  await expect.poll(async () => (await tree.boundingBox())!.width).toBeGreaterThan(width + 30)
+  await page.getByLabel('Sahne yerleşimi').click()
+  await page.locator('.dock-popup').getByText('Sol', { exact: true }).click()
+  await expect(tree).toHaveAttribute('data-floating', 'false')
+  expect(await canvas!.evaluate((el) => el.isConnected)).toBe(true)
+  expect(errors).toEqual([])
+})
+test('resize the split and switch workspaces without losing phone navigation', async ({ page }) => {
+  await page.goto('/')
+  const splitter = page.getByRole('separator', { name: 'Panel genişliği' }).first()
+  const inspector = page.locator('[data-pane=inspector]')
+  await expect(splitter).toBeVisible()
+  const width = (await inspector.boundingBox())!.width
+  await stretch(page, splitter, -65, 0)
+  await expect.poll(async () => (await inspector.boundingBox())!.width).toBeGreaterThan(width + 60)
+  await splitter.press('ArrowRight')
+  await expect.poll(async () => (await inspector.boundingBox())!.width).toBeLessThan(width + 60)
+  await page.getByRole('button', { name: 'Oyun arayüzü', exact: true }).click()
+  await expect(page.locator('.widget-library')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.locator('.phonebar').getByText('Bileşenler').click()
+  await expect(page.locator('.widget-library')).toBeVisible()
+  await expect(splitter).toBeHidden()
+})

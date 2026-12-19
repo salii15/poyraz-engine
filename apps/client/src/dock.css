@@ -1,0 +1,441 @@
+.dock,
+.dock-body {
+  display: contents;
+}
+.dock-title,
+.dock-divider,
+.dock-corner,
+.dock-preview,
+.dock-guide,
+.dock-help,
+.dock-popup,
+.dock-dim,
+.dock-shield {
+  display: none;
+}
+@media (min-width: 851px) {
+  .studio[data-layout]:has(.dock) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 46px 38px minmax(0, 1fr);
+    gap: 1px;
+    background: #0c1015;
+    --panel: #191d24;
+    --line: #30363f;
+    --muted: #a4b2c6;
+  }
+  .studio .workbar {
+    background: #1b2028;
+    border-bottom: 1px solid #302f39;
+  }
+  .studio .workbar > button {
+    gap: 6px;
+    padding: 0 clamp(8px, 1.08vw, 17px);
+    font-weight: 670;
+  }
+  .studio .workbar > button[aria-pressed='true'] {
+    color: #a6d6ff;
+    background: #243349;
+  }
+  .dock {
+    display: block;
+    position: relative;
+    grid-area: 3/1/-1/-1;
+    margin: 4px;
+    min-height: 0;
+    min-width: 0;
+  }
+  .dock-body {
+    display: block;
+    position: absolute;
+    min-height: 0;
+    background: var(--panel);
+    border-radius: 0 0 4px 4px;
+  }
+  .dock-body[data-active='false'] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .dock-body > .panel,
+  .dock-body > .viewport:not(.expanded) {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .dock-body:has(.expanded) {
+    z-index: 15 !important;
+  }
+  .dock-body > .library {
+    container: assets / size;
+  }
+  .dock-body > .viewport:not(.expanded) {
+    container: scene / size;
+  }
+  .dock-title {
+    display: flex;
+    align-items: center;
+    height: 33px;
+    position: absolute;
+    background: #12161c;
+    border-bottom: 1px solid #292f3a;
+    color: #9aabbd;
+    border-radius: 5px 5px 0 0;
+    touch-action: none;
+  }
+  .dock-tabs {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+    height: 100%;
+  }
+  .studio .dock-title button {
+    font-size: 11.5px;
+    letter-spacing: 0.01em;
+    font-weight: 680;
+    gap: 7px;
+    padding: 0 9px;
+    height: 100%;
+    border-radius: 4px 4px 0 0;
+  }
+  .studio .dock-title button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .studio .dock-title button[data-handle] {
+    cursor: grab;
+    min-width: 27px;
+  }
+  .studio .dock-title button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .studio .dock-title button[aria-pressed='true'] {
+    background: #222831;
+    color: #e1e8f2;
+    box-shadow: inset 0 2px #589fed;
+  }
+  .studio .dock-title button[aria-pressed='true'] svg {
+    color: #83bfff;
+  }
+  .studio .dock-title button[data-handle='library'] svg {
+    color: #e6b766;
+  }
+  .studio .dock-title button[data-handle='inspector'] svg {
+    color: #67cebd;
+  }
+  .dock-title > button {
+    margin-left: auto;
+    flex: none;
+  }
+  .dock-grip {
+    align-self: stretch;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-width: 16px;
+    color: #566373;
+    flex: 1;
+    cursor: grab;
+  }
+  .dock-grip svg {
+    transform: rotate(90deg);
+  }
+  .dock-title:hover .dock-grip {
+    color: #aabbd1;
+  }
+  .dock-title[data-floating='true'] {
+    box-shadow:
+      0 -1px #45546b,
+      1px 0 #45546b,
+      -1px 0 #45546b;
+    background: #202938;
+  }
+  .dock-body[data-floating='true'] {
+    box-shadow:
+      0 0 0 1px #45546b,
+      0 10px 38px #03081099;
+  }
+  .dock-divider,
+  .dock-corner {
+    display: block;
+    position: absolute;
+    z-index: 3;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+  .dock-divider[aria-orientation='horizontal'] {
+    cursor: ns-resize;
+  }
+  .dock-divider:after {
+    content: '';
+    position: absolute;
+    inset: 15% 1px;
+    background: #303a46;
+    border-radius: 3px;
+  }
+  .dock-divider[aria-orientation='horizontal']:after {
+    inset: 1px 15%;
+  }
+  .dock-divider:hover:after,
+  .dock-divider:focus-visible:after {
+    background: #509bf4;
+    inset: 0;
+  }
+  .dock-corner {
+    width: 17px;
+    height: 17px;
+    right: 0;
+    cursor: nwse-resize;
+    background: repeating-linear-gradient(135deg, #8ba9c7 0 2px, #161c25 2px 4px);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+  .dock[data-drag='move'] * {
+    cursor: grabbing !important;
+  }
+  .dock-preview,
+  .dock-guide,
+  .dock-help,
+  .dock-dim,
+  .dock-shield,
+  .dock-popup {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .dock-dim,
+  .dock-shield {
+    inset: 0;
+    background: #050a1252;
+    pointer-events: auto;
+    z-index: 9;
+  }
+  .dock-shield {
+    z-index: 11;
+    background: transparent;
+  }
+  .dock-title.overlay-title {
+    z-index: 10;
+    left: 0;
+    right: 0;
+    padding: 0 14px;
+    gap: 7px;
+    background: #242f3e;
+    box-shadow: 0 -7px 26px #080c164a;
+  }
+  .dock-preview {
+    z-index: 12;
+    background: #3694ff47;
+    box-shadow: inset 0 0 0 2px #65afff;
+    border-radius: 5px;
+    align-items: flex-start;
+    padding-top: 7px;
+  }
+  .dock-preview b,
+  .dock-help {
+    padding: 7px 12px;
+    background: #101f33;
+    color: white;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .dock-guide {
+    z-index: 13;
+  }
+  .dock-guide span {
+    position: absolute;
+    width: 34px;
+    height: 32px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    background: #111924eb;
+    box-shadow: 0 0 0 1px #8fb4dc;
+    color: #b9dafa;
+  }
+  .dock-guide .top {
+    top: 6%;
+  }
+  .dock-guide .bottom {
+    bottom: 6%;
+  }
+  .dock-guide .left {
+    left: 6%;
+  }
+  .dock-guide .right {
+    right: 6%;
+  }
+  .dock-guide span[data-aim='true'] {
+    color: white;
+    background: #2179db;
+  }
+  .dock-help {
+    z-index: 14;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+  .dock-popup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 12px;
+    z-index: 12;
+    pointer-events: auto;
+    width: 226px;
+    background: #1f2630;
+    border-radius: 8px;
+    border: 1px solid #405064;
+    box-shadow: 0 10px 40px #02061490;
+  }
+  .dock-popup strong,
+  .dock-popup select,
+  .dock-popup button:last-child {
+    grid-column: 1/-1;
+  }
+  .studio .dock-popup select {
+    background: #141a22;
+    padding: 7px;
+    margin: 4px 0;
+  }
+  .studio .dock-popup button {
+    background: #2c3746;
+    padding: 7px;
+    font-size: 12px;
+  }
+  .studio .dock-popup button:hover {
+    background: #244d80;
+  }
+
+  .studio .tree:not(.ui-tree) .panelhead {
+    padding: 0;
+    position: absolute;
+    top: 9px;
+    right: 9px;
+  }
+  .studio .tree:not(.ui-tree) .panelhead h2 {
+    display: none;
+  }
+  .studio .tree:not(.ui-tree) .panelhead button {
+    background: #253a53;
+    color: #9acfff;
+    height: 31px;
+    width: 31px;
+  }
+  .studio .tree:not(.ui-tree) .search {
+    margin: 9px 46px 9px 9px;
+    min-height: 31px;
+    padding: 0 6px;
+    gap: 5px;
+  }
+  .studio .tree .nodes {
+    overflow: auto;
+  }
+  .studio .dock .inspector .tabs button {
+    flex: auto;
+    gap: 5px;
+    padding-inline: 5px;
+  }
+  .studio .dock .inspector .tabs button[aria-pressed='true'] {
+    background: #212a36;
+  }
+  @container scene (max-width:545px) {
+    .studio .viewport .tools3d button span,
+    .studio .viewport .tips {
+      display: none;
+    }
+  }
+  @container scene (max-width:380px) {
+    .studio .viewport .tools3d {
+      left: 6px;
+      transform: none;
+      gap: 1px;
+    }
+    .studio .viewport .tools3d button {
+      padding: 6px;
+    }
+    .studio .viewport .expand {
+      right: 6px;
+    }
+  }
+  @container scene (max-width:284px) {
+    .studio .viewport .tools3d {
+      max-width: calc(100% - 60px);
+      flex-wrap: wrap;
+    }
+  }
+  @container assets (min-height:239px) {
+    .studio .dock .library .shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+      grid-auto-rows: 101px;
+      overflow: auto;
+      align-content: start;
+      scrollbar-width: thin;
+    }
+    .studio .dock .library .shelf.scenes {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-auto-rows: 113px;
+    }
+    .studio .dock .library .shelf .tile {
+      width: 100%;
+    }
+    .studio .dock .browser .scroll-shelf {
+      display: none;
+    }
+  }
+  @container assets (max-width:786px) {
+    .studio .dock .browser .tabs button {
+      padding-inline: 7px;
+    }
+    .studio .dock .browser .tabs svg,
+    .studio .dock .browser .import3d span {
+      display: none;
+    }
+    .studio .dock .browser .search {
+      width: 140px;
+    }
+    .studio .dock .widget-library .shelfbar {
+      overflow: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .studio .dock .widget-library .shelfbar > * {
+      flex: none;
+    }
+  }
+  @container assets (max-width:575px) {
+    .studio .dock .browser .shelfbar {
+      display: flex;
+      flex-wrap: wrap;
+      min-height: 74px;
+      padding: 0 6px 6px;
+      gap: 3px;
+    }
+    .studio .dock .browser .shelfbar .tabs {
+      width: 100%;
+      height: 31px;
+    }
+    .studio .dock .browser .shelfbar .tabs button {
+      padding-inline: 2px;
+      font-size: 11px;
+    }
+    .studio .dock .browser .shelfbar .search {
+      flex: 1;
+      width: auto;
+      margin: 0;
+      min-width: 65px;
+    }
+    .studio .dock .browser .shelfbar .scroll-shelf {
+      display: none;
+    }
+    .studio .dock .browser .shelfbar .import3d {
+      padding: 4px 6px;
+    }
+    .studio .dock .browser .shelf {
+      padding: 6px;
+      scrollbar-width: thin;
+    }
+  }
+}
