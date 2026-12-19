@@ -1,0 +1,51 @@
+import { test, expect } from '@playwright/test'
+import { openGame } from '../packages/runtime/src/format.ts'
+import { readFile } from 'node:fs/promises'
+test('drag, resize, connect click graph and play the published HUD', async ({ page }) => {
+  test.setTimeout(130000)
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text().slice(0, 550))
+  })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Oyun arayüzü')
+  await page.locator('.ui-kit.tactical').click()
+  await page
+    .locator('.widget-source')
+    .filter({ hasText: 'Buton' })
+    .dragTo(page.locator('.design-area'), { steps: 6 })
+  const w = page.locator('.widget-placement[data-selected=true]')
+  await expect(w).toContainText('Zıpla')
+  const before = (await w.boundingBox())!
+  const grip = (await w.locator('.design-grip').boundingBox())!
+  await page.mouse.move(grip.x + 6, grip.y + 6)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 40, grip.y + 24, { steps: 3 })
+  await page.mouse.up()
+  expect((await w.boundingBox())!.width).toBeGreaterThan(before.width)
+  await page.getByLabel('Bileşen metni').fill('Kristal al')
+  await click('Bileşen Blueprint’i')
+  await page.getByLabel('Akış şablonu').selectOption('reward')
+  await click('Uygula')
+  await page.screenshot({ path: test.info().outputPath('designer.png') })
+  await page.getByLabel('Dışa aktar').click()
+  const download = page.waitForEvent('download')
+  await page.getByText('Paketi indir').click()
+  const path = await (await download).path()
+  const game = await openGame(new Blob([new Uint8Array(await readFile(path))]))
+  expect(game.widgets).toHaveLength(5)
+  expect(game.widgets?.[4]?.graph?.nodes[1]?.op).toBe('giveItem')
+  await page.goto('/?player')
+  await page.getByLabel('Oyun dosyası').setInputFiles(path)
+  await click('Kristal al')
+  await expect(page.locator('.game-widgets button[aria-label=Kristal]')).toHaveText('1')
+  await click('Menü')
+  await expect(page.locator('.pz-scrim')).toBeVisible()
+  await click('Devam et')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: test.info().outputPath('inventory.png') })
+  expect(errors).toEqual([])
+})

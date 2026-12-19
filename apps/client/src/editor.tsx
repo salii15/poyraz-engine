@@ -57,6 +57,7 @@ import {
 } from '@platform/runtime/format'
 import { make, preset, highlands, landscapes, landscapePreset } from '@platform/runtime/presets'
 import { Player } from './player'
+import { useDesigner } from './designer'
 import { Viewport, thumbnails, round } from './viewport'
 import { GraphEditor } from './graph'
 import { Inspector } from './inspector'
@@ -146,6 +147,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const shelf = useRef<HTMLDivElement>(null)
   const undo = useRef<Source[]>([]),
     redo = useRef<Source[]>([])
+  const designer = useDesigner(interfaceMode, doc.level, change, openPanel, setPhone)
   const p = doc.level,
     e = p.entities.find((o) => o.id === doc.selected) ?? p.entities[0]!
   useEffect(() => {
@@ -370,10 +372,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         if (!['s', 'z', 'y', 'd', 'o'].includes(k)) return
         ev.preventDefault()
         if (k === 's') void download()
-        if (k === 'd') duplicate()
+        if (k === 'd') interfaceMode ? designer.duplicate() : duplicate()
         if (k === 'o') file.current?.click()
         if (k === 'z' || k === 'y') travel(k === 'z' && !ev.shiftKey)
-      } else if (ev.key === 'Delete') remove()
+      } else if (ev.key === 'Delete') interfaceMode ? designer.remove() : remove()
       else if (ev.key === 'F5') {
         ev.preventDefault()
         run()
@@ -386,6 +388,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     o.name.toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr')),
   )
   const showTemplates = () => {
+    design(false)
     openPanel('')
     setTab('templates')
     setPhone('library')
@@ -491,7 +494,13 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         }
         go={(m) => {
           if (m === 'behavior') {
-            openPanel('graph')
+            openPanel(
+              interfaceMode &&
+                designer.chosen &&
+                ['inventory', 'button', 'menu'].includes(designer.chosen.kind)
+                ? 'widget'
+                : 'graph',
+            )
             return
           }
           design(m === 'ui')
@@ -510,76 +519,80 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           requestAnimationFrame(() => document.querySelector('.inspector')?.scrollTo(0, 0))
         }}
       />
-      <aside className="tree panel">
-        <div className="panelhead">
-          <h2>
-            <Layers3 />
-            Sahne
-          </h2>
-          <button title="Nesne ekle" aria-label="Nesne ekle" onClick={() => openPanel('add')}>
-            <Plus />
-          </button>
-        </div>
-        <label className="search">
-          <Search />
-          <input
-            placeholder="Sahnede ara"
-            value={search}
-            onChange={(e) => filter(e.target.value)}
-          />
-          {search && (
-            <button onClick={() => filter('')}>
-              <X />
+      {interfaceMode ? (
+        designer.tree
+      ) : (
+        <aside className="tree panel">
+          <div className="panelhead">
+            <h2>
+              <Layers3 />
+              Sahne
+            </h2>
+            <button title="Nesne ekle" aria-label="Nesne ekle" onClick={() => openPanel('add')}>
+              <Plus />
             </button>
-          )}
-        </label>
-        <button className="root" onClick={() => collapse(!collapsed)}>
-          {collapsed ? <ChevronRight /> : <ChevronDown />}
-          <Globe2 />
-          Ana sahne<small>{p.entities.length}</small>
-        </button>
-        <div className="nodes">
-          {(!collapsed || search) &&
-            items.map((o) => {
-              const Icon = icons[o.kind]
-              return (
-                <div
-                  className={
-                    'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
-                  }
-                  key={o.id}
-                  id={'node-' + o.id}
-                >
-                  <button
-                    onClick={() => {
-                      select(o.id)
-                      setPhone('')
-                    }}
-                    onDoubleClick={() => setFocus(crypto.randomUUID())}
-                    title={o.name}
+          </div>
+          <label className="search">
+            <Search />
+            <input
+              placeholder="Sahnede ara"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+            {search && (
+              <button onClick={() => filter('')}>
+                <X />
+              </button>
+            )}
+          </label>
+          <button className="root" onClick={() => collapse(!collapsed)}>
+            {collapsed ? <ChevronRight /> : <ChevronDown />}
+            <Globe2 />
+            Ana sahne<small>{p.entities.length}</small>
+          </button>
+          <div className="nodes">
+            {(!collapsed || search) &&
+              items.map((o) => {
+                const Icon = icons[o.kind]
+                return (
+                  <div
+                    className={
+                      'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
+                    }
+                    key={o.id}
+                    id={'node-' + o.id}
                   >
-                    <Icon className={'ic-' + o.kind} />
-                    <span>{o.name}</span>
-                  </button>
-                  <button
-                    aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
-                    onClick={() => update({ ...o, visible: !o.visible })}
-                  >
-                    {o.visible ? <Eye /> : <EyeOff />}
-                  </button>
-                </div>
-              )
-            })}
-          {!items.length && <p>Sonuç bulunamadı.</p>}
-        </div>
-      </aside>
+                    <button
+                      onClick={() => {
+                        select(o.id)
+                        setPhone('')
+                      }}
+                      onDoubleClick={() => setFocus(crypto.randomUUID())}
+                      title={o.name}
+                    >
+                      <Icon className={'ic-' + o.kind} />
+                      <span>{o.name}</span>
+                    </button>
+                    <button
+                      aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
+                      onClick={() => update({ ...o, visible: !o.visible })}
+                    >
+                      {o.visible ? <Eye /> : <EyeOff />}
+                    </button>
+                  </div>
+                )
+              })}
+            {!items.length && <p>Sonuç bulunamadı.</p>}
+          </div>
+        </aside>
+      )}
       <Viewport
-        previewHud={interfaceMode}
+        previewHud={interfaceMode ? designer.board : null}
         instance={viewWorld}
         key={id}
         level={p}
         selected={e.id}
-        paused={playing || panel === 'graph'}
+        paused={playing || panel === 'graph' || panel === 'widget'}
         brush={world && landTab && p.land ? brush : undefined}
         sculpt={(land) => change({ ...p, land })}
         exitBrush={() => {
@@ -595,6 +608,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       />
       {interfaceMode ? (
         <HudPanel
+          key={designer.chosen?.id}
+          controls={designer.inspector}
           level={p}
           edit={change}
           close={() => {
@@ -629,138 +644,142 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           }}
         />
       )}
-      <section className="library panel">
-        <div className="shelfbar">
-          <div className="tabs">
-            <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
-              <Boxes />
-              Nesneler
+      {interfaceMode ? (
+        designer.library
+      ) : (
+        <section className="library panel">
+          <div className="shelfbar">
+            <div className="tabs">
+              <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
+                <Boxes />
+                Nesneler
+              </button>
+              <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
+                <Grid2X2 />
+                Hazır sahneler
+              </button>
+            </div>
+            <input
+              hidden
+              ref={modelFile}
+              aria-label="3B model dosyası"
+              type="file"
+              accept=".obj,.glb,.fbx"
+              onChange={async (ev) => {
+                const file = ev.target.files?.[0]
+                ev.target.value = ''
+                if (!file) return
+                try {
+                  openPanel('loading')
+                  const { data, size, triangles } = await importModel(file)
+                  const entity = make('model', 0, 0)
+                  entity.name =
+                    file.name
+                      .replace(/\.[^.]+$/, '')
+                      .trim()
+                      .slice(0, 56) || 'Model'
+                  entity.model = data.id
+                  const dim = (v: number) => Math.max(0.1, round(v))
+                  entity.body = {
+                    ...bodySettings(entity),
+                    size: dim(size.x),
+                    depth: dim(size.z),
+                    height: dim(size.y),
+                  }
+                  append(entity, data)
+                  notify(
+                    entity.name + ' · ' + Math.round(triangles).toLocaleString('tr-TR') + ' üçgen',
+                  )
+                } catch (err) {
+                  notify((err as Error).message)
+                } finally {
+                  openPanel('')
+                }
+              }}
+            />
+            <button
+              className="import3d"
+              aria-label="Model aktar"
+              title="FBX, GLB veya OBJ dosyası içe aktar"
+              onClick={() => modelFile.current?.click()}
+            >
+              <FileBox />
+              <span>Model aktar</span>
             </button>
-            <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
-              <Grid2X2 />
-              Hazır sahneler
+            <small>
+              {tab === 'objects' ? 'Tıkla veya sahneye sürükle' : 'Başlangıç şablonu seç'}
+            </small>
+            <button
+              aria-label="Geri kaydır"
+              onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
+            >
+              <ChevronLeft />
+            </button>
+            <button
+              aria-label="İleri kaydır"
+              onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
+            >
+              <ChevronRight />
             </button>
           </div>
-          <input
-            hidden
-            ref={modelFile}
-            aria-label="3B model dosyası"
-            type="file"
-            accept=".obj,.glb,.fbx"
-            onChange={async (ev) => {
-              const file = ev.target.files?.[0]
-              ev.target.value = ''
-              if (!file) return
-              try {
-                openPanel('loading')
-                const { data, size, triangles } = await importModel(file)
-                const entity = make('model', 0, 0)
-                entity.name =
-                  file.name
-                    .replace(/\.[^.]+$/, '')
-                    .trim()
-                    .slice(0, 56) || 'Model'
-                entity.model = data.id
-                const dim = (v: number) => Math.max(0.1, round(v))
-                entity.body = {
-                  ...bodySettings(entity),
-                  size: dim(size.x),
-                  depth: dim(size.z),
-                  height: dim(size.y),
-                }
-                append(entity, data)
-                notify(
-                  entity.name + ' · ' + Math.round(triangles).toLocaleString('tr-TR') + ' üçgen',
-                )
-              } catch (err) {
-                notify((err as Error).message)
-              } finally {
-                openPanel('')
-              }
-            }}
-          />
-          <button
-            className="import3d"
-            aria-label="Model aktar"
-            title="FBX, GLB veya OBJ dosyası içe aktar"
-            onClick={() => modelFile.current?.click()}
-          >
-            <FileBox />
-            <span>Model aktar</span>
-          </button>
-          <small>
-            {tab === 'objects' ? 'Tıkla veya sahneye sürükle' : 'Başlangıç şablonu seç'}
-          </small>
-          <button
-            aria-label="Geri kaydır"
-            onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
-          >
-            <ChevronLeft />
-          </button>
-          <button
-            aria-label="İleri kaydır"
-            onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
-          >
-            <ChevronRight />
-          </button>
-        </div>
-        <div key={tab} ref={shelf} className="shelf">
-          {tab === 'objects'
-            ? library.map((k) => (
-                <button
-                  className="tile"
-                  key={k}
-                  draggable
-                  onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
-                  onClick={() => add(k)}
-                  title={labels[k] + ' ekle'}
-                >
-                  <img draggable={false} src={previews[k]} />
-                  <span>{labels[k]}</span>
-                </button>
-              ))
-            : templates.map(([t, name]) => (
-                <button
-                  key={t}
-                  className={'tile template ' + t}
-                  onClick={() =>
-                    t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
-                      ? propose(source(landscapePreset(t)))
-                      : t === 'coast'
-                        ? void coast()
-                            .then((p) => propose(source(p)))
-                            .catch((e) => notify(String(e)))
-                        : t === 'land'
-                          ? propose(source(highlands()))
-                          : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
-                  }
-                >
-                  {t === 'empty' ? (
-                    <Plus />
-                  ) : t in landscapes ? (
-                    <span className={'vista ' + t} aria-hidden />
-                  ) : (
-                    <img
-                      src={
-                        previews[
-                          t === 'desert'
-                            ? 'pillar'
-                            : t === 'forest' || t === 'land'
-                              ? 'pine'
-                              : 'gate'
-                        ]
-                      }
-                    />
-                  )}
-                  <span>{name}</span>
-                </button>
-              ))}
-        </div>
-      </section>
+          <div key={tab} ref={shelf} className="shelf">
+            {tab === 'objects'
+              ? library.map((k) => (
+                  <button
+                    className="tile"
+                    key={k}
+                    draggable
+                    onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
+                    onClick={() => add(k)}
+                    title={labels[k] + ' ekle'}
+                  >
+                    <img draggable={false} src={previews[k]} />
+                    <span>{labels[k]}</span>
+                  </button>
+                ))
+              : templates.map(([t, name]) => (
+                  <button
+                    key={t}
+                    className={'tile template ' + t}
+                    onClick={() =>
+                      t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
+                        ? propose(source(landscapePreset(t)))
+                        : t === 'coast'
+                          ? void coast()
+                              .then((p) => propose(source(p)))
+                              .catch((e) => notify(String(e)))
+                          : t === 'land'
+                            ? propose(source(highlands()))
+                            : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
+                    }
+                  >
+                    {t === 'empty' ? (
+                      <Plus />
+                    ) : t in landscapes ? (
+                      <span className={'vista ' + t} aria-hidden />
+                    ) : (
+                      <img
+                        src={
+                          previews[
+                            t === 'desert'
+                              ? 'pillar'
+                              : t === 'forest' || t === 'land'
+                                ? 'pine'
+                                : 'gate'
+                          ]
+                        }
+                      />
+                    )}
+                    <span>{name}</span>
+                  </button>
+                ))}
+          </div>
+        </section>
+      )}
       <div className="phonebar">
         {[
-          ['tree', 'Sahne'],
-          ['library', 'Nesneler'],
+          ['tree', interfaceMode ? 'Katmanlar' : 'Sahne'],
+          ['library', interfaceMode ? 'Bileşenler' : 'Nesneler'],
           ['inspector', 'Özellikler'],
         ].map(([id, name]) => (
           <button
@@ -779,7 +798,23 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             if (ev.target === ev.currentTarget) openPanel('')
           }}
         >
-          {panel === 'graph' ? (
+          {panel === 'widget' && designer.chosen ? (
+            <GraphEditor
+              widget
+              clips={[]}
+              entity={{
+                ...p.entities.find((o) => o.kind === 'hero')!,
+                name: designer.chosen.label,
+                graph: designer.chosen.graph,
+              }}
+              goal={p.goal}
+              close={() => openPanel('')}
+              apply={(graph) => {
+                designer.bind(graph)
+                openPanel('')
+              }}
+            />
+          ) : panel === 'graph' ? (
             <GraphEditor
               clips={p.models?.find((m) => m.id === e.model)?.clips?.map((c) => c.name) ?? []}
               entity={e}

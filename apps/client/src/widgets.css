@@ -162,3 +162,24 @@
     bottom: 110px;
   }
 }
+.game-widgets,
+.design-area {
+  container-type: inline-size;
+}
+@container (max-width: 500px) {
+  .ui-place:has(.ui-health, .ui-inventory, .ui-menu, .ui-button) {
+    max-width: 46% !important;
+  }
+  .ui-face.ui-health,
+  .ui-face.ui-inventory {
+    padding: 4px 6px;
+    font-size: 12px !important;
+  }
+  .ui-face.ui-inventory section {
+    gap: 2px;
+  }
+  .ui-face.ui-inventory section button {
+    gap: 2px;
+    padding: 0;
+  }
+}

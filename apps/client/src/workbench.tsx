@@ -93,7 +93,9 @@ export function HudPanel({
   level,
   edit,
   close,
+  controls,
 }: {
+  controls?: React.ReactNode
   level: Level
   edit: (p: Level) => void
   close: () => void
@@ -102,6 +104,7 @@ export function HudPanel({
   const patch = (changes: Partial<Hud>) => edit({ ...level, hud: { ...ui, ...changes } })
   return (
     <aside className="inspector panel hud-panel">
+      {controls}
       <section>
         <h3>
           <PanelsTopLeft /> Oyun arayüzü

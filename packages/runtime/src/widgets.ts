@@ -111,7 +111,7 @@ export function widgetKit(style: Widget['style']) {
     widget('health', 3, 4),
     widget('inventory', 97, 4),
     widget('menu', 3, 95),
-    widget('button', 97, 95),
+    { ...widget('button', 97, 95), label: 'İlk yardım', graph: clickGraph('heal') },
   ]
   return kit.map((w) => ({
     ...w,
