@@ -162,6 +162,12 @@ export function LandPanel({
             className="switch"
             type="checkbox"
             checked={!!land.sea}
+            disabled={level.vehicle?.kind === 'boat'}
+            title={
+              level.vehicle?.kind === 'boat'
+                ? 'Denizi kapatmak için önce tekneyi kaldırın'
+                : undefined
+            }
             onChange={() => patch({ sea: land.sea ? undefined : { height: 0, swell: 0.8 } })}
           />
         </label>

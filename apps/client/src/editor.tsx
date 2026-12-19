@@ -55,7 +55,15 @@ import {
   type Level,
   type Source,
 } from '@platform/runtime/format'
-import { make, preset, highlands, landscapes, landscapePreset } from '@platform/runtime/presets'
+import { CarFront, Plane, Ship } from 'lucide-react'
+import {
+  training,
+  make,
+  preset,
+  highlands,
+  landscapes,
+  landscapePreset,
+} from '@platform/runtime/presets'
 import { Player } from './player'
 import { useDesigner } from './designer'
 import { Viewport, thumbnails, round } from './viewport'
@@ -95,6 +103,9 @@ const templates = [
   ['coast', 'Kıyı Tatbikatı'],
   ['land', 'Çam Geçidi'],
   ['ridge', 'Kuzey Sırtı'],
+  ['truck', 'Dağ Sürüşü'],
+  ['plane', 'Uçuş Okulu'],
+  ['boat', 'Açık Deniz'],
   ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
     (k) => [k, landscapes[k]] as const,
   ),
@@ -743,19 +754,27 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     key={t}
                     className={'tile template ' + t}
                     onClick={() =>
-                      t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
-                        ? propose(source(landscapePreset(t)))
-                        : t === 'coast' || t === 'ridge'
-                          ? void coast(t === 'ridge')
-                              .then((p) => propose(source(p)))
-                              .catch((e) => notify(String(e)))
-                          : t === 'land'
-                            ? propose(source(highlands()))
-                            : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
+                      t === 'truck' || t === 'plane' || t === 'boat'
+                        ? propose(source(training(t)))
+                        : t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
+                          ? propose(source(landscapePreset(t)))
+                          : t === 'coast' || t === 'ridge'
+                            ? void coast(t === 'ridge')
+                                .then((p) => propose(source(p)))
+                                .catch((e) => notify(String(e)))
+                            : t === 'land'
+                              ? propose(source(highlands()))
+                              : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
                     }
                   >
                     {t === 'empty' ? (
                       <Plus />
+                    ) : t === 'truck' ? (
+                      <CarFront />
+                    ) : t === 'plane' ? (
+                      <Plane />
+                    ) : t === 'boat' ? (
+                      <Ship />
                     ) : t in landscapes || t === 'ridge' ? (
                       <span className={'vista ' + t} aria-hidden />
                     ) : (

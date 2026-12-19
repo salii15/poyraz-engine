@@ -63,7 +63,11 @@ export class Rig {
             : new Vec3(1, 0.48, 2.12),
       ),
     })
-    if (plane) this.body.addShape(new Box(new Vec3(5, 0.085, 0.78)), new Vec3(0, 0.22, 0))
+    if (plane)
+      this.body.addShape(
+        new Box(new Vec3(5 * Math.sqrt(c.area / 16.2), 0.085, 0.78)),
+        new Vec3(0, 0.22, 0),
+      )
     if (boat) world.addBody(this.body)
     else this.car = suspension(world, this.body, plane)
     this.reset()

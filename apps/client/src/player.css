@@ -256,3 +256,64 @@
     padding: 0 12px;
   }
 }
+
+.pz-play .instruments {
+  position: absolute;
+  top: calc(76px + env(safe-area-inset-top));
+  left: calc(18px + env(safe-area-inset-left));
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: calc(100% - 40px);
+}
+.instruments output {
+  background: #0c1b23d9;
+  color: #b8f9e8;
+  padding: 11px 14px;
+  border: 1px solid #bdffeb30;
+  border-radius: 5px;
+  font: 600 13px monospace;
+}
+.pz-play .instruments button {
+  min-width: 42px;
+  padding: 0;
+  font-size: 20px;
+}
+.pz-play .pitch {
+  left: auto;
+  right: calc(30px + env(safe-area-inset-right));
+}
+.pz-play.flight .jump {
+  bottom: calc(156px + env(safe-area-inset-bottom));
+  right: calc(32px + env(safe-area-inset-right));
+}
+.pz-play.flight .jump.board {
+  transform: translateX(-95px);
+}
+@media (max-width: 700px) {
+  .pz-play.field .pz-tip {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    font-size: 11px;
+    width: calc(100% - 268px);
+    padding: 4px;
+    min-width: 85px;
+  }
+  .pz-play .pz-stick {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+  .pz-play .pitch {
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right));
+  }
+  .pz-play .instruments output {
+    font-size: 11px;
+    padding: 9px;
+  }
+  .pz-play.field .pz-hud strong {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+.pz-play .jump {
+  touch-action: none;
+}

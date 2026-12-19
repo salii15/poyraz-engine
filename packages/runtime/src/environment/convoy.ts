@@ -9,7 +9,7 @@ const olive = 0x737651,
   sand = 0xb6ac81,
   amber = 0xffac29
 // Batch fixed parts by surface. Moving wheels stay in separate coordinate spaces.
-function builder() {
+export function builder() {
   const parts: T.BufferGeometry[] = []
   function colorize(geo: T.BufferGeometry, color: number) {
     const c = new T.Color(color),
@@ -58,7 +58,7 @@ function builder() {
     m.receiveShadow = m.castShadow = true
     return m
   }
-  return { box, disk, mesh }
+  return { box, disk, mesh, colorize }
 }
 export function makeRover() {
   const root = new T.Group()
@@ -138,7 +138,7 @@ export function makeRover() {
     root.add(w)
     return w
   })
-  function update(rover: Rover) {
+  function update(rover: Pick<Rover, 'body' | 'car'>) {
     const { position: p, quaternion: q } = rover.body
     body.position.set(p.x, p.y + 0.08, p.z)
     body.quaternion.set(q.x, q.y, q.z, q.w)

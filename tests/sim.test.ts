@@ -74,3 +74,32 @@ test('six buoyancy points keep a moving hull afloat through swells and rudder in
   r.toggleVehicle()
   assert.ok(rig.driving, 'cannot dismount under water')
 })
+
+import { training } from '../packages/runtime/src/presets.ts'
+import { buildGame, openGame, saveProject, openProject } from '../packages/runtime/src/format.ts'
+for (const kind of ['plane', 'truck', 'boat'] as const) {
+  test(kind + ' training project and package preserve controls and can finish', async () => {
+    const level = training(kind)
+    const project = await openProject(
+      new Blob([await saveProject({ level, version: 1, selected: level.entities[0]!.id })]),
+    )
+    const game = await openGame(new Blob([await buildGame(project.level)]))
+    assert.deepEqual(game.vehicle, level.vehicle)
+    assert.deepEqual(game.climate, level.climate)
+    const r = new Round(game),
+      m = r.physics.rig!
+    for (let i = 0; i < 1300 && r.status === 'playing'; i++) {
+      m.pitch = i >= 480 && i < 920 ? 1 : 0
+      // Helm correction counters the side wind and wave drift.
+      r.step(
+        1 / 60,
+        kind === 'boat'
+          ? -r.x * 0.015 - m.body.velocity.x * 0.044 + m.body.angularVelocity.y * 0.28
+          : 0,
+        -1,
+      )
+    }
+    assert.equal(r.status, 'won')
+    assert.equal(r.score, 3)
+  })
+}

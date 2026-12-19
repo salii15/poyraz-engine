@@ -103,3 +103,110 @@ export function ClimatePanel({ level, edit }: Panel) {
     </div>
   )
 }
+
+import { rigs, rigDefaults, type RigConfig, type RigKind } from '@platform/runtime/rigConfig'
+import { elevation } from '@platform/runtime/land'
+export function RigPanel({ level, edit }: Panel) {
+  const c = level.vehicle,
+    l = level.land!
+  const hero = level.entities.find((e) => e.kind === 'hero')!
+  const set = (v: Partial<RigConfig>) => edit({ ...level, vehicle: { ...c!, ...v } })
+  const floor = elevation(l, hero.x, hero.z)
+  function choose(k: RigKind | '') {
+    if (!k) {
+      edit({ ...level, vehicle: undefined })
+      return
+    }
+    const sea =
+      k === 'boat' && !l.sea
+        ? { height: Math.min(120, Math.max(-60, Math.ceil(floor) + 4)), swell: 1 }
+        : l.sea
+    edit({ ...level, vehicle: rigDefaults(k), land: { ...l, sea } })
+  }
+  return (
+    <section>
+      <h3>Araç simülasyonu</h3>
+      <div className="sim-panel">
+        <label>
+          Araç tipi
+          <select value={c?.kind ?? ''} onChange={(e) => choose(e.target.value as RigKind | '')}>
+            <option value="">Yaya</option>
+            {Object.entries(rigs).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        {c && (
+          <>
+            <p>
+              Başlangıç konumu gezgini izler.{' '}
+              {c.kind === 'boat'
+                ? 'Tekne deniz yüzeyinde başlar.'
+                : 'Düz ve boş bir başlangıç alanı seçin.'}
+            </p>
+            {c.kind === 'boat' && floor + 1 > (l.sea?.height ?? 0) && (
+              <b>Başlangıçta en az 1 m su derinliği gerekli.</b>
+            )}
+            {c.kind !== 'boat' && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={c.seated}
+                  onChange={(e) => set({ seated: e.target.checked })}
+                />{' '}
+                Araçta başla
+              </label>
+            )}
+            <Range title="Yön · °" min={-180} max={180} value={c.yaw} on={(yaw) => set({ yaw })} />
+            <Range
+              title="Kütle · kg"
+              min={650}
+              max={3600}
+              step={5}
+              value={c.mass}
+              on={(mass) => set({ mass })}
+            />
+            <Range
+              title="Motor gücü · kW"
+              min={35}
+              max={300}
+              value={c.kw}
+              on={(kw) => set({ kw })}
+            />
+            {c.kind === 'truck' ? (
+              <Range
+                title="Lastik tutuşu"
+                min={0.4}
+                max={1.6}
+                step={0.05}
+                value={c.grip}
+                on={(grip) => set({ grip })}
+              />
+            ) : c.kind === 'plane' ? (
+              <Range
+                title="Kanat alanı · m²"
+                min={10}
+                max={28}
+                step={0.1}
+                value={c.area}
+                on={(area) => set({ area })}
+              />
+            ) : (
+              <Range
+                title="Tekne eni · m"
+                min={1.8}
+                max={3.2}
+                step={0.1}
+                value={c.beam}
+                on={(beam) => set({ beam })}
+              />
+            )}
+            <button onClick={() => choose(c.kind)}>Fabrika ayarlarına dön</button>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

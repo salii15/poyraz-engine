@@ -1,3 +1,5 @@
+import { fleet } from './environment/fleet'
+import { spawnPose } from './rig'
 import { Weather } from './weather'
 import * as T from 'three'
 import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
@@ -28,6 +30,7 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  gauges?: string
   health: number
   inventory: Round['inventory']
   driving: boolean
@@ -41,6 +44,11 @@ export interface Hud {
 }
 export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
 export class World implements GameModule {
+  private fleet?: ReturnType<typeof fleet>
+  private design = ''
+  private resetHeld = false
+  pitch = 0
+  rudder = 0
   private weather?: Weather
   landscape?: Landscape
   private coast?: ReturnType<typeof createCoast>
@@ -121,13 +129,16 @@ export class World implements GameModule {
           ShiftLeft: 'sprint',
           ShiftRight: 'sprint',
           KeyE: 'board',
+          KeyR: 'recover',
+          KeyQ: 'yawLeft',
+          KeyC: 'yawRight',
           Space: 'jump',
           KeyA: 'left',
           KeyD: 'right',
           KeyW: 'up',
           KeyS: 'down',
-          ArrowUp: 'up',
-          ArrowDown: 'down',
+          ArrowUp: 'noseDown',
+          ArrowDown: 'noseUp',
           ArrowRight: 'right',
           ArrowLeft: 'left',
         }
@@ -290,7 +301,7 @@ export class World implements GameModule {
       graphics,
       budget(graphics, this.mobile).hdrWidth,
       p.panorama,
-      p.coast ? this.environment() : null,
+      p.coast || p.vehicle ? this.environment() : null,
     )
     if (this.coast)
       this.coast.sky.visible =
@@ -384,6 +395,24 @@ export class World implements GameModule {
       surface(o, e, this.environment, p)
       this.place(e)
     }
+    const design = JSON.stringify(p.vehicle) ?? ''
+    if (this.design !== design) {
+      if (this.fleet) {
+        this.fleet.root.removeFromParent()
+        releaseTree(this.fleet.root)
+      }
+      this.design = design
+      this.fleet = p.vehicle ? fleet(p.vehicle) : undefined
+      if (this.fleet) this.scene.add(this.fleet.root)
+    }
+    if (this.editing && p.land && p.vehicle)
+      this.fleet?.preview(
+        spawnPose(
+          p.land,
+          p.vehicle,
+          p.entities.find((e) => e.kind === 'hero')!,
+        ),
+      )
     this.cascades.configure(
       this.scene,
       this.camera,
@@ -420,7 +449,7 @@ export class World implements GameModule {
     o.position.set(e.x, 0.08 + e.y + floor, e.z)
     o.rotation.y = ((e.yaw + (e.kind === 'hero' ? (e.motion?.facing ?? 0) : 0)) * Math.PI) / 180
     o.scale.setScalar(e.scale)
-    o.visible = e.visible
+    o.visible = e.visible && !(this.editing && e.kind === 'hero' && this.level.vehicle?.seated)
     if (this.editing && this.selected === e.id) {
       this.marker.visible = e.visible
       this.marker.position.set(e.x, floor + 0.095, e.z)
@@ -474,7 +503,15 @@ export class World implements GameModule {
     const r = this.round
     let x = Number(a.held('right')) - Number(a.held('left')) + this.stick.x
     let z = Number(a.held('down')) - Number(a.held('up')) + this.stick.z
-    const rover = r.physics.rover
+    const rover = r.physics.mount,
+      rig = r.physics.rig
+    const nose = Number(a.held('noseUp')) - Number(a.held('noseDown'))
+    if (rig?.driving && rig.config.kind === 'plane') {
+      rig.pitch = this.pitch + nose
+      rig.rudder = this.rudder + Number(a.held('yawRight')) - Number(a.held('yawLeft'))
+    } else z += nose
+    if (rig?.driving && a.held('recover') && !this.resetHeld) rig.reset()
+    this.resetHeld = a.held('recover')
     if (a.held('board') && !this.enterHeld) r.toggleVehicle()
     this.enterHeld = a.held('board')
     if (rover) rover.brake = rover.driving && (this.brake || a.held('jump'))
@@ -494,7 +531,26 @@ export class World implements GameModule {
     if (a.held('jump') && !this.jumpHeld) r.jump()
     this.jumpHeld = a.held('jump')
     r.step(dt, x, z, this.sprint || a.held('sprint'))
+    const gauges = rig?.driving
+      ? rig.config.kind === 'plane'
+        ? 'TAS ' +
+          rig.airspeed +
+          ' km/sa   ·   ' +
+          Math.round(rig.body.position.y) +
+          ' m   ·   ' +
+          Math.round(rig.body.velocity.y) +
+          ' m/sn   ·   %' +
+          Math.round(rig.throttle * 100) +
+          (rig.stall ? '   STALL' : '')
+        : rig.config.kind === 'truck'
+          ? (rig.transmission.gear < 0 ? 'R' : 'D' + rig.transmission.gear) +
+            '   ·   ' +
+            Math.round(rig.transmission.rpm / 50) * 50 +
+            ' d/d'
+          : (rig.speed / 1.852).toFixed(1) + ' kn   ·   Dümen ' + Math.round(-rig.steer * 32) + '°'
+      : undefined
     const hud = {
+      gauges,
       health: r.health,
       inventory: { ...r.inventory },
       speed: rover?.speed ?? 0,
@@ -543,7 +599,13 @@ export class World implements GameModule {
       land.climate(t, weather)
       land.update(x, z, this.radius())
       land.sky.uniforms.time.value = t
-      const y = elevation(this.level.land, x, z)
+      const rig = hero.physics.rig
+      if (rig && !this.editing) this.fleet?.update(rig)
+      const ground = elevation(this.level.land, x, z)
+      const y =
+        !this.editing && rig?.driving
+          ? rig.body.position.y
+          : Math.max(ground, land.data.sea?.height ?? -Infinity)
       this.sun.target.position.set(x, y, z)
       this.sun.target.updateMatrixWorld()
       this.sun.position.copy(this.sunDirection).multiplyScalar(55).add(this.sun.target.position)
@@ -559,6 +621,20 @@ export class World implements GameModule {
           elevation(land.data, cam.position.x, cam.position.z) + 1,
         )
         cam.lookAt(x, y, z)
+      } else if (rig?.driving) {
+        const { x: qx, y: qy, z: qz, w: qw } = rig.body.quaternion
+        const aft = new T.Vector3(0, 0, 1).applyQuaternion(new T.Quaternion(qx, qy, qz, qw))
+        const plane = rig.config.kind === 'plane',
+          boat = rig.config.kind === 'boat'
+        const dist = (plane ? 14 : boat ? 10 : 7.6) * Math.max(1, 0.84 / this.aspect)
+        aft.y = plane ? aft.y * 0.75 : 0
+        aft.normalize()
+        cam.position.set(x, y + (plane ? 4 : 3.4), z).addScaledVector(aft, dist)
+        cam.position.y = Math.max(
+          cam.position.y,
+          elevation(land.data, cam.position.x, cam.position.z) + 1,
+        )
+        cam.lookAt(x - aft.x * 4, y + 1.1 - aft.y * 4, z - aft.z * 4)
       } else {
         const dist = this.aspect < 1 ? 9 : 6
         cam.position.set(x, Math.max(y + 4, elevation(land.data, x, z + dist) + 1.4), z + dist)
@@ -631,7 +707,7 @@ export class World implements GameModule {
           o.position.add(new T.Vector3(q.x, q.y + 0.08, q.z))
         }
         if (e.kind === 'hero') {
-          if (hero.physics.rover?.driving) o.visible = false
+          if (hero.physics.mount?.driving) o.visible = false
           o.position.set(
             hero.x,
             hero.physics.player.body.position.y - hero.physics.player.offset + 0.08,
@@ -683,6 +759,7 @@ export class World implements GameModule {
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3())
   }
   pause() {
+    this.pitch = this.rudder = 0
     this.brake = false
     this.stick = { x: 0, z: 0 }
     this.target = undefined

@@ -169,7 +169,7 @@ const entity = z.strictObject({
   kind: z.enum(keys(labels)),
   name: text,
   x: axis,
-  y: z.number().min(0).max(5),
+  y: z.number().min(0).max(400),
   z: axis,
   yaw: z.number().min(-360).max(360),
   scale: z.number().min(0.3).max(3),
@@ -271,6 +271,7 @@ const level = z
           Object.values(s.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
         )) &&
       (!p.vehicle || (!!p.land && (p.vehicle.kind !== 'boat' || !!p.land.sea))) &&
+      (!!p.land || p.entities.every((e) => e.y <= 5)) &&
       (!p.climate || !!(p.land || p.coast)) &&
       !(p.land && (p.coast || p.bake)) &&
       p.entities.every((e) =>
@@ -359,7 +360,7 @@ export function buildGame(p: Level) {
     game.parse({
       version: 1,
       runtime:
-        p.vehicle || p.climate
+        p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
           ? 9
           : p.land?.look ||
               p.widgets?.length ||

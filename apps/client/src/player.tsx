@@ -4,7 +4,7 @@ import { install, listGames, forget } from './installed'
 import { useState, useRef, useEffect } from 'react'
 import { Engine } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
-import { highlands, preset } from '@platform/runtime/presets'
+import { highlands, preset, training } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
 import './player.css'
@@ -83,8 +83,22 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
     setPause(false)
     restart((n) => n + 1)
   }
+  function nose(e: React.PointerEvent<HTMLDivElement>) {
+    const game = active.current?.game
+    if (!game || !e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const r = e.currentTarget.getBoundingClientRect()
+    game.pitch = Math.max(-1, Math.min(1, (e.clientY - r.top - 55) / 36))
+    game.rudder = Math.max(-1, Math.min(1, (e.clientX - r.left - 55) / 36))
+    e.currentTarget.querySelector('i')!.style.transform =
+      'translate(' + game.rudder * 32 + 'px,' + game.pitch * 32 + 'px)'
+  }
+  const plane = level.vehicle?.kind === 'plane' && hud?.driving
   return (
-    <div className={'pz-play' + (level.coast ? ' field' : '')}>
+    <div
+      className={
+        'pz-play' + (level.coast || level.vehicle ? ' field' : '') + (plane ? ' flight' : '')
+      }
+    >
       <canvas
         ref={screen}
         onPointerDown={(e) => {
@@ -107,7 +121,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
               : undefined
           }
         >
-          {level.coast ? (
+          {level.coast || level.vehicle ? (
             <small>{hud?.driving ? hud.speed + ' km/sa' : 'DEVRİYE'}</small>
           ) : (
             <Gem size={21} color={ui?.accent ?? '#ffce54'} />
@@ -134,6 +148,36 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
       </div>
       {!ended && !pause && !error && (
         <>
+          {hud?.gauges && (
+            <div className="instruments">
+              <output>{hud.gauges}</output>
+              <button
+                title="Başlangıca dön · R"
+                aria-label="Aracı sıfırla"
+                onClick={() => active.current?.game.round.physics.rig?.reset()}
+              >
+                ↺
+              </button>
+            </div>
+          )}
+          {plane && (
+            <div
+              className="pz-stick pitch"
+              aria-label="İrtifa ve yön dümeni"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId)
+                nose(e)
+              }}
+              onPointerMove={nose}
+              onLostPointerCapture={(e) => {
+                const game = active.current?.game
+                if (game) game.pitch = game.rudder = 0
+                e.currentTarget.querySelector('i')!.style.transform = 'none'
+              }}
+            >
+              <i />
+            </div>
+          )}
           {level.widgets && (
             <GameWidgets
               widgets={level.widgets}
@@ -186,7 +230,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                 if (active.current) active.current.game.brake = false
               }}
             >
-              Fren
+              {level.vehicle?.kind === 'boat' ? 'Ters itki' : 'Fren'}
             </button>
           ) : (
             <>
@@ -222,23 +266,33 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
               (hud?.score ?? 0) < level.goal
                 ? ui.hint
                 : '') ||
-              (level.coast
-                ? hud?.locked
-                  ? 'Önce sarı kapılardan geç'
-                  : hud?.driving
-                    ? window.matchMedia('(pointer: coarse)').matches
-                      ? 'Kolu ileri veya geri çek'
-                      : 'W/S · Gaz ve geri　 A/D · Yön　 Boşluk · Fren'
-                    : (hud?.score ?? 0) >= level.goal
-                      ? 'Yeşil kapıya ulaş'
-                      : 'Sarı kapılardan geç'
-                : hud?.locked
-                  ? 'Önce hedef puana ulaş'
-                  : hud?.boost
-                    ? 'Hız arttı!'
-                    : (hud?.score ?? 0) >= level.goal
-                      ? 'Geçide ulaş'
-                      : 'Puanları topla ve geçide ulaş')}
+              (level.vehicle && hud?.driving
+                ? window.matchMedia('(pointer: coarse)').matches
+                  ? plane
+                    ? 'Sol kol gaz ve yatış · Sağ kolu çekerek yüksel'
+                    : 'İleri / geri · Yön'
+                  : plane
+                    ? 'W/S gaz · A/D yatış · ↓ kalkış · ↑ alçal · Q/C dümen'
+                    : level.vehicle.kind === 'boat'
+                      ? 'W/S itki · A/D dümen · Boşluk ters itki'
+                      : 'W/S gaz ve geri · A/D yön · Boşluk fren'
+                : level.coast
+                  ? hud?.locked
+                    ? 'Önce sarı kapılardan geç'
+                    : hud?.driving
+                      ? window.matchMedia('(pointer: coarse)').matches
+                        ? 'Kolu ileri veya geri çek'
+                        : 'W/S · Gaz ve geri　 A/D · Yön　 Boşluk · Fren'
+                      : (hud?.score ?? 0) >= level.goal
+                        ? 'Yeşil kapıya ulaş'
+                        : 'Sarı kapılardan geç'
+                  : hud?.locked
+                    ? 'Önce hedef puana ulaş'
+                    : hud?.boost
+                      ? 'Hız arttı!'
+                      : (hud?.score ?? 0) >= level.goal
+                        ? 'Geçide ulaş'
+                        : 'Puanları topla ve geçide ulaş')}
           </strong>
         </>
       )}
@@ -306,7 +360,9 @@ export function Launcher() {
   useEffect(() => {
     void refresh()
     const params = new URLSearchParams(location.search)
-    if (params.has('land')) setGame(highlands())
+    const rig = params.get('vehicle')
+    if (rig === 'truck' || rig === 'plane' || rig === 'boat') setGame(training(rig))
+    else if (params.has('land')) setGame(highlands())
     else if (params.has('coast') || params.has('cinema'))
       void coast()
         .then((level) => setGame(params.has('cinema') ? cinematic(level) : level))
@@ -369,6 +425,17 @@ export function Launcher() {
       <button onClick={() => setGame(highlands())}>
         <Play size={17} /> Çam Geçidi
       </button>
+      {(
+        [
+          ['truck', 'Dağ Sürüşü'],
+          ['plane', 'Uçuş Okulu'],
+          ['boat', 'Açık Deniz'],
+        ] as const
+      ).map(([kind, title]) => (
+        <button key={kind} onClick={() => setGame(training(kind))}>
+          <Play size={17} /> {title}
+        </button>
+      ))}
       <button onClick={() => setGame(preset())}>
         <Play size={17} />
         Kristal Vadisi’ni oyna

@@ -97,7 +97,7 @@ function Field({
     </label>
   )
 }
-import { ClimatePanel } from './simPanel'
+import { RigPanel, ClimatePanel } from './simPanel'
 import { SkyLooks } from './workbench'
 import { LandPanel, type LandTools } from './landPanel'
 import { landSchema } from '@platform/runtime/land'
@@ -309,7 +309,7 @@ export function Inspector({
               label="Işık"
               options={lights}
               value={level.light}
-              onChange={(v) => edit({ ...level, light: v as Level['light'] })}
+              onChange={(v) => edit({ ...level, climate: undefined, light: v as Level['light'] })}
             />
             {!level.coast && !level.land && (
               <button
@@ -326,6 +326,7 @@ export function Inspector({
               <p>Araziye dönüştürmek düz zemin lightmap'ini kaldırır.</p>
             )}
           </section>
+          {level.land && <RigPanel level={level} edit={edit} />}
           <GraphicsPanel level={level} edit={edit} />
           <section>
             <h3>
@@ -422,7 +423,7 @@ export function Inspector({
                 label="Yerçekimi"
                 min={1}
                 max={40}
-                value={level.gravity ?? 18}
+                value={level.gravity ?? (level.vehicle ? 9.81 : 18)}
                 set={(gravity) => edit({ ...level, gravity })}
               />
             </label>
@@ -484,7 +485,15 @@ export function Inspector({
                             : -8
                     }
                     max={
-                      i === 1 ? 5 : level.land ? level.land.size / 2 - 1 : coast && i === 2 ? 80 : 8
+                      i === 1
+                        ? level.land
+                          ? 400
+                          : 5
+                        : level.land
+                          ? level.land.size / 2 - 1
+                          : coast && i === 2
+                            ? 80
+                            : 8
                     }
                     value={e[axis]}
                     set={(n) => set({ ...e, [axis]: n })}

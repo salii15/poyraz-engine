@@ -1,4 +1,6 @@
-import { landSchema, trail } from './land.ts'
+import { rigDefaults, type RigKind } from './rigConfig.ts'
+import { climateDefault } from './climate.ts'
+import { alpineLook, landSchema, trail } from './land.ts'
 import { defaultGraphics } from './graphics.ts'
 import { labels, type Kind, type Level, type Entity, type Rule } from './format.ts'
 const defaults: Record<Kind, [string, Rule]> = {
@@ -44,6 +46,57 @@ export function highlands(): Level {
   for (const z of [-6, -15, -26, -38]) {
     const e = make(z === -38 ? 'gate' : 'crystal', trail(z), z, 'ridge-' + -z)
     if (e.kind === 'gate') e.scale = 1.5
+    p.entities.push(e)
+  }
+  return p
+}
+
+export function training(kind: RigKind) {
+  const p = highlands(),
+    l = p.land!
+  const plane = kind === 'plane',
+    boat = kind === 'boat'
+  p.name = plane ? 'Uçuş Okulu' : boat ? 'Açık Deniz' : 'Dağ Sürüşü'
+  p.vehicle = rigDefaults(kind)
+  p.gravity = 9.81
+  p.climate = {
+    ...climateDefault,
+    mode: plane ? 'clear' : boat ? 'cloudy' : 'auto',
+    hour: plane ? 10 : boat ? 15 : 7.5,
+    wind: plane ? 0 : 4,
+  }
+  l.size = 2048
+  l.relief = plane || boat ? 0 : 0.78
+  l.look = { ...alpineLook }
+  l.layers[0]!.color = '#738149'
+  if (boat) {
+    l.sea = { height: 4, swell: 0.94 }
+    l.nature.grass = l.nature.trees = l.nature.rocks = 0
+  } else {
+    if (plane) {
+      l.nature.trees = 6
+      l.nature.grass = 15
+      l.nature.rocks = 0
+    }
+    l.paths = [
+      {
+        id: 'course',
+        kind: 'road',
+        width: plane ? 22 : 9,
+        depth: 1,
+        offset: 0,
+        points: (plane
+          ? [70, 0, -160, -320, -640, -970]
+          : [45, 0, -60, -130, -195, -260, -410]
+        ).map((z) => ({ x: 0, y: 0, z })),
+      },
+    ]
+  }
+  p.entities = p.entities.slice(0, 1)
+  for (const [i, z] of (plane ? [-60, -145, -205, -291] : [-48, -103, -169, -241]).entries()) {
+    const e = make(i === 3 ? 'gate' : 'crystal', 0, z, 'marker-' + i)
+    e.scale = plane ? 3 : 2.25
+    e.y = boat ? 4 : plane && i === 3 ? 10 : 0
     p.entities.push(e)
   }
   return p

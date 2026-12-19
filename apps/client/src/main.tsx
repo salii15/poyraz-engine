@@ -6,6 +6,7 @@ const query = new URLSearchParams(location.search)
 if (
   import.meta.env.MODE === 'mobile' ||
   query.has('player') ||
+  query.has('vehicle') ||
   query.has('coast') ||
   query.has('land') ||
   query.has('cinema')
