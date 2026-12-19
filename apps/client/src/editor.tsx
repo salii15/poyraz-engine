@@ -2,7 +2,7 @@ import { Hangar } from './hangar'
 import { Workbar, useLayout, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
-import { coast } from './coast'
+import { FilterField, matches, createScene, SceneCards, type Template } from './catalog'
 import { importModel } from '@platform/runtime/model'
 import { bodySettings, type ModelData } from '@platform/runtime/format'
 import { initial, drafts, write, removeDraft } from './workspace'
@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
-  FileBox,
+  ChevronsUp, ChevronsDown, PanelsTopLeft, SlidersHorizontal, FileBox,
   ArrowUpFromLine,
   Box,
   Check,
@@ -33,7 +33,6 @@ import {
   Plus,
   Redo2,
   Save,
-  Search,
   TreePine,
   Undo2,
   X,
@@ -57,16 +56,7 @@ import {
   type Source,
 } from '@platform/runtime/format'
 import { SceneKit } from './sceneKit'
-import { CarFront, Plane, Ship } from 'lucide-react'
-import {
-  carrierLevel,
-  training,
-  make,
-  preset,
-  highlands,
-  landscapes,
-  landscapePreset,
-} from '@platform/runtime/presets'
+import { make } from '@platform/runtime/presets'
 import { Player } from './player'
 import { useDesigner } from './designer'
 import { Viewport, thumbnails, round } from './viewport'
@@ -74,6 +64,7 @@ import { GraphEditor } from './graph'
 import { Inspector } from './inspector'
 import './studio.css'
 import './workbench.css'
+import './usability.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -102,24 +93,6 @@ const library: Kind[] = [
   'pillar',
   'spike',
 ]
-const templates = [
-  ['carrier','Poyraz 07 · Uçak gemisi'],
-  ['coast', 'Kıyı Tatbikatı'],
-  ['land', 'Çam Geçidi'],
-  ['ridge', 'Kuzey Sırtı'],
-  ['truck', 'Dağ Sürüşü'],
-  ['plane', 'Uçuş Okulu'],
-  ['boat', 'Açık Deniz'],
-  ['ship', 'Fener Boğazı'],
-  ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
-    (k) => [k, landscapes[k]] as const,
-  ),
-  ['forest', 'Kristal Vadisi'],
-  ['snow', 'Karlı Zirveler'],
-  ['desert', 'Kanyon Koşusu'],
-  ['empty', 'Boş sahne'],
-] as const
-
 // Reuse the byte count for unchanged terrain patches across history snapshots.
 const patchSizes = new WeakMap<object, number>()
 function terrainBytes(level: Level) {
@@ -150,7 +123,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [world, toggle] = useState(!!opened.doc.level.land)
   const [expanded, expand] = useState(false)
   const [search, filter] = useState('')
-  const [tab, setTab] = useState('objects')
+  const [query, setQuery] = useState('')
+  const [large, enlarge] = useState(false)
+  const [tab, switchTab] = useState('objects')
   const [panel, openPanel] = useState('')
   const [message, notify] = useState('')
   const [pending, replace] = useState<Source>()
@@ -366,6 +341,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     filter('')
     setPhone('')
     openPanel('')
+    enlarge(false)
     setTab('objects')
     collapse(false)
   }
@@ -401,8 +377,17 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   })
+  function setTab(name:string){
+    setQuery('')
+    switchTab(name)
+  }
+  async function startTemplate(t:Template) {
+    openPanel('loading')
+    try {propose(source(await createScene(t)))}
+    catch(error){openPanel('');notify(String(error))}
+  }
   const items = p.entities.filter((o) =>
-    o.name.toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr')),
+    matches(search,o.name),
   )
   const showTemplates = () => {
     if(p.carrier){openPanel('newScene');return}
@@ -412,7 +397,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setPhone('library')
   }
   return (
-    <div className="studio" inert={playing} data-panel={phone} data-layout={layout.layout}>
+    <div className="studio" inert={playing} data-panel={phone} data-layout={layout.layout} data-gallery={!p.carrier && !interfaceMode && large}>
       <header className="topbar">
         <div className="group">
           <div className="wordmark">
@@ -551,19 +536,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               <Plus />
             </button>
           </div>
-          <label className="search">
-            <Search />
-            <input
-              placeholder="Sahnede ara"
-              value={search}
-              onChange={(e) => filter(e.target.value)}
-            />
-            {search && (
-              <button onClick={() => filter('')}>
-                <X />
-              </button>
-            )}
-          </label>
+          <FilterField placeholder="Sahnede ara" value={search} update={filter}/>
           <button className="root" onClick={() => collapse(!collapsed)}>
             {collapsed ? <ChevronRight /> : <ChevronDown />}
             <Globe2 />
@@ -667,7 +640,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       {interfaceMode ? (
         designer.library
       ) : (
-        <section className="library panel">
+        <section className={"library panel browser" + (large ? " large" : "")}>
           <div className="shelfbar">
             <div className="tabs">
               <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
@@ -683,7 +656,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 Kurucu
               </button>
               <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
-                <Grid2X2 />
+                <PanelsTopLeft />
                 Hazır sahneler
               </button>
             </div>
@@ -734,25 +707,25 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               <FileBox />
               <span>Model aktar</span>
             </button>
-            <small>
-              {tab === 'objects' ? 'Tıkla veya sahneye sürükle' : 'Başlangıç şablonu seç'}
-            </small>
-            <button
+            <FilterField placeholder={tab==='objects'?'Nesne ara':'Şablon ara'} value={query} update={setQuery}/>
+            <button className="scroll-shelf"
               aria-label="Geri kaydır"
               onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
             >
               <ChevronLeft />
             </button>
             <button
-              aria-label="İleri kaydır"
+              className="scroll-shelf" aria-label="İleri kaydır"
               onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
             >
               <ChevronRight />
             </button>
+            <button className="resize-shelf" title={large?'Kütüphaneyi küçült':'Kütüphaneyi genişlet'} aria-expanded={large} onClick={()=>enlarge(!large)}>{large?<ChevronsDown/>:<ChevronsUp/>}</button>
+            <button className="dismiss-shelf" aria-label="Kütüphaneyi kapat" onClick={()=>setPhone('')}><X/></button>
           </div>
-          <div key={tab} ref={shelf} className="shelf">
+          <div key={tab+query} ref={shelf} className={tab==='objects'?'shelf':'shelf scenes'}>
             {tab === 'objects'
-              ? library.map((k) => (
+              ? library.filter(k=>matches(query,labels[k])).map((k) => (
                   <button
                     className="tile"
                     key={k}
@@ -761,55 +734,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     onClick={() => add(k)}
                     title={labels[k] + ' ekle'}
                   >
-                    <img draggable={false} src={previews[k]} />
+                    <img draggable={false} alt="" src={previews[k]} />
                     <span>{labels[k]}</span>
                   </button>
                 ))
-              : templates.map(([t, name]) => (
-                  <button
-                    key={t}
-                    className={'tile template ' + t}
-                    onClick={() =>
-                      t==='carrier'?propose(source(carrierLevel())):
-                      t === 'truck' || t === 'plane' || t === 'boat' || t === 'ship'
-                        ? propose(source(training(t)))
-                        : t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
-                          ? propose(source(landscapePreset(t)))
-                          : t === 'coast' || t === 'ridge'
-                            ? void coast(t === 'ridge')
-                                .then((p) => propose(source(p)))
-                                .catch((e) => notify(String(e)))
-                            : t === 'land'
-                              ? propose(source(highlands()))
-                              : propose(source(preset(t === 'empty' ? 'forest' : t, t === 'empty')))
-                    }
-                  >
-                    {t === 'empty' ? (
-                      <Plus />
-                    ) : t === 'carrier' ? <Plane/> : t === 'truck' ? (
-                      <CarFront />
-                    ) : t === 'plane' ? (
-                      <Plane />
-                    ) : t === 'boat' || t === 'ship' ? (
-                      <Ship />
-                    ) : t in landscapes || t === 'ridge' ? (
-                      <span className={'vista ' + t} aria-hidden />
-                    ) : (
-                      <img
-                        src={
-                          previews[
-                            t === 'desert'
-                              ? 'pillar'
-                              : t === 'forest' || t === 'land'
-                                ? 'pine'
-                                : 'gate'
-                          ]
-                        }
-                      />
-                    )}
-                    <span>{name}</span>
-                  </button>
-                ))}
+              : <SceneCards query={query} choose={startTemplate}/>}
           </div>
         </section>
       )}
@@ -824,6 +753,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             aria-pressed={phone === id}
             onClick={() => setPhone(phone === id ? '' : id!)}
           >
+            {id==='tree'?<Layers3/>:id==='library'?<Boxes/>:<SlidersHorizontal/>}
             {name}
           </button>
         ))}
@@ -908,9 +838,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               </button>
               {panel==='newScene'&&<>
                <h2>Yeni proje</h2>
-               <button onClick={()=>propose(source(carrierLevel()))}>Poyraz 07 · Uçak gemisi</button>
-               <button onClick={()=>propose(source(preset('forest',true)))}>Boş sahne</button>
-               <button onClick={()=>propose(source(training('ship')))}>Fener Boğazı</button>
+               <div className="scene-gallery"><SceneCards query="" choose={startTemplate}/></div>
               </>}
               {panel === 'kit' && (
                 <SceneKit
@@ -925,7 +853,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   }}
                 />
               )}
-              {panel === 'loading' && <h2>Model işleniyor…</h2>}
+              {panel === 'loading' && <h2>Hazırlanıyor…</h2>}
               {panel === 'drafts' && (
                 <>
                   <h2>Projelerim</h2>
