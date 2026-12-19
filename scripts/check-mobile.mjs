@@ -127,6 +127,19 @@ try {
   await page.screenshot({ path: 'tmp/mobile-ridge.png' })
   await page.getByRole('button', { name: 'Menü', exact: true }).tap()
   await page.getByRole('button', { name: 'Ayrıl' }).waitFor()
+  await page.getByRole('button', { name: 'Ayrıl' }).tap()
+  for (const [file, label] of [
+    ['Dag-Surusu', 'D1'],
+    ['Ucus-Okulu', 'TAS'],
+    ['Acik-Deniz', 'Dümen'],
+  ]) {
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/' + file + '.poygame')
+    await page.locator('.instruments').filter({ hasText: label }).waitFor()
+    await page.waitForTimeout(780)
+    await page.screenshot({ path: 'tmp/mobile-' + file + '.png' })
+    await page.getByRole('button', { name: 'Aracı sıfırla' }).tap()
+    await page.getByRole('button', { name: 'Oyundan çık' }).tap()
+  }
   assert.deepEqual(errors, [])
   console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
 } finally {

@@ -155,6 +155,7 @@ export class Landscape {
     this.data = next
     if (old === next && !moved) return
     if (
+      old.paths !== next.paths ||
       old.layers !== next.layers ||
       old.look !== next.look ||
       old.sea?.height !== next.sea?.height

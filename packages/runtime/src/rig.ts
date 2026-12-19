@@ -105,11 +105,14 @@ export class Rig {
     }
     if (this.speed > 3 || Math.abs(this.body.velocity.y) > 1) return false
     for (const sign of [-1, 1]) {
-      const p = this.body.pointToWorldFrame(new Vec3(2.32 * sign, 0, 0))
+      const p = this.body.pointToWorldFrame(
+        new Vec3(2.32 * sign, 0, this.config.kind === 'plane' ? 1.7 : 0),
+      )
       if (Math.max(Math.abs(p.x), Math.abs(p.z)) > landLimit(this.land)) continue
       const h = elevation(this.land, p.x, p.z)
       if (Math.abs(p.y - h) > 2.4 || h < (this.land.sea?.height ?? -Infinity)) continue
       p.y = h + offset + 0.05
+      const previous = player.position.clone()
       player.position.copy(p)
       player.updateAABB()
       if (
@@ -120,8 +123,11 @@ export class Rig {
             !(b.shapes[0] instanceof Heightfield) &&
             b.aabb.overlaps(player.aabb),
         )
-      )
+      ) {
+        player.position.copy(previous)
+        player.updateAABB()
         continue
+      }
       player.velocity.setZero()
       player.aabbNeedsUpdate = true
       world.addBody(player)

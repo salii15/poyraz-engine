@@ -25,6 +25,8 @@ export function atmosphere(light: Level['light'], density: number) {
     haze: { value: haze },
     time: { value: 0 },
     cover: { value: 0 },
+    nightLight: { value: night ? 1 : 0 },
+    wake: { value: new T.Vector4(0, 0, 0, 0) },
     flow: { value: new T.Vector2() },
     density: { value: density },
     zenith: { value: new T.Color(night ? 0x10142b : gold ? 0x315787 : 0x1263af) },
@@ -43,7 +45,7 @@ export function atmosphere(light: Level['light'], density: number) {
       vertexShader: `varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
       fragmentShader: `varying vec3 dir;
   uniform vec3 sun,zenith,glow,haze;
-  uniform float time,cover;uniform vec2 flow;
+  uniform float time,cover,nightLight;uniform vec2 flow;
   ${noise}
   void main(){
     vec3 d=normalize(dir);
@@ -52,6 +54,12 @@ export function atmosphere(light: Level['light'], density: number) {
     vec3 col=mix(haze,zenith,1.-exp(-3.8*h));
     vec2 uv=d.xz/(h+.09)*.78;
     uv.x+=time*.012;uv+=flow;
+    if(nightLight>.01){
+      vec2 cell=d.xz/max(.16,.8+d.y)*315.;
+      float star=hash(floor(cell));
+      float core=1.-smoothstep(.025,.28,length(fract(cell)-.5));
+      col+=vec3(.66,.76,1.)*smoothstep(.981,1.,star)*core*nightLight*smoothstep(.04,.45,h);
+    }
     float cloud=fbm(uv)+.13*noise2d(uv*15.);
     float edge=smoothstep(.52,.79,cloud+cover*.45)*smoothstep(.01,.24,h);
     col=mix(col,haze*(1.32-.81*cloud)+glow*.38*exp(-disk),edge);

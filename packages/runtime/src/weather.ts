@@ -20,8 +20,13 @@ function shower(flakes: boolean, low: boolean) {
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    uniforms: { time: { value: 0 }, drift: { value: new T.Vector2() }, lum: { value: 1 } },
-    vertexShader: `attribute float tail; uniform vec2 drift;uniform float time; varying float fade;
+    uniforms: {
+      time: { value: 0 },
+      drift: { value: new T.Vector2() },
+      direction: { value: new T.Vector2() },
+      lum: { value: 1 },
+    },
+    vertexShader: `attribute float tail; uniform vec2 drift,direction;uniform float time; varying float fade;
  void main(){
  vec3 p=position;
  p.xz+=drift*${flakes ? '0.72' : '0.38'};
@@ -30,7 +35,7 @@ function shower(flakes: boolean, low: boolean) {
  vec3 box=vec3(26.,18.,26.);
  p=mod(p-cameraPosition+.5*box,box)-.5*box;
  fade=(1.-smoothstep(8.,13.,length(p)))*smoothstep(.4,2.,length(p));
- p.y+=tail*.43;
+ p.y+=tail*.43;p.xz-=tail*.0096*direction;
  vec4 q=viewMatrix*vec4(p+cameraPosition,1.);
  gl_Position=projectionMatrix*q;gl_PointSize=clamp(23./max(1.,-q.z),1.4,8.);
  }`,
@@ -86,6 +91,7 @@ export class Weather {
       .lerp(this.tint.set(0xffac73), warmth * 0.83)
       .lerp(this.tint.set(0x9aa8b6).multiplyScalar(0.09 + day), over)
     sky.glow.value.copy(sun.color).multiplyScalar(0.45 * sun.intensity)
+    sky.nightLight.value = (1 - day) * (1 - over)
     sky.cover.value = over
     const dt = t - this.previous
     this.previous = t
@@ -120,6 +126,7 @@ export class Weather {
       const u = fx.material.uniforms
       u.time!.value = t
       u.drift!.value.copy(this.drift)
+      u.direction!.value.set(s.windX, s.windZ)
       u.lum!.value = 0.12 + day
       fx.geometry.setDrawRange(
         0,

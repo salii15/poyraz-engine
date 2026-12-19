@@ -168,3 +168,34 @@ export function fleet(c: RigConfig) {
     },
   }
 }
+
+// Paired course markers share one draw call and leave the sensor corridor open.
+export function courseGate(kind: RigConfig['kind'], finish: boolean) {
+  const g = new T.Group()
+  const b = builder(),
+    stripe = finish ? 0x39e3ad : fire
+  for (const sign of [-1, 1]) {
+    if (kind === 'boat') {
+      const x = 1.36 * sign
+      b.box(blue, x, 0.05, 0, 0.48, 0.29, 0.48, 0, 0.1)
+      b.box(stripe, x, 0.42, 0, 0.26, 0.69, 0.26, 0, 0.065)
+      b.box(paint, x, 0.53, 0, 0.27, 0.135, 0.27)
+      b.box(steel, x, 1, 0, 0.042, 0.62, 0.042)
+      b.box(stripe, x, 1.3, 0, 0.105, 0.12, 0.105)
+    } else if (kind === 'plane') {
+      const x = 2.34 * sign
+      b.box(stripe, x, finish ? -0.8 : 0.16, 0, 0.13, finish ? 5.1 : 0.32, 0.13)
+      b.box(paint, x, finish ? 1.25 : 0.22, 0, 0.14, finish ? 0.39 : 0.11, 0.14)
+      b.box(stripe, x, finish ? 1.85 : 0.37, 0, 0.2, 0.1, 0.2)
+    } else {
+      const x = 1.41 * sign
+      b.box(black, x, 0.09, 0, 0.29, 0.18, 0.29)
+      b.box(paint, x, 0.86, 0, 0.077, 1.61, 0.077)
+      for (let i = 0; i < 3; i++) b.box(stripe, x, 0.42 + 0.38 * i, 0, 0.08, 0.17, 0.08)
+      b.box(blue, x, 1.65, 0, 0.23, 0.63, 0.1)
+      b.box(stripe, x, 1.65, 0.053, 0.18, 0.56, 0.015)
+    }
+  }
+  g.add(b.mesh(0.15, 0.53))
+  return g
+}

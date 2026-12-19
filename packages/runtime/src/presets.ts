@@ -94,7 +94,9 @@ export function training(kind: RigKind) {
   }
   p.entities = p.entities.slice(0, 1)
   for (const [i, z] of (plane ? [-60, -145, -205, -291] : [-48, -103, -169, -241]).entries()) {
-    const e = make(i === 3 ? 'gate' : 'crystal', 0, z, 'marker-' + i)
+    const e = make('gate', 0, z, 'marker-' + i)
+    e.rule = i === 3 ? 'finish' : 'collect'
+    e.name = i === 3 ? 'Bitiş' : 'Kontrol noktası ' + (i + 1)
     e.scale = plane ? 3 : 2.25
     e.y = boat ? 4 : plane && i === 3 ? 10 : 0
     p.entities.push(e)

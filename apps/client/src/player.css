@@ -292,6 +292,10 @@
 }
 @media (max-width: 700px) {
   .pz-play.field .pz-tip {
+    left: 50%;
+    top: auto;
+    right: auto;
+    transform: translateX(-50%);
     bottom: calc(12px + env(safe-area-inset-bottom));
     font-size: 11px;
     width: calc(100% - 268px);

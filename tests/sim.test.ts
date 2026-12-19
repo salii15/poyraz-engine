@@ -103,3 +103,29 @@ for (const kind of ['plane', 'truck', 'boat'] as const) {
     assert.equal(r.score, 3)
   })
 }
+
+import { Landscape } from '../packages/runtime/src/landscape.ts'
+test('fixed mountain view reduces geometry on mobile without changing spawn data', () => {
+  const l = training('truck')
+  const landscape = new Landscape(l)
+  function count(radius: number) {
+    landscape.update(0, 3, radius)
+    let triangles = 0
+    for (const tile of landscape.tiles.values())
+      for (const batch of tile.batches) {
+        const g = batch.geometry
+        triangles += (batch.count * (g.index?.count ?? g.getAttribute('position').count)) / 3
+      }
+    return { tiles: landscape.tiles.size, triangles }
+  }
+  try {
+    const full = count(5),
+      low = count(3)
+    assert.equal(full.tiles, 121)
+    assert.equal(low.tiles, 49)
+    assert.ok(low.triangles > 0 && low.triangles < full.triangles * 0.5)
+    assert.deepEqual(count(5), full)
+  } finally {
+    landscape.dispose()
+  }
+})

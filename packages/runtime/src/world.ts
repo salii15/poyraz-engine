@@ -1,4 +1,4 @@
-import { fleet } from './environment/fleet'
+import { courseGate, fleet } from './environment/fleet'
 import { spawnPose } from './rig'
 import { Weather } from './weather'
 import * as T from 'three'
@@ -349,7 +349,8 @@ export class World implements GameModule {
     for (const e of p.entities) {
       let o = this.nodes.get(e.id)
       const key =
-        e.model ?? e.kind + e.color + p.theme + (p.coast && e.kind === 'gate' ? e.rule : '')
+        e.model ??
+        e.kind + e.color + p.theme + (e.kind === 'gate' ? (p.vehicle?.kind ?? '') + e.rule : '')
       if (!o || o.userData.key !== key) {
         if (o) {
           this.forget(e.id)
@@ -358,9 +359,11 @@ export class World implements GameModule {
         }
         o = e.model
           ? new T.Group()
-          : p.coast && e.kind === 'gate'
-            ? checkpoint(e.rule === 'finish')
-            : asset(e, p.theme)
+          : p.vehicle && e.kind === 'gate'
+            ? courseGate(p.vehicle.kind, e.rule === 'finish')
+            : p.coast && e.kind === 'gate'
+              ? checkpoint(e.rule === 'finish')
+              : asset(e, p.theme)
         if (e.model) {
           const dest = o
           const request = decodeModel(p.models!.find((m) => m.id === e.model)!)
@@ -601,6 +604,12 @@ export class World implements GameModule {
       land.sky.uniforms.time.value = t
       const rig = hero.physics.rig
       if (rig && !this.editing) this.fleet?.update(rig)
+      const wake = land.sky.uniforms.wake.value
+      if (rig?.config.kind === 'boat' && !this.editing) {
+        const { position: p, velocity: v } = rig.body
+        const normalizer = Math.max(12, Math.hypot(v.x, v.z))
+        wake.set(p.x, p.z, -v.x / normalizer, -v.z / normalizer)
+      } else wake.set(0, 0, 0, 0)
       const ground = elevation(this.level.land, x, z)
       const y =
         !this.editing && rig?.driving
@@ -716,6 +725,14 @@ export class World implements GameModule {
           o.rotation.y = hero.heading + ((e.motion?.facing ?? 0) * Math.PI) / 180
         }
       }
+      if (
+        !this.editing &&
+        this.level.vehicle &&
+        e.kind !== 'hero' &&
+        e.rule !== 'block' &&
+        Math.hypot(e.x - hero.x, e.z - hero.z) > this.radius() * 29
+      )
+        o.visible = false
       if (e.spin) o.rotation.y = (e.yaw * Math.PI) / 180 + t * 1.85
       if (
         !e.model &&
@@ -731,7 +748,7 @@ export class World implements GameModule {
         this.details
           .get(e.id)
           ?.update(this.camera, e, settings, this.previewProxies, this.staticLights.has(e.id))
-      if (e.kind === 'gate' && !this.coast) {
+      if (e.kind === 'gate' && !this.coast && !this.level.vehicle && !e.model) {
         const portal = o.getObjectByName('portal') as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
         portal.material.uniforms.clock!.value = t
       }

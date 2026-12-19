@@ -53,10 +53,15 @@ export class Soil {
   maps = new SoilMaps()
   private colors = [new T.Color(), new T.Color(), new T.Color(), new T.Color()]
   private geology = new T.Vector4()
+  private route = { value: 0 }
   private rough = new T.Vector4()
   private detail = new T.Vector4()
   private repeat = new T.Vector4()
   sync(l: Land) {
+    this.route.value =
+      l.paths.find(
+        (p) => p.id === 'course' && p.kind === 'road' && p.points.every((v) => v.x === 0),
+      )?.width ?? 0
     this.geology.set(
       l.look?.strata ?? 0,
       l.look?.wetness ?? 0,
@@ -78,6 +83,7 @@ export class Soil {
         ...this.maps.uniforms,
         deposit: { value: this.cover },
         soilNoise: { value: this.texture },
+        roadWidth: this.route,
         soilGeology: { value: this.geology },
         soilColors: { value: this.colors },
         soilRough: { value: this.rough },
@@ -104,7 +110,7 @@ export class Soil {
         uniform vec3 soilColors[4];
         uniform highp sampler2DArray soilBase,soilN,soilORM;
         uniform vec4 soilFlags[4];
-        uniform vec2 deposit;uniform sampler2D soilNoise; uniform vec4 soilGeology;
+        uniform float roadWidth;uniform vec2 deposit;uniform sampler2D soilNoise; uniform vec4 soilGeology;
         uniform vec4 soilRough,soilRepeat,soilDepth;
       ` +
         shader.fragmentShader.replace(
@@ -167,6 +173,15 @@ export class Soil {
         float asphalt=1.-smoothstep(-.12,.12,vEdge);
         float stripe=1.-smoothstep(.045,.1,abs(vEdge+.32));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.049,.056)*(.55+grains.x)+vec3(.72,.68,.5)*stripe,asphalt);
+        if(roadWidth>0.){
+          float lane=abs(p.x);
+          float width=roadWidth>16.?.23:.086;
+          float dash=1.-smoothstep(width,width+.05,lane);
+          dash*=smoothstep(.38,.4,fract(p.y/(roadWidth>16.?14.:7.)));
+          float rubber=1.-smoothstep(.16,.48,abs(lane-1.1+macro.b*.18));
+          diffuseColor.rgb*=1.-asphalt*rubber*.19;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.77,.72),asphalt*dash*(.69+.29*grains.x));
+        }
         metalnessFactor*=1.-asphalt;
         roughnessFactor=mix(clamp(roughnessFactor,.04,1.),.82,asphalt);
         float skySide=inverseTransformDirection(normal,viewMatrix).y;
