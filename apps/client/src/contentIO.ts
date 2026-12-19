@@ -29,7 +29,10 @@ export function snapshot(e: Entity, type: 'object' | 'material' | 'blueprint'): 
   if (type === 'blueprint') return { type, graph: e.graph ?? template('hello') }
   if (e.kind === 'hero' && !e.model)
     throw Error('Oyuncunun materyalini veya Blueprint akışını kaydedebilirsin.')
-  return { type, entity: { ...e, kind: e.kind === 'hero' ? 'model' : e.kind, visible: true } }
+  return {
+    type,
+    entity: { ...e, prefab: undefined, kind: e.kind === 'hero' ? 'model' : e.kind, visible: true },
+  }
 }
 export function record(content: Content, name: string, payload: Payload, parent: string | null) {
   if (content.items.length >= 512) throw Error('En fazla 512 varlık saklanabilir.')

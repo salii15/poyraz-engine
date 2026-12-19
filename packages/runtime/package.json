@@ -26,6 +26,7 @@
     "./land": "./src/land.ts",
     "./graphics": "./src/graphics.ts",
     "./panorama": "./src/panorama.ts",
+    "./prefab": "./src/prefab.ts",
     "./format": "./src/format.ts",
     "./presets": "./src/presets.ts",
     "./graph": "./src/graph.ts",

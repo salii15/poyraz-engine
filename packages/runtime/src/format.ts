@@ -165,8 +165,10 @@ export const shadowOptions = {
   oval: 'Oval vekil',
   off: 'Kapalı',
 }
+const assetId = z.string().regex(/^[a-z0-9-]{1,48}$/)
 const entity = z.strictObject({
-  id: z.string().regex(/^[a-z0-9-]{1,48}$/),
+  id: assetId,
+  prefab: assetId.optional(),
   kind: z.enum(keys(labels)),
   name: text,
   x: axis,
@@ -295,11 +297,13 @@ const level = z
   )
 export type Entity = z.infer<typeof entity>
 export type Level = z.infer<typeof level>
-const assetId = z.string().regex(/^[a-z0-9-]{1,48}$/)
 const payload = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('object'),
-    entity: entity.refine((o) => o.kind !== 'hero' && (o.kind === 'model' ? !!o.model : !o.model)),
+    entity: entity.refine(
+      (o) => !o.prefab && o.kind !== 'hero' && (o.kind === 'model' ? !!o.model : !o.model),
+    ),
+    prefab: z.strictObject({ id: assetId, revision: z.int().min(1).max(2147483647) }).optional(),
   }),
   z.strictObject({
     type: z.literal('material'),
@@ -340,6 +344,19 @@ const content = z
     })
   })
 export type Content = z.infer<typeof content>
+export function validLinks(level: Level, content?: Content) {
+  const classes = new Map<string, Entity>()
+  for (const { payload } of content?.items ?? []) {
+    if (payload.type !== 'object' || !payload.prefab) continue
+    if (classes.has(payload.prefab.id)) return false
+    classes.set(payload.prefab.id, payload.entity)
+  }
+  return level.entities.every((e) => {
+    if (!e.prefab) return true
+    const master = classes.get(e.prefab)
+    return master && master.kind === e.kind && master.model === e.model
+  })
+}
 const project = z
   .strictObject({
     version: z.literal(1),
@@ -347,6 +364,7 @@ const project = z
     selected: z.string().max(48),
     content: content.optional(),
   })
+  .refine(({ level, content }) => validLinks(level, content))
   .refine(
     ({ level, content }) =>
       !content ||
@@ -473,7 +491,17 @@ export function pruneTextures(p: Level, catalog?: Content) {
 }
 export function buildGame(p: Level) {
   checkPlayable(p)
-  const playable = { ...p, entities: p.entities.filter((e) => e.visible) }
+  const playable = {
+    ...p,
+    entities: p.entities
+      .filter((e) => e.visible)
+      .map((e) => {
+        if (!e.prefab) return e
+        const copy = { ...e }
+        delete copy.prefab
+        return copy
+      }),
+  }
   if (p.graphics?.environment !== 'custom') delete playable.panorama
   if (!baked(p)) delete playable.bake
   if (p.models)
