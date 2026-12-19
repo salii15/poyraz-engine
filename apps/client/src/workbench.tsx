@@ -9,8 +9,7 @@ import {
   TimerReset,
   Gem,
 } from 'lucide-react'
-import { useState } from 'react'
-import { activate, preset, type Pane, type Layout } from './docking'
+import { LayoutDashboard } from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
 export const modes = {
   scene: ['Sahne düzeni', Box],
@@ -25,9 +24,15 @@ export function Workbar({
   go,
   layout,
   change,
+  saved,
+  manage,
+  failed,
 }: {
   active: Mode
   go: (m: Mode) => void
+  saved: { id: string; name: string }[]
+  failed: boolean
+  manage: () => void
   layout: string
   change: (v: string) => void
 }) {
@@ -59,37 +64,29 @@ export function Workbar({
           <option value="standard">Standart</option>
           <option value="wide">Geniş görünüm</option>
           <option value="detail">Geniş denetçi</option>
+          {saved.length > 0 && (
+            <optgroup label="Kayıtlı düzenler">
+              {saved.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
       </label>
+      <button
+        className="layouts-open"
+        aria-label="Çalışma düzenleri"
+        title={failed ? 'Düzen kaydedilemedi' : 'Düzen kaydet ve yönet'}
+        data-warning={failed}
+        onClick={manage}
+      >
+        <LayoutDashboard />
+        <span>Düzenler</span>
+      </button>
     </nav>
   )
-}
-export function useLayout() {
-  const [layout, set] = useState(() => {
-    try {
-      return localStorage.getItem('poyraz-layout') ?? 'standard'
-    } catch {
-      return 'standard'
-    }
-  })
-  const [data, setData] = useState(() => preset(layout))
-  function change(v: string) {
-    setData(preset(v))
-    set(v)
-    try {
-      localStorage.setItem('poyraz-layout', v)
-    } catch {
-      /* session only */
-    }
-  }
-  function update(next: Layout) {
-    setData(next)
-    set('custom')
-  }
-  function reveal(id: Pane) {
-    setData((current) => activate(current, id))
-  }
-  return { layout, change, data, update, reveal }
 }
 type Hud = NonNullable<Level['hud']>
 const defaults: Hud = {

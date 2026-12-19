@@ -1,8 +1,9 @@
+import { useLayout, LayoutManager } from './layouts'
 import { Dock } from './Dock'
 import { Hangar } from './hangar'
 import { QuickFind, type Command } from './quickFind'
 import { Search, Focus } from 'lucide-react'
-import { modes, type Mode, Workbar, useLayout, HudPanel } from './workbench'
+import { modes, type Mode, Workbar, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
 import { FilterField, matches, templates, createScene, SceneCards, type Template } from './catalog'
@@ -73,6 +74,7 @@ import './studio.css'
 import './workbench.css'
 import './usability.css'
 import './dock.css'
+import './layouts.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -375,7 +377,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         return
       }
       if (ev.key === 'Escape') {
-        if (panel === 'find') {
+        if (panel === 'find' || panel === 'layouts') {
           openPanel('')
           return
         }
@@ -474,6 +476,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setFocus(crypto.randomUUID())
     setPhone('')
   }
+  function manageLayouts() {
+    enlarge(false)
+    expand(false)
+    openPanel('layouts')
+  }
   function commands(): Command[] {
     const list: Command[] = [
       { group: 'Proje', name: 'Oyna', icon: Play, shortcut: 'F5', run },
@@ -508,6 +515,14 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       },
     ]
     if (!p.carrier) {
+      if (window.matchMedia('(min-width:851px)').matches)
+        list.unshift({
+          name: 'Çalışma düzenleri',
+          tags: 'panel düzen kaydet yerleşim',
+          group: 'Studio',
+          icon: PanelsTopLeft,
+          run: manageLayouts,
+        })
       list.unshift(
         ...(Object.keys(modes) as Mode[]).map((m) => ({
           name: modes[m][0],
@@ -683,6 +698,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         <>
           <Workbar
             {...layout}
+            manage={manageLayouts}
+            change={(v) => {
+              enlarge(false)
+              layout.change(v)
+            }}
             active={
               panel === 'graph'
                 ? 'behavior'
@@ -948,7 +968,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                           className="tile"
                           key={k}
                           draggable
-                          onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
+                          onDragStart={(ev) => {
+                            ev.dataTransfer.setData('poyraz', k)
+                            if (large) requestAnimationFrame(() => enlarge(false))
+                          }}
                           onClick={() => add(k)}
                           title={labels[k] + ' ekle'}
                         >
@@ -981,7 +1004,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           </div>
         </>
       )}
-      {panel === 'find' ? (
+      {panel === 'layouts' ? (
+        <LayoutManager workspace={layout} close={() => openPanel('')} />
+      ) : panel === 'find' ? (
         <QuickFind commands={commands()} close={() => openPanel('')} />
       ) : (
         panel && (
