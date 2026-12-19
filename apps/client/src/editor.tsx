@@ -71,13 +71,14 @@ import { make } from '@platform/runtime/presets'
 import { Player } from './player'
 import { useDesigner } from './designer'
 import { Viewport, thumbnails, round } from './viewport'
-import { GraphEditor } from './graph'
+import { useEditorTabs } from './editorTabs'
 import { Inspector } from './inspector'
 import './studio.css'
 import './workbench.css'
 import './usability.css'
 import './dock.css'
 import './layouts.css'
+import './editorTabs.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -141,7 +142,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [query, setQuery] = useState('')
   const [large, enlarge] = useState(false)
   const [tab, switchTab] = useState('objects')
-  const [panel, openPanel] = useState('')
+  const [panel, setPanel] = useState('')
   const [message, notify] = useState('')
   const [pending, replace] = useState<Source>()
   const [focus, setFocus] = useState('')
@@ -154,6 +155,25 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const shelf = useRef<HTMLDivElement>(null)
   const undo = useRef<Source[]>([]),
     redo = useRef<Source[]>([])
+  const editors = useEditorTabs(doc, change)
+  function openPanel(name: string) {
+    if (name === 'graph' || name === 'widget' || name === 'material') {
+      setPanel('')
+      expand(false)
+      if (name === 'widget' && designer.chosen) {
+        editors.open(
+          'blueprint',
+          {
+            ...p.entities.find((o) => o.kind === 'hero')!,
+            id: designer.chosen.id,
+            name: designer.chosen.label,
+            graph: designer.chosen.graph,
+          },
+          'widget',
+        )
+      } else editors.open(name === 'material' ? 'material' : 'blueprint', e)
+    } else setPanel(name)
+  }
   const designer = useDesigner(interfaceMode, doc.level, change, openPanel, setPhone)
   const p = doc.level,
     e = p.entities.find((o) => o.id === doc.selected) ?? p.entities[0]!
@@ -399,6 +419,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     redo.current = []
     setFocus('')
     expand(false)
+    editors.reset()
     setId(nextId)
     setDoc(next)
     design(false)
@@ -419,6 +440,16 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   useEffect(() => {
     function keydown(ev: KeyboardEvent) {
       if (playing) return
+      if (editors.active) {
+        if (ev.key === 'Escape') editors.home()
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') {
+          ev.preventDefault()
+          document
+            .querySelector<HTMLButtonElement>('.editor-page[data-focused=true] button.primary')
+            ?.click()
+        }
+        return
+      }
       if (
         (ev.ctrlKey || ev.metaKey) &&
         ev.key.toLowerCase() === 'k' &&
@@ -650,6 +681,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       data-layout={layout.layout}
       data-gallery={!p.carrier && !interfaceMode && large}
     >
+      {editors.UI}
       <header className="topbar">
         <div className="group">
           <div className="wordmark">
@@ -770,7 +802,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               layout.change(v)
             }}
             active={
-              panel === 'graph'
+              editors.active.includes('blueprint')
                 ? 'behavior'
                 : interfaceMode
                   ? 'ui'
@@ -863,7 +895,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               key={id}
               level={p}
               selected={e.id}
-              paused={playing || panel === 'graph' || panel === 'widget'}
+              paused={playing || !!editors.active}
               brush={world && landTab && p.land ? brush : undefined}
               sculpt={(land) => change({ ...p, land })}
               exitBrush={() => {
@@ -900,6 +932,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 level={p}
                 e={e}
                 graph={() => openPanel('graph')}
+                materialTab={() => openPanel('material')}
                 thumb={previews[e.kind]}
                 world={world}
                 terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
@@ -1057,6 +1090,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     reset={() => setQuery('')}
                     entity={e}
                     change={(content, level = p) => change(level, e.id, content)}
+                    editItem={editors.item}
                     useItem={useContentItem}
                     notify={notify}
                   />
@@ -1123,34 +1157,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               if (ev.target === ev.currentTarget) openPanel('')
             }}
           >
-            {panel === 'widget' && designer.chosen ? (
-              <GraphEditor
-                widget
-                clips={[]}
-                entity={{
-                  ...p.entities.find((o) => o.kind === 'hero')!,
-                  name: designer.chosen.label,
-                  graph: designer.chosen.graph,
-                }}
-                goal={p.goal}
-                close={() => openPanel('')}
-                apply={(graph) => {
-                  designer.bind(graph)
-                  openPanel('')
-                }}
-              />
-            ) : panel === 'graph' ? (
-              <GraphEditor
-                clips={p.models?.find((m) => m.id === e.model)?.clips?.map((c) => c.name) ?? []}
-                entity={e}
-                goal={p.goal}
-                close={() => openPanel('')}
-                apply={(graph) => {
-                  update({ ...e, graph })
-                  openPanel('')
-                }}
-              />
-            ) : panel === 'project' ? (
+            {panel === 'project' ? (
               <div className="menu">
                 <button onClick={showProjects}>
                   <HardDrive />

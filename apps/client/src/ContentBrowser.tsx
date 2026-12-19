@@ -52,6 +52,7 @@ type Props = {
   query: string
   reset: () => void
   change: (content: Content, level?: Level) => boolean | undefined
+  editItem: (item: ContentItem) => void
   useItem: (item: ContentItem) => void
   notify: (message: string) => void
 }
@@ -59,7 +60,7 @@ type Row = Content['folders'][number]
 type Action = { kind: 'folder' | 'rename' | 'remove'; row?: Row } | { kind: 'unshare'; row: Row }
 export function ContentBrowser(props: Props) {
   const { level, content, entity, query, change, notify, reset } = props
-  const [section, go] = useState(content.items.length||content.folders.length?'@all':'@scene')
+  const [section, go] = useState(content.items.length || content.folders.length ? '@all' : '@scene')
   const [selected, select] = useState('')
   const [filter, byType] = useState('all')
   const [dialog, ask] = useState<Action>()
@@ -368,7 +369,9 @@ export function ContentBrowser(props: Props) {
               <ArrowUp />
             </button>
           )}
-          <button aria-label="İçerik köküne git" onClick={() => navigate('@all')}>İçerik</button>
+          <button aria-label="İçerik köküne git" onClick={() => navigate('@all')}>
+            İçerik
+          </button>
           {path.map((f) => (
             <button key={f.id} onClick={() => navigate(f.id)}>
               <ChevronRight />
@@ -481,6 +484,9 @@ export function ContentBrowser(props: Props) {
                   <button onClick={() => add(active.name, active.payload)}>İçeriğe kaydet</button>
                 ) : (
                   <>
+                    {(type === 'material' || type === 'blueprint') && (
+                      <button onClick={() => props.editItem(active)}>Sekmede düzenle</button>
+                    )}
                     <button onClick={() => publish(active)}>
                       <Share2 />
                       Paylaş

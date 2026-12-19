@@ -91,6 +91,7 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
           value={b.clip ?? 0}
           onChange={(ev) => patch(b.id, { clip: Number(ev.target.value) })}
         >
+          {!clips.length && <option value={b.clip ?? 0}>Klip {(b.clip ?? 0) + 1}</option>}
           {clips.map((c, i) => (
             <option key={i} value={i}>
               {c}
@@ -170,13 +171,15 @@ function toGraph(nodes: FlowNode[], edges: Edge[]): Graph {
 }
 type Props = {
   widget?: boolean
+  active?: boolean
+  stored?: boolean
   clips: string[]
   entity: Entity
   goal: number
   apply: (g?: Graph) => void
   close: () => void
 }
-function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
+function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, close }: Props) {
   const flow = useReactFlow()
   const [state, set] = useState(() =>
     toFlow(
@@ -202,10 +205,13 @@ function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
   const g = toGraph(nodes, edges)
   const problem =
     issue(g) ||
-    (g.nodes.some((b) => b.op === 'playClip' && !clips[b.clip ?? 0])
+    (!stored && g.nodes.some((b) => b.op === 'playClip' && !clips[b.clip ?? 0])
       ? 'Geçerli bir klip seçin.'
       : '') ||
-    (g.nodes.some((b) => b.op === 'impulse') && e.kind !== 'hero' && e.body?.mode !== 'dynamic'
+    (!stored &&
+    g.nodes.some((b) => b.op === 'impulse') &&
+    e.kind !== 'hero' &&
+    e.body?.mode !== 'dynamic'
       ? 'Yukarı it için önce dinamik gövde seçin.'
       : '')
   function patch(id: string, change?: Partial<Block>) {
@@ -223,7 +229,9 @@ function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
   }
   function add(op: Op) {
     if (nodes.length >= 48) return
-    const box = document.querySelector('.graph-area')!.getBoundingClientRect()
+    const box = document
+      .querySelector('.editor-page[data-focused=true] .graph-area')!
+      .getBoundingClientRect()
     const point = flow.screenToFlowPosition({
       x: box.left + box.width / 2,
       y: box.top + box.height / 2,
@@ -280,7 +288,7 @@ function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
             ))}
           <option value="blank">Temizle</option>
         </select>
-        {e.graph && (
+        {e.graph && !stored && (
           <button title="Basit kurala dön" onClick={() => apply()}>
             <Trash2 />
             {widget ? 'Bağı kaldır' : 'Basit kural'}
@@ -355,7 +363,7 @@ function Canvas({ widget, clips, entity: e, goal, apply, close }: Props) {
               style: { stroke: '#b899ff', strokeWidth: 2.7 },
               markerEnd: { type: MarkerType.ArrowClosed, color: '#b899ff' },
             }}
-            deleteKeyCode={['Backspace', 'Delete']}
+            deleteKeyCode={active ? ['Backspace', 'Delete'] : null}
           >
             <Controls showInteractive={false} />
             <Background color="#48485b" gap={20} size={1.3} />

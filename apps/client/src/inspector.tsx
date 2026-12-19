@@ -120,6 +120,7 @@ type Props = {
   duplicate: () => void
   remove: () => void
   graph: () => void
+  materialTab: () => void
   focus: () => void
 }
 function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'edit'>) {
@@ -230,6 +231,7 @@ export function Inspector({
   duplicate,
   remove,
   graph,
+  materialTab,
   focus,
 }: Props) {
   const perf = level.performance ?? { lod: true, proxies: true, bias: 1 }
@@ -578,6 +580,10 @@ export function Inspector({
               value={e.shadow ?? 'auto'}
               onChange={(v) => set({ ...e, shadow: v as Entity['shadow'] })}
             />
+            <button className="launch-material" onClick={materialTab}>
+              <Palette />
+              Materyal editörü
+            </button>
             <MaterialEditor key={e.id} level={level} edit={edit} e={e} set={set} />
             {!hero && (
               <label className="prop">

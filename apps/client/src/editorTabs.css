@@ -1,0 +1,222 @@
+.studio:has(.editor-strip) {
+  padding-top: 38px;
+}
+.editor-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 38px;
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  overflow-x: auto;
+  background: #0c1117;
+  border-bottom: 1px solid #364254;
+  padding: 3px 5px 0;
+  z-index: 17;
+  scrollbar-width: thin;
+}
+.editor-strip > div,
+.editor-strip > button {
+  display: flex;
+  align-items: center;
+  flex: none;
+  --doc-accent: #b690ff;
+}
+.editor-strip > div[data-mode='material'] {
+  --doc-accent: #64d7bb;
+}
+.studio .editor-strip button {
+  height: 100%;
+  padding: 0 10px;
+  gap: 7px;
+  border-radius: 5px 5px 0 0;
+  font-size: 12px;
+  font-weight: 650;
+  max-width: 260px;
+}
+.editor-strip button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.editor-strip > div,
+.studio .editor-strip > button {
+  background: #1a2029;
+  color: #b4c1d1;
+  border-radius: 5px 5px 0 0;
+}
+.studio .editor-strip > button[aria-selected='true'],
+.editor-strip > div[data-active='true'] {
+  background: #293546;
+  color: #eff7ff;
+  box-shadow: inset 0 2px var(--doc-accent, #6eb5ff);
+}
+.editor-strip > div button:first-child svg {
+  color: var(--doc-accent);
+}
+.studio .editor-strip > div button:last-child {
+  padding: 0 7px;
+}
+.editor-strip > div button:last-child svg {
+  width: 14px;
+}
+.studio .editor-strip .related {
+  margin-left: auto;
+  color: #a4ccff;
+}
+.editor-page {
+  position: absolute;
+  inset: 38px 0 0;
+  z-index: 16;
+  background: #161c24;
+  visibility: hidden;
+  pointer-events: none;
+}
+.editor-page[data-focused='true'] {
+  visibility: visible;
+  pointer-events: auto;
+}
+.studio:has(.editor-page[data-focused='true']) > :is(.topbar, .workbar, .dock, .phonebar) {
+  visibility: hidden;
+}
+.editor-page .graph-dialog {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  border: 0;
+  background: #1a212c;
+}
+.editor-page .graph-head {
+  background: #1b2330;
+  border-bottom-color: #364458;
+}
+.editor-page .graph-area {
+  background: #101620;
+}
+.editor-page .palette {
+  background: #171e28;
+}
+.studio .launch-material {
+  margin-top: 12px;
+  justify-content: center;
+  color: #8ce2cd;
+  border: 1px solid #306459;
+  background: #1c3836;
+  width: 100%;
+}
+.material-page {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 30%, 470px);
+  gap: 2px;
+}
+.material-stage,
+.material-top,
+.material-stage header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.material-stage {
+  flex-direction: column;
+  position: relative;
+  min-height: 0;
+  background: radial-gradient(ellipse at 50% 55%, #465466, #161f2b 76%);
+  justify-content: center;
+}
+.material-stage .asset-art {
+  background: none;
+  min-height: 0;
+  flex: 1;
+}
+.material-stage canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.material-stage header,
+.material-top {
+  width: 100%;
+  padding: 10px 15px;
+  background: #1a222e;
+  border-bottom: 1px solid #303f53;
+}
+.material-stage header b,
+.material-top b {
+  font-size: 14px;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.material-stage header svg {
+  color: #80e1c6;
+}
+.material-stage button[aria-pressed='true'] {
+  color: #b6d9ff;
+  background: #254262;
+}
+.material-stage small {
+  margin-bottom: 19px;
+  font-size: 12px;
+  color: #a8bad4;
+}
+.material-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.studio .material-page .material-fields {
+  grid-area: auto;
+  background: #1c222c;
+}
+.material-fields .material-editor summary {
+  display: none;
+}
+.material-fields input[type='color'] {
+  width: 55%;
+  height: 29px;
+}
+.material-fields .surface-control {
+  gap: 5px;
+}
+.material-fields .pz-channels label {
+  min-height: 47px;
+}
+@media (max-width: 760px) {
+  .material-page {
+    grid-template-columns: 100%;
+    grid-template-rows: 38% 1fr;
+  }
+  .material-stage header {
+    padding: 4px 8px;
+  }
+  .material-stage small {
+    display: none;
+  }
+  .studio .editor-strip button {
+    font-size: 11px;
+    padding-inline: 7px;
+    max-width: 180px;
+  }
+  .editor-strip > button:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .material-top {
+    padding: 6px 12px;
+  }
+}
+
+.studio .material-top .primary {
+  height: 32px;
+}
+.editor-page[data-focused='false'] {
+  opacity: 0;
+}
+.studio .editor-strip > div[data-active='true'] button:first-child {
+  color: #e5f5ff;
+  font-weight: 760;
+}

@@ -39,11 +39,13 @@ const titles: Record<Channel, string> = {
   light: 'Lightmap',
 }
 export function MaterialEditor({
+  standalone,
   e,
   set,
   level,
   edit,
 }: {
+  standalone?: boolean
   e: Entity
   set: (e: Entity) => void
   level: Level
@@ -109,7 +111,7 @@ export function MaterialEditor({
     </label>
   )
   return (
-    <details className="material-editor" key={e.id}>
+    <details className="material-editor" open={standalone || undefined} key={e.id}>
       <summary>
         Materyal <small>{e.material ? 'Özel' : 'Orijinal'}</small>
       </summary>
