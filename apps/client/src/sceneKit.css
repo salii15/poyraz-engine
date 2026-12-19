@@ -1,0 +1,56 @@
+.scene-kit {
+  display: grid;
+  gap: 11px;
+  max-height: 77dvh;
+  overflow: auto;
+  text-align: left;
+}
+.scene-kit > svg {
+  width: 100%;
+  height: 160px;
+  background: #0d1722;
+  border-radius: 6px;
+}
+.scene-kit .kit-controls,
+.scene-kit .kit-types {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.scene-kit .kit-controls label {
+  display: grid;
+  gap: 5px;
+}
+.scene-kit .kit-types button[aria-pressed='true'] {
+  background: #244f72;
+  color: #c6efff;
+  border-color: #4da8db;
+}
+.scene-kit label {
+  font-size: 12px;
+  color: #b6cce0;
+}
+.scene-kit .kit-controls :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  background: #111e2a;
+  color: #e4f2ff;
+  border: 1px solid #374b5f;
+  border-radius: 5px;
+  padding: 7px;
+}
+.scene-kit input[type='checkbox'] {
+  width: auto;
+}
+.scene-kit .kit-types button {
+  padding: 7px 3px;
+  justify-content: center;
+}
+.studio .modal:has(.scene-kit) {
+  width: min(490px, 94vw);
+}
+.studio .scene-kit p {
+  margin: 0;
+  font-size: 12px;
+  color: #e5c381;
+}

@@ -1,3 +1,4 @@
+import { symbols } from './symbols'
 import { Backpack, Gem, HeartPulse, KeyRound, FlaskConical, Menu, ChevronRight } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { itemNames, type Widget, type Item } from '@platform/runtime/widgets'
@@ -29,11 +30,42 @@ export function Face({
 }) {
   const health = preview ? 82 : (hud?.health ?? 100)
   const items = preview ? { gem: 3, key: 1, potion: 2 } : hud?.inventory
-  const Icon = w.kind === 'menu' ? Menu : ChevronRight
+  const Icon = w.symbol
+    ? symbols[w.symbol]
+    : w.kind === 'health'
+      ? HeartPulse
+      : w.kind === 'inventory'
+        ? Backpack
+        : w.kind === 'score'
+          ? Gem
+          : w.kind === 'menu'
+            ? Menu
+            : ChevronRight
+  const example = {
+    speed: '75 km/sa',
+    knots: '12.5 kn',
+    altitude: '220 m',
+    heading: '036°',
+    wind: '5 m/sn',
+    clock: '17:25',
+    throttle: '%70',
+    depth: '14 m',
+  }
+  const key = w.meter ?? 'speed'
   const style = { '--ink': w.accent, opacity: w.opacity / 100, fontSize: w.font } as CSSProperties
   return (
     <div className={'ui-face ui-' + w.kind + ' skin-' + w.style} style={style}>
-      {w.kind === 'button' || w.kind === 'menu' ? (
+      {w.kind === 'icon' ? (
+        <Icon aria-label={w.label} />
+      ) : w.kind === 'gauge' ? (
+        <>
+          <Icon />
+          <span>
+            <small>{w.label}</small>
+            <b>{preview ? example[key] : (hud?.instruments?.[key] ?? '—')}</b>
+          </span>
+        </>
+      ) : w.kind === 'button' || w.kind === 'menu' ? (
         <button type="button" tabIndex={preview ? -1 : 0} onClick={() => fire?.()}>
           <Icon />
           {w.label}
@@ -41,7 +73,7 @@ export function Face({
       ) : w.kind === 'health' ? (
         <>
           <div>
-            <HeartPulse />
+            <Icon />
             <span>{w.label}</span>
             <b>{health}</b>
           </div>
@@ -53,7 +85,7 @@ export function Face({
       ) : w.kind === 'inventory' ? (
         <>
           <div>
-            <Backpack />
+            <Icon />
             {w.label}
           </div>
           <section>
@@ -77,11 +109,14 @@ export function Face({
         </>
       ) : w.kind === 'score' ? (
         <>
-          <Gem />
+          <Icon />
           {w.label} {preview ? 3 : (hud?.score ?? 0)}
         </>
       ) : (
-        w.label
+        <>
+          {w.symbol && <Icon />}
+          {w.label}
+        </>
       )}
     </div>
   )

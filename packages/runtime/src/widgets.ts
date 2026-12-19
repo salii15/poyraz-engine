@@ -1,6 +1,62 @@
 import { z } from 'zod'
 import { graph, events, block, type Graph, type Op } from './graph.ts'
+export const symbolNames = {
+  heart: 'Sağlık',
+  shield: 'Zırh',
+  kit: 'İlk yardım',
+  bolt: 'Enerji',
+  sword: 'Kılıç',
+  target: 'Hedef',
+  scan: 'Tarama',
+  cross: 'Nişangâh',
+  star: 'Yıldız',
+  award: 'Madalyon',
+  trophy: 'Kupa',
+  coin: 'Para',
+  gem: 'Kristal',
+  key: 'Anahtar',
+  bag: 'Çanta',
+  box: 'Kutu',
+  anchor: 'Çapa',
+  ship: 'Gemi',
+  waves: 'Deniz',
+  helm: 'Dümen',
+  plane: 'Uçak',
+  car: 'Araç',
+  fuel: 'Yakıt',
+  speed: 'Hız',
+  compass: 'Pusula',
+  pin: 'Konum',
+  map: 'Harita',
+  flag: 'Bayrak',
+  sun: 'Güneş',
+  moon: 'Ay',
+  storm: 'Fırtına',
+  snow: 'Kar',
+  wind: 'Rüzgâr',
+  clock: 'Saat',
+  altitude: 'İrtifa',
+  sound: 'Ses',
+  settings: 'Ayarlar',
+  play: 'Oynat',
+  pause: 'Duraklat',
+  menu: 'Menü',
+}
+export type SymbolKey = keyof typeof symbolNames
+export const meters = {
+  speed: 'Hız',
+  knots: 'Deniz hızı',
+  heading: 'Pusula',
+  altitude: 'İrtifa',
+  clock: 'Saat',
+  wind: 'Rüzgâr',
+  throttle: 'Gaz',
+  depth: 'Derinlik',
+}
+export type Meter = keyof typeof meters
 export const widgetNames = {
+  icon: 'İkon',
+  gauge: 'Gösterge',
   button: 'Buton',
   menu: 'Menü',
   health: 'Can barı',
@@ -20,6 +76,8 @@ export const widgetSchema = z
   .strictObject({
     id: z.string().uuid(),
     kind: z.enum(Object.keys(widgetNames) as WidgetKind[]),
+    symbol: z.enum(Object.keys(symbolNames) as SymbolKey[]).optional(),
+    meter: z.enum(Object.keys(meters) as Meter[]).optional(),
     label: z.string().max(64),
     x: unit,
     y: unit,
@@ -112,6 +170,8 @@ export function clickGraph(name: string): Graph {
 }
 export function widget(kind: WidgetKind, x = 50, y = 50): Widget {
   const sizes = {
+    icon: [80, 72],
+    gauge: [148, 52],
     button: [144, 48],
     health: [226, 58],
     inventory: [212, 76],
@@ -124,6 +184,11 @@ export function widget(kind: WidgetKind, x = 50, y = 50): Widget {
   return {
     id: crypto.randomUUID(),
     kind,
+    ...(kind === 'icon'
+      ? { symbol: 'compass' as const }
+      : kind === 'gauge'
+        ? { meter: 'speed' as const, symbol: 'speed' as const }
+        : {}),
     x,
     y,
     w,
@@ -154,5 +219,41 @@ export function widgetKit(style: Widget['style']) {
     ...w,
     style,
     accent: style === 'glass' ? '#8ddaff' : style === 'ember' ? '#ff8458' : w.accent,
+  }))
+}
+
+const instruments: Record<Meter, SymbolKey> = {
+  speed: 'speed',
+  knots: 'ship',
+  heading: 'compass',
+  altitude: 'altitude',
+  clock: 'clock',
+  wind: 'wind',
+  throttle: 'fuel',
+  depth: 'waves',
+}
+export function dial(meter: Meter, x = 50, y = 50): Widget {
+  return {
+    ...widget('gauge', x, y),
+    label: meters[meter],
+    meter,
+    symbol: instruments[meter],
+    accent: '#6ae5ce',
+  }
+}
+export const dashboards = {
+  deniz: ['knots', 'heading', 'depth', 'wind'],
+  ucus: ['altitude', 'speed', 'heading', 'throttle'],
+  surus: ['speed', 'heading', 'clock', 'throttle'],
+} as const
+export function dashboard(key: keyof typeof dashboards) {
+  return dashboards[key].map((m, i) => ({
+    ...dial(m, i % 2 ? 98 : 2, i < 2 ? 21 : 64),
+    style:
+      key === 'ucus'
+        ? ('glass' as const)
+        : key === 'surus'
+          ? ('ember' as const)
+          : ('tactical' as const),
   }))
 }

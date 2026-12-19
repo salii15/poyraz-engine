@@ -1,5 +1,7 @@
 import { useState, useRef, useLayoutEffect, type PointerEvent as PE } from 'react'
 import {
+  Compass,
+  Gauge,
   BoxSelect,
   PanelTop,
   Backpack,
@@ -21,6 +23,13 @@ import {
 } from 'lucide-react'
 import {
   widget,
+  dashboard,
+  dashboards,
+  dial,
+  meters,
+  symbolNames,
+  type SymbolKey,
+  type Meter,
   widgetKit,
   menuDefaults,
   interactive,
@@ -31,6 +40,7 @@ import {
 } from '@platform/runtime/widgets'
 import type { Level } from '@platform/runtime/format'
 import type { Graph } from '@platform/runtime/graph'
+import { symbols } from './symbols'
 import { Face, placement } from './widgets'
 import { HudPreview } from './workbench'
 import './designer.css'
@@ -43,6 +53,8 @@ const icons = {
   score: Gem,
   panel: PanelTop,
   text: Text,
+  icon: Compass,
+  gauge: Gauge,
 }
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
 const round = (v: number) => Math.round(v * 10) / 10
@@ -62,6 +74,8 @@ export function useDesigner(
 ) {
   const widgets = level.widgets ?? []
   const [id, select] = useState('')
+  const [shelf, showShelf] = useState('components')
+  const [search, filter] = useState('')
   const [grid, snap] = useState(true)
   const [mobile, portrait] = useState(false)
   const [draft, preview] = useState<Widget>()
@@ -248,33 +262,107 @@ export function useDesigner(
   const library = (
     <section className="library panel widget-library">
       <div className="shelfbar">
-        <b>
-          <BoxSelect /> Bileşenler
-        </b>
-        <small>Sürükle veya dokun</small>
+        <button aria-pressed={shelf === 'components'} onClick={() => showShelf('components')}>
+          <BoxSelect />
+          Bileşenler
+        </button>
+        <button aria-pressed={shelf === 'icons'} onClick={() => showShelf('icons')}>
+          İkonlar
+        </button>
+        <button aria-pressed={shelf === 'hud'} onClick={() => showShelf('hud')}>
+          HUD
+        </button>
+        {shelf === 'icons' && (
+          <input
+            className="symbol-filter"
+            aria-label="İkon ara"
+            placeholder="İkon ara"
+            value={search}
+            onChange={(e) => filter(e.target.value)}
+          />
+        )}
       </div>
       <div className="shelf">
-        {(Object.keys(icons) as WidgetKind[]).map((k) => {
-          const Icon = icons[k]
-          return (
-            <button
-              key={k}
-              disabled={widgets.length >= 32}
-              className="tile widget-source"
-              title={widgetNames[k] + ' ekle'}
-              onPointerDown={(e) =>
-                drag(e, widget(k, 50, Math.min(90, 32 + widgets.length * 9)), 'add')
-              }
-              onClick={(e) => {
-                if (e.detail === 0) add(widget(k))
-              }}
-            >
-              <Icon />
-              <span>{widgetNames[k]}</span>
-              <Plus />
-            </button>
-          )
-        })}
+        {shelf === 'icons' ? (
+          (Object.keys(symbols) as SymbolKey[])
+            .filter((k) =>
+              symbolNames[k].toLocaleLowerCase('tr').includes(search.toLocaleLowerCase('tr')),
+            )
+            .map((k) => {
+              const Icon = symbols[k],
+                make = () => ({ ...widget('icon'), symbol: k, label: symbolNames[k] })
+              return (
+                <button
+                  key={k}
+                  className="tile widget-source"
+                  title={symbolNames[k] + ' ikonu'}
+                  disabled={widgets.length >= 32}
+                  onPointerDown={(e) => drag(e, make(), 'add')}
+                  onClick={(e) => {
+                    if (!e.detail) add(make())
+                  }}
+                >
+                  <Icon />
+                  <span>{symbolNames[k]}</span>
+                </button>
+              )
+            })
+        ) : shelf === 'hud' ? (
+          <>
+            {(Object.keys(dashboards) as (keyof typeof dashboards)[]).map((k) => (
+              <button
+                className="tile ui-dashboard"
+                key={k}
+                disabled={widgets.length > 28}
+                onClick={() => {
+                  const kit = dashboard(k)
+                  replace([...widgets, ...kit])
+                  select(kit[0]!.id)
+                  phone('')
+                }}
+              >
+                <Gauge />
+                {{ deniz: 'Deniz', ucus: 'Uçuş', surus: 'Sürüş' }[k]} HUD
+              </button>
+            ))}
+            {(Object.keys(meters) as Meter[]).map((m) => (
+              <button
+                className="tile widget-source"
+                key={m}
+                disabled={widgets.length >= 32}
+                onPointerDown={(e) => drag(e, dial(m), 'add')}
+                onClick={(e) => {
+                  if (!e.detail) add(dial(m))
+                }}
+              >
+                <Gauge />
+                <span>{meters[m]}</span>
+              </button>
+            ))}
+          </>
+        ) : (
+          (Object.keys(icons) as WidgetKind[]).map((k) => {
+            const Icon = icons[k]
+            return (
+              <button
+                key={k}
+                disabled={widgets.length >= 32}
+                className="tile widget-source"
+                title={widgetNames[k] + ' ekle'}
+                onPointerDown={(e) =>
+                  drag(e, widget(k, 50, Math.min(90, 32 + widgets.length * 9)), 'add')
+                }
+                onClick={(e) => {
+                  if (e.detail === 0) add(widget(k))
+                }}
+              >
+                <Icon />
+                <span>{widgetNames[k]}</span>
+                <Plus />
+              </button>
+            )
+          })
+        )}
       </div>
     </section>
   )
@@ -350,6 +438,48 @@ export function useDesigner(
         maxLength={64}
         onChange={(e) => patch({ label: e.target.value })}
       />
+      <details className="symbol-picker" open={chosen.kind === 'icon'}>
+        <summary>İkon seç · {chosen.symbol ? symbolNames[chosen.symbol] : 'Varsayılan'}</summary>
+        <div>
+          {(Object.keys(symbols) as SymbolKey[]).map((k) => {
+            const Icon = symbols[k]
+            return (
+              <button
+                key={k}
+                title={symbolNames[k]}
+                aria-label={symbolNames[k] + ' simgesi'}
+                aria-pressed={chosen.symbol === k}
+                onClick={() =>
+                  patch({ symbol: k, ...(chosen.kind === 'icon' ? { label: symbolNames[k] } : {}) })
+                }
+              >
+                <Icon />
+              </button>
+            )
+          })}
+        </div>
+        {chosen.kind !== 'icon' && (
+          <button onClick={() => patch({ symbol: undefined })}>Varsayılana dön</button>
+        )}
+      </details>
+      {chosen.kind === 'gauge' && (
+        <label>
+          Veri kaynağı
+          <select
+            value={chosen.meter ?? 'speed'}
+            onChange={(e) => {
+              const { meter, symbol, label } = dial(e.target.value as Meter)
+              patch({ meter, symbol, label })
+            }}
+          >
+            {Object.entries(meters).map(([k, name]) => (
+              <option value={k} key={k}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {chosen.kind === 'menu' && (
         <>
           <h4>Menü içeriği</h4>

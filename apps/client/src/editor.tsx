@@ -55,6 +55,7 @@ import {
   type Level,
   type Source,
 } from '@platform/runtime/format'
+import { SceneKit } from './sceneKit'
 import { CarFront, Plane, Ship } from 'lucide-react'
 import {
   training,
@@ -666,6 +667,14 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 <Boxes />
                 Nesneler
               </button>
+              <button
+                title="Sahne kurucu"
+                aria-label="Sahne kurucu"
+                onClick={() => openPanel('kit')}
+              >
+                <Grid2X2 />
+                Kurucu
+              </button>
               <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
                 <Grid2X2 />
                 Hazır sahneler
@@ -888,6 +897,19 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
                 <X />
               </button>
+              {panel === 'kit' && (
+                <SceneKit
+                  level={p}
+                  center={p.land ? (viewWorld.current?.view ?? e) : e}
+                  apply={(next, id) => {
+                    change(next, id)
+                    openPanel('')
+                    toggle(false)
+                    setPhone('')
+                    filter('')
+                  }}
+                />
+              )}
               {panel === 'loading' && <h2>Model işleniyor…</h2>}
               {panel === 'drafts' && (
                 <>

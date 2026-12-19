@@ -231,3 +231,45 @@
   margin: 14px 0 24px;
   max-width: none;
 }
+.ui-face.ui-icon {
+  border: none;
+  clip-path: none;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+}
+.ui-face.ui-icon svg {
+  width: 92%;
+  height: 92%;
+  filter: drop-shadow(0 2px 3px #081529a6);
+}
+.ui-face.ui-gauge {
+  justify-content: flex-start;
+  padding: 0 10px;
+  gap: 10px;
+}
+.ui-gauge svg {
+  width: 1.5em;
+  height: 1.5em;
+}
+.ui-gauge > span {
+  display: grid;
+  gap: 4px;
+}
+.ui-gauge small {
+  font-size: 0.68em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+}
+.ui-gauge b {
+  white-space: nowrap;
+}
+@media (max-width: 500px) {
+  .ui-place:has(.ui-gauge) {
+    max-width: 46% !important;
+  }
+  .ui-gauge {
+    font-size: 12px !important;
+  }
+}

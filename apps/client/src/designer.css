@@ -276,3 +276,46 @@
     display: none;
   }
 }
+.symbol-picker {
+  padding: 9px 0;
+  font-size: 12px;
+}
+.symbol-picker summary {
+  cursor: pointer;
+  color: #80d8ef;
+}
+.symbol-picker > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30px, 1fr));
+  gap: 3px;
+  margin: 9px 0;
+}
+.studio .symbol-picker button {
+  min-height: 30px;
+  padding: 5px;
+  background: #1a2635;
+}
+.studio .symbol-picker button[aria-pressed='true'],
+.widget-library .shelfbar button[aria-pressed='true'] {
+  background: #254464;
+  color: #9ce1ff;
+}
+.widget-library .symbol-filter {
+  width: clamp(68px, 14vw, 150px);
+  min-width: 0;
+}
+.studio .widget-library .ui-dashboard {
+  background: linear-gradient(125deg, #134e52, #192939);
+  color: #adf8eb;
+  border: 1px solid #397680;
+}
+@media (max-width: 600px) {
+  .studio .widget-library .shelfbar {
+    gap: 3px;
+    overflow-x: auto;
+  }
+  .studio .widget-library .shelfbar button {
+    padding: 4px 6px;
+    white-space: nowrap;
+  }
+}

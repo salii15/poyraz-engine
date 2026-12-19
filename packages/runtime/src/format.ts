@@ -303,6 +303,7 @@ const game = z.strictObject({
     z.literal(7),
     z.literal(8),
     z.literal(9),
+    z.literal(10),
   ]),
   library: z.literal(1),
   level,
@@ -359,8 +360,11 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime:
-        p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
+      runtime: p.widgets?.some(
+        (w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon',
+      )
+        ? 10
+        : p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
           ? 9
           : p.land?.look ||
               p.widgets?.length ||

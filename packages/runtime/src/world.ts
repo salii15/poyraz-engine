@@ -1,5 +1,7 @@
 import { courseGate, fleet } from './environment/fleet'
 import { spawnPose } from './rig'
+import { conditions } from './climate'
+import type { Meter } from './widgets'
 import { Weather } from './weather'
 import * as T from 'three'
 import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
@@ -30,6 +32,7 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  instruments?: Record<Meter, string>
   gauges?: string
   health: number
   inventory: Round['inventory']
@@ -552,7 +555,39 @@ export class World implements GameModule {
             ' d/d'
           : (rig.speed / 1.852).toFixed(1) + ' kn   ·   Dümen ' + Math.round(-rig.steer * 32) + '°'
       : undefined
+    let instruments: Hud['instruments']
+    if (this.level.widgets?.some((w) => w.kind === 'gauge')) {
+      const weather = this.level.climate && conditions(this.level.climate, r.elapsed)
+      const minutes = Math.floor(
+        (weather?.hour ??
+          (this.level.light === 'day' ? 12 : this.level.light === 'sunset' ? 18 : 0)) * 60,
+      )
+      const q = rover?.driving ? rover.body.quaternion : null
+      const angle = q
+        ? Math.atan2(-2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
+        : Math.PI - r.heading
+      const velocity = rover?.driving ? rover.body.velocity : r.physics.player.body.velocity
+      const speed = Math.hypot(velocity.x, velocity.z)
+      const sea = this.level.land?.sea
+      instruments = {
+        speed: Math.round(speed * 3.6) + ' km/sa',
+        knots: (speed * 1.944).toFixed(1) + ' kn',
+        heading: String((Math.round((angle * 180) / Math.PI) + 360) % 360).padStart(3, '0') + '°',
+        altitude:
+          Math.round((rover?.driving ? rover.body : r.physics.player.body).position.y) + ' m',
+        clock:
+          String(Math.floor(minutes / 60)).padStart(2, '0') +
+          ':' +
+          String(minutes % 60).padStart(2, '0'),
+        wind: (weather ? Math.hypot(weather.windX, weather.windZ) : 0).toFixed(1) + ' m/sn',
+        throttle: '%' + Math.round((rig?.throttle ?? 0) * 100),
+        depth: sea
+          ? Math.max(0, sea.height - elevation(this.level.land, r.x, r.z)).toFixed(1) + ' m'
+          : '—',
+      }
+    }
     const hud = {
+      instruments,
       gauges,
       health: r.health,
       inventory: { ...r.inventory },
