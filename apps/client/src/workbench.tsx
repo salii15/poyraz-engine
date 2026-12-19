@@ -5,11 +5,11 @@ import {
   PanelsTopLeft,
   SunMedium,
   PanelLeft,
+  LayoutDashboard,
   Check,
   TimerReset,
   Gem,
 } from 'lucide-react'
-import { LayoutDashboard } from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
 export const modes = {
   scene: ['Sahne düzeni', Box],
@@ -19,40 +19,17 @@ export const modes = {
   light: ['Atmosfer', SunMedium],
 } as const
 export type Mode = keyof typeof modes
-export function Workbar({
-  active,
-  go,
-  layout,
-  change,
-  saved,
-  manage,
-  failed,
-}: {
-  active: Mode
-  go: (m: Mode) => void
+
+type Controls = {
   saved: { id: string; name: string }[]
   failed: boolean
   manage: () => void
   layout: string
   change: (v: string) => void
-}) {
+}
+export function LayoutControls({ layout, change, saved, manage, failed }: Controls) {
   return (
-    <nav className="workbar" aria-label="Çalışma modları">
-      {(Object.keys(modes) as Mode[]).map((k) => {
-        const [name, Icon] = modes[k]
-        return (
-          <button
-            key={k}
-            aria-label={name}
-            title={k === 'behavior' ? 'Seçili nesnenin kodsuz olay akışını aç' : name}
-            aria-pressed={active === k}
-            onClick={() => go(k)}
-          >
-            <Icon />
-            <span>{name}</span>
-          </button>
-        )
-      })}
+    <>
       <label title="Panel yerleşimi">
         <PanelLeft />
         <select
@@ -85,6 +62,32 @@ export function Workbar({
         <LayoutDashboard />
         <span>Düzenler</span>
       </button>
+    </>
+  )
+}
+export function Workbar({
+  active,
+  go,
+  ...controls
+}: Controls & { active: Mode; go: (m: Mode) => void }) {
+  return (
+    <nav className="workbar" aria-label="Çalışma modları">
+      {(Object.keys(modes) as Mode[]).map((k) => {
+        const [name, Icon] = modes[k]
+        return (
+          <button
+            key={k}
+            aria-label={name}
+            title={k === 'behavior' ? 'Seçili nesnenin kodsuz olay akışını aç' : name}
+            aria-pressed={active === k}
+            onClick={() => go(k)}
+          >
+            <Icon />
+            <span>{name}</span>
+          </button>
+        )
+      })}
+      <LayoutControls {...controls} />
     </nav>
   )
 }

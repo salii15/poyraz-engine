@@ -49,10 +49,10 @@ function style(r: Rect) {
 type Props = {
   data: Layout
   update: (v: Layout) => void
-  designer: boolean
-  large: boolean
-  shrink: () => void
-  children: [ReactNode, ReactNode, ReactNode, ReactNode]
+  designer?: boolean
+  large?: boolean
+  shrink?: () => void
+  children: [ReactNode, ReactNode, ReactNode, ReactNode] | [ReactNode, ReactNode]
 }
 type Menu = { id: Pane; x: number; y: number; at: Pane }
 export function Dock({ data, update, designer, large, shrink, children }: Props) {
@@ -61,9 +61,13 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
   const drag = useRef<Drag | null>(null)
   const [draft, draw] = useState<Draft>()
   const [menu, popup] = useState<Menu>()
-  const titles = designer
-    ? { tree: 'Katmanlar', view: 'Arayüz tuvali', inspector: 'Denetçi', library: 'Bileşenler' }
-    : labels
+  const deck = children.length === 2
+  const panels: readonly Pane[] = deck ? ['view', 'inspector'] : panes
+  const titles = deck
+    ? { ...labels, view: 'Güverte görünümü', inspector: 'Uçuş ayarları' }
+    : designer
+      ? { tree: 'Katmanlar', view: 'Arayüz tuvali', inspector: 'Denetçi', library: 'Bileşenler' }
+      : labels
   function cancel() {
     drag.current = null
     draw(undefined)
@@ -150,7 +154,7 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
         if (drag.current?.pointer === ev.pointerId) cancel()
       }}
     >
-      {panes.map((id, i) => {
+      {panels.map((id, i) => {
         const f = position(id),
           active = f.active === id
         return (

@@ -2,13 +2,14 @@ import { useState, useLayoutEffect, useRef } from 'react'
 import { Check, LayoutDashboard, RotateCcw, Save, Trash2, X, FolderOpen } from 'lucide-react'
 import { activate, project, preset, validLayout, type Pane, type Layout } from './docking'
 
-const key = 'poyraz-studio-layouts-v1'
+const storageKey = (deck: boolean) =>
+  deck ? 'poyraz-hangar-layouts-v1' : 'poyraz-studio-layouts-v1'
 const builtins = ['standard', 'wide', 'detail']
 type Saved = { id: string; name: string; data: Layout }
 type Workspace = { layout: string; data: Layout; saved: Saved[] }
-function restore(): Workspace {
+function restore(deck: boolean): Workspace {
   try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? 'null')
+    const raw = JSON.parse(localStorage.getItem(storageKey(deck)) ?? 'null')
     const saved: Saved[] = Array.isArray(raw?.saved)
       ? raw.saved.filter(
           (v: Saved) =>
@@ -17,26 +18,27 @@ function restore(): Workspace {
             v.id.startsWith('user-') &&
             typeof v.name === 'string' &&
             v.name.trim() &&
-            validLayout(v.data),
+            validLayout(v.data, deck),
         )
       : []
     const layout = raw?.layout ?? localStorage.getItem('poyraz-layout')
     const current = saved.find((s) => s.id === layout)
     if (current) return { layout, data: current.data, saved }
-    if (layout === 'custom' && validLayout(raw?.data)) return { layout, data: raw.data, saved }
+    if (layout === 'custom' && validLayout(raw?.data, deck))
+      return { layout, data: raw.data, saved }
     const base = builtins.includes(layout) ? layout : 'standard'
-    return { layout: base, data: preset(base), saved }
+    return { layout: base, data: preset(base, deck), saved }
   } catch {
-    return { layout: 'standard', data: preset('standard'), saved: [] }
+    return { layout: 'standard', data: preset('standard', deck), saved: [] }
   }
 }
-export function useLayout() {
-  const [space, set] = useState(restore)
+export function useLayout(deck = false) {
+  const [space, set] = useState(() => restore(deck))
   const [failed, warn] = useState(false)
   function commit(next: Workspace) {
     set(next)
     try {
-      localStorage.setItem(key, JSON.stringify(next))
+      localStorage.setItem(storageKey(deck), JSON.stringify(next))
       warn(false)
     } catch {
       warn(true)
@@ -45,7 +47,7 @@ export function useLayout() {
   function change(id: string) {
     const saved = space.saved.find((s) => s.id === id)
     if (!saved && !builtins.includes(id)) return
-    commit({ ...space, layout: id, data: saved?.data ?? preset(id) })
+    commit({ ...space, layout: id, data: saved?.data ?? preset(id, deck) })
   }
   function update(data: Layout) {
     if (JSON.stringify(data) === JSON.stringify(space.data)) return
@@ -74,7 +76,7 @@ export function useLayout() {
     },
   }
 }
-type Controller = ReturnType<typeof useLayout>
+export type Controller = ReturnType<typeof useLayout>
 
 function MapPreview({ data }: { data: Layout }) {
   const { frames } = project(data, 1280, 750)

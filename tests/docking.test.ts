@@ -64,3 +64,13 @@ test('reject corrupt, duplicate and missing panel data', () => {
   ])
     assert.equal(validLayout(bad), false)
 })
+
+test('a deck workspace accepts exactly the deck view and settings', () => {
+  const deck = preset('wide', true)
+  assert.ok(validLayout(deck, true))
+  assert.ok(!validLayout(deck))
+  assert.ok(!validLayout(preset('wide'), true))
+  const tabs = place(deck, 'view', { side: 'tab', at: 'inspector' })
+  assert.ok(validLayout(tabs, true))
+  assert.equal(project(tabs, 1200, 700).frames.length, 1)
+})

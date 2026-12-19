@@ -21,9 +21,14 @@ const minimum: Record<Pane, [number, number]> = {
 }
 const group = (id: Pane): Group => ({ tabs: [id], active: id })
 const split = (axis: Axis, ratio: number, a: Node, b: Node): Branch => ({ axis, ratio, a, b })
-export function preset(name: string): Layout {
+export function preset(name: string, deck = false): Layout {
   const wide = name === 'wide',
     detail = name === 'detail'
+  if (deck)
+    return {
+      root: split('x', detail ? 0.64 : wide ? 0.8 : 0.73, group('view'), group('inspector')),
+      floats: [],
+    }
   return {
     root: split(
       'x',
@@ -147,8 +152,8 @@ export function place(layout: Layout, id: Pane, target: Target): Layout {
 }
 
 // Discard damaged local data, including duplicate or missing panels and unbounded trees.
-export function validLayout(value: unknown): value is Layout {
-  const remaining = new Set<unknown>(panes)
+export function validLayout(value: unknown, deck = false): value is Layout {
+  const remaining = new Set<unknown>(deck ? ['view', 'inspector'] : panes)
   function validNode(n: unknown, depth: number): boolean {
     if (depth >= panes.length || !n || typeof n !== 'object') return false
     if ('tabs' in n)

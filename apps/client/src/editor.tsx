@@ -126,7 +126,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const [deleting, confirmDelete] = useState('')
   const [saved, save] = useState(true)
   const [interfaceMode, design] = useState(false)
-  const layout = useLayout()
+  const studioLayout = useLayout()
+  const deckLayout = useLayout(true)
+  const layout = doc.level.carrier ? deckLayout : studioLayout
   const [playing, play] = useState(false)
   const [brush, applyBrush] = useState(defaultBrush)
   const [landTab, openLand] = useState(!!opened.doc.level.land)
@@ -514,15 +516,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         run: () => openPanel('export'),
       },
     ]
+    if (window.matchMedia('(min-width:851px)').matches)
+      list.unshift({
+        name: 'Çalışma düzenleri',
+        tags: 'panel düzen kaydet yerleşim',
+        group: 'Studio',
+        icon: PanelsTopLeft,
+        run: manageLayouts,
+      })
     if (!p.carrier) {
-      if (window.matchMedia('(min-width:851px)').matches)
-        list.unshift({
-          name: 'Çalışma düzenleri',
-          tags: 'panel düzen kaydet yerleşim',
-          group: 'Studio',
-          icon: PanelsTopLeft,
-          run: manageLayouts,
-        })
       list.unshift(
         ...(Object.keys(modes) as Mode[]).map((m) => ({
           name: modes[m][0],
@@ -688,6 +690,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       </header>
       {p.carrier ? (
         <Hangar
+          workspace={deckLayout}
+          manage={manageLayouts}
           templates={showTemplates}
           config={p.carrier}
           apply={(carrier) => change({ ...p, carrier })}

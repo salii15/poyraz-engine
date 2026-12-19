@@ -2,6 +2,8 @@
 
 **Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
 
+**Aşama 61–64** · [Panelleri taşıma, boyutlandırma ve çalışma düzenlerini kaydetme](docs/calisma-duzenleri.md)
+
 **Aşama 58–60** · [Studio kullanımı ve kısayollar](docs/studio-kullanim.md) · [Sahne kütüphanesi](docs/studio-sahneler.jpg)
 
 **Aşama 54–57** · [Güverte editörü ve iniş eğitimi](docs/poyraz-07.md) · [Studio projesi](examples/Poyraz-07.poyproj) · [Arcade paketi](examples/Poyraz-07.poygame)

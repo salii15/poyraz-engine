@@ -2,6 +2,8 @@
 
 ![Kütüphane ve sahne düzeni](studio-sahneler.jpg)
 
+[Panel yerleşimi ve çalışma düzenlerini yönetme](calisma-duzenleri.md)
+
 ## Hızlı erişim
 
 Üst çubuktaki büyüteci kullan veya **Ctrl + K** tuşlarına bas. Mac’te **⌘ + K** çalışır. Oklarla sonuçlar arasında gez, **Enter** ile seç, **Esc** ile çık. Sonuçların sağında işlemin türü görünür.

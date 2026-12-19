@@ -202,3 +202,58 @@
     min-height: 32px;
   }
 }
+
+.studio .hangar .deck-bar {
+  display: none;
+}
+@media (min-width: 851px) {
+  .studio .hangar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 38px minmax(0, 1fr);
+    gap: 1px;
+    background: #0c1015;
+  }
+  .studio .hangar .deck-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .deck-bar strong {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .deck-bar strong svg {
+    color: #85c5ff;
+  }
+  .deck-bar > span {
+    color: var(--muted);
+    font-size: 11px;
+    padding-left: 12px;
+    border-left: 1px solid #35404e;
+  }
+  .hangar .dock {
+    grid-area: 2/1/-1/-1;
+  }
+  .hangar .dock-body > :is(.bay-view, .bay-settings) {
+    height: 100%;
+    width: 100%;
+  }
+  .hangar .bay-view {
+    container: bay / inline-size;
+  }
+  @container bay (max-width:420px) {
+    .studio .hangar .bay-view button {
+      padding: 5px;
+      font-size: 11px;
+    }
+    .bay-info span {
+      font-size: 9px;
+    }
+    .bay-cam {
+      max-width: calc(100% - 20px);
+      overflow: auto;
+    }
+  }
+}

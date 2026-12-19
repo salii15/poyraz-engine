@@ -143,3 +143,48 @@ test('corrupt layout falls back to a complete workspace', async ({ page }) => {
   await expect(page.getByLabel('Panel yerleşimi')).toHaveValue('standard')
   await expect(page.locator('.dock-title:visible')).toHaveCount(4)
 })
+
+test('deck and level editors keep separate layouts across project changes', async ({
+  page,
+}, info) => {
+  test.setTimeout(120000)
+  await page.goto('/')
+  const selector = page.getByLabel('Panel yerleşimi')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await selector.selectOption('detail')
+  await button('Hazır sahneler').click()
+  await button('Poyraz 07 · Uçak gemisi').click()
+  await button('Projeyi aç').click()
+  await expect(selector).toHaveValue('standard')
+  await expect(page.locator('.bay-settings')).toBeVisible()
+  await button('Mobil').click()
+  await drag(
+    page,
+    page.locator('[data-handle=inspector]'),
+    page.locator('[data-pane=view]'),
+    0.06,
+    0.4,
+  )
+  await expect
+    .poll(async () => (await page.locator('.bay-settings').boundingBox())!.x)
+    .toBeLessThan(10)
+  await button('Çalışma düzenleri').click()
+  await page.getByLabel('Düzen adı').fill('Uçuş')
+  await page.locator('.layout-manager').getByRole('button', { name: 'Kaydet', exact: true }).click()
+  await page.locator('.layout-manager').getByLabel('Kapat').click()
+  await page.reload()
+  await expect(selector.locator('option:checked')).toHaveText('Uçuş')
+  await expect(page.locator('.bay-settings')).toBeVisible()
+  await page.waitForTimeout(1400)
+  await page.screenshot({ path: info.outputPath('hangar-layout.jpg'), quality: 92 })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('.bay-settings')).toBeVisible()
+  await expect(page.getByLabel('Güverte önizlemesi')).toBeVisible()
+  await expect(page.locator('.dock-title:visible')).toHaveCount(0)
+  await button('Sahneler').click()
+  await button('Boş sahne').click()
+  await button('Projeyi aç').click()
+  await page.setViewportSize({ width: 1200, height: 760 })
+  await expect(selector).toHaveValue('detail')
+  await expect(selector.locator('option')).toHaveCount(3)
+})
