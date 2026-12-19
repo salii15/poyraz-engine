@@ -24,6 +24,8 @@ export function atmosphere(light: Level['light'], density: number) {
     sun: { value: sun },
     haze: { value: haze },
     time: { value: 0 },
+    cover: { value: 0 },
+    flow: { value: new T.Vector2() },
     density: { value: density },
     zenith: { value: new T.Color(night ? 0x10142b : gold ? 0x315787 : 0x1263af) },
     glow: {
@@ -41,7 +43,7 @@ export function atmosphere(light: Level['light'], density: number) {
       vertexShader: `varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
       fragmentShader: `varying vec3 dir;
   uniform vec3 sun,zenith,glow,haze;
-  uniform float time;
+  uniform float time,cover;uniform vec2 flow;
   ${noise}
   void main(){
     vec3 d=normalize(dir);
@@ -49,9 +51,9 @@ export function atmosphere(light: Level['light'], density: number) {
     float disk=length(sun-d);
     vec3 col=mix(haze,zenith,1.-exp(-3.8*h));
     vec2 uv=d.xz/(h+.09)*.78;
-    uv.x+=time*.012;
+    uv.x+=time*.012;uv+=flow;
     float cloud=fbm(uv)+.13*noise2d(uv*15.);
-    float edge=smoothstep(.52,.79,cloud)*smoothstep(.01,.24,h);
+    float edge=smoothstep(.52,.79,cloud+cover*.45)*smoothstep(.01,.24,h);
     col=mix(col,haze*(1.32-.81*cloud)+glow*.38*exp(-disk),edge);
     col+=glow*(.42*exp(-3.*disk)+1.4*exp(-17.*disk)+8.*(1.-smoothstep(.019,.022,disk)))*(1.-.88*edge);
     gl_FragColor=vec4(col,1.);

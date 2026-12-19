@@ -1,3 +1,4 @@
+import { Weather } from './weather'
 import * as T from 'three'
 import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
 import type { Entity, Level } from './format'
@@ -40,6 +41,7 @@ export interface Hud {
 }
 export const initialCamera = () => ({ yaw: 0.31, tilt: 0.59, zoom: 1, x: 0, z: 0 })
 export class World implements GameModule {
+  private weather?: Weather
   landscape?: Landscape
   private coast?: ReturnType<typeof createCoast>
   private renderer!: T.WebGLRenderer
@@ -163,12 +165,21 @@ export class World implements GameModule {
     if (!this.scene) return
     this.shaders.clear()
     this.radiance.restore(this.scene)
-    const key = JSON.stringify([p.light, p.theme, p.coast, !!p.land])
+    const key = JSON.stringify([p.light, p.theme, p.coast, !!p.land, !!p.climate])
     if (this.scene.userData.terrain !== key) {
       this.groundLight.clear()
       this.scene.userData.terrain = key
       this.landscape?.dispose()
       this.landscape = undefined
+      if (this.weather) {
+        this.weather.root.removeFromParent()
+        releaseTree(this.weather.root)
+        this.weather = undefined
+      }
+      if (p.climate) {
+        this.weather = new Weather()
+        this.scene.add(this.weather.root)
+      }
       if (this.coast) {
         this.coast.terrain.dispose()
         this.coast.root.removeFromParent()
@@ -509,6 +520,19 @@ export class World implements GameModule {
     const t = this.time + alpha / 60
     const { yaw, tilt, zoom } = this.view
     const hero = this.round
+    const sky = this.landscape?.sky.uniforms ?? this.coast?.uniforms
+    if (this.level.climate && sky)
+      this.weather?.update(
+        this.level.climate,
+        t,
+        sky,
+        this.sun,
+        this.ambient,
+        this.scene,
+        this.radius() * 30,
+        this.mobile || this.radius() === 3,
+        this.level.coast?.fog ?? 0.008,
+      )
     if (this.landscape) {
       const land = this.landscape,
         cam = this.perspective

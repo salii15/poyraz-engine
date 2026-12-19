@@ -407,7 +407,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 8'}</small>
+      <small>{error || '.poygame  ·  Motor 9'}</small>
     </div>
   )
 }

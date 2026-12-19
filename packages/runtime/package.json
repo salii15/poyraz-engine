@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./climate": "./src/climate.ts",
     "./erosion": "./src/erosion.ts",
     "./widgets": "./src/widgets.ts",
     "./brush": "./src/brush.ts",

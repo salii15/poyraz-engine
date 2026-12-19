@@ -97,6 +97,7 @@ function Field({
     </label>
   )
 }
+import { ClimatePanel } from './simPanel'
 import { SkyLooks } from './workbench'
 import { LandPanel, type LandTools } from './landPanel'
 import { landSchema } from '@platform/runtime/land'
@@ -290,7 +291,12 @@ export function Inspector({
             <h3>
               <SunMedium /> Ortam
             </h3>
-            {(level.land || level.coast) && <SkyLooks level={level} edit={edit} />}
+            {(level.land || level.coast) && (
+              <>
+                <SkyLooks level={level} edit={edit} />
+                <ClimatePanel level={level} edit={edit} />
+              </>
+            )}
             {!level.land && (
               <Field
                 label="Arazi"

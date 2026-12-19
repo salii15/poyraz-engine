@@ -1,3 +1,4 @@
+import { climateSchema } from './climate.ts'
 import { landSchema, landLimit } from './land.ts'
 import { graphicsSchema } from './graphics.ts'
 import { baked } from './lighting.ts'
@@ -200,6 +201,7 @@ const level = z
   .strictObject({
     name: text,
     land: landSchema.optional(),
+    climate: climateSchema.optional(),
     widgets: widgetsSchema.optional(),
     hud: z
       .strictObject({
@@ -266,6 +268,7 @@ const level = z
         p.land.layers.every((s) =>
           Object.values(s.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
         )) &&
+      (!p.climate || !!(p.land || p.coast)) &&
       !(p.land && (p.coast || p.bake)) &&
       p.entities.every((e) =>
         p.land
@@ -295,6 +298,7 @@ const game = z.strictObject({
     z.literal(6),
     z.literal(7),
     z.literal(8),
+    z.literal(9),
   ]),
   library: z.literal(1),
   level,
@@ -351,14 +355,15 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime:
-        p.land?.look ||
-        p.widgets?.length ||
-        p.entities.some((e) =>
-          e.graph?.nodes.some((n) =>
-            ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
-          ),
-        )
+      runtime: p.climate
+        ? 9
+        : p.land?.look ||
+            p.widgets?.length ||
+            p.entities.some((e) =>
+              e.graph?.nodes.some((n) =>
+                ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
+              ),
+            )
           ? 8
           : p.land || p.hud
             ? 7

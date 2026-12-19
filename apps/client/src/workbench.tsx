@@ -230,11 +230,12 @@ export function SkyLooks({ level, edit }: { level: Level; edit: (l: Level) => vo
         <button
           key={light}
           className={light}
-          aria-pressed={level.light === light}
+          aria-pressed={!level.climate && level.light === light}
           onClick={() =>
             edit({
               ...level,
               light,
+              climate: undefined,
               coast: level.coast ? { ...level.coast, sky: true } : undefined,
               graphics: level.graphics ? { ...level.graphics, backdrop: false } : undefined,
             })
