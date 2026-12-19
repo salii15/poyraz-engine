@@ -65,6 +65,9 @@ function markings(low: boolean) {
   }
   for (let j = 6; j < 80; j += 7) line(-0.42, j, 0.84, 4)
   g.restore()
+  for (const x of [-16.5, 2.5]) line(x, 50, 0.35, 100)
+  for (let z = 68; z < 149; z += 6) line(-7.25, z, 0.5, 3)
+  for (const x of [-13, -2]) line(x, 110, 1.35, 8, '#ffeabe')
   for (let i = 0; i < 10; i++) line(-15 + i * 1.7, -136, 1, 6)
   g.fillStyle = '#c1cac8'
   g.font = '900 14px sans-serif'

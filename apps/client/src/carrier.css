@@ -36,6 +36,52 @@
   left: var(--pad);
   right: var(--pad);
 }
+.sortie .train,
+.sortie .landing,
+.sortie .caught {
+  position: absolute;
+  z-index: 2;
+  right: var(--pad);
+  top: calc(var(--pad) + 55px);
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.sortie .caught {
+  background: #14252ce6;
+  padding: 12px;
+  top: 28%;
+  border-radius: 7px;
+}
+.sortie .landing button {
+  padding: 0 10px;
+  font-size: 12px;
+}
+.sortie .landing button[aria-pressed='true'] {
+  background: #095453;
+}
+@media (max-width: 900px) {
+  .sortie div.home {
+    top: 22%;
+    left: var(--pad);
+    transform: translateY(-50%);
+    font-size: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .sortie .train,
+  .sortie .landing {
+    top: 100px;
+  }
+  .sortie div.home {
+    top: 150px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .sortie .caught {
+    flex-direction: column;
+  }
+}
 .sortie header {
   top: max(var(--pad), env(safe-area-inset-top));
 }

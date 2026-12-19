@@ -25,6 +25,9 @@ const phase = {
   ready: 'Kalkışa hazır',
   launch: 'Kalkış',
   flight: 'Serbest uçuş',
+  rollout: 'Teker koydu',
+  arrest: 'Tel yakalandı',
+  parked: 'İniş tamamlandı',
   lost: 'Uçuş sona erdi',
 }
 function state(s: Sortie) {
@@ -34,6 +37,14 @@ function state(s: Sortie) {
     hdg: Math.round(((s.heading * 180) / Math.PI + 360) % 360) % 360,
     phase: s.phase,
     circuit: s.circuit,
+    gear: s.gear,
+    hook: s.hook,
+    wire: s.wire,
+    notice: s.notice,
+    returning: s.recovering,
+    final: s.recovering && !s.legs.length,
+    cross: Math.round(s.x + 7),
+    error: Math.round(s.pathError),
     power: Math.round(s.power * 100),
     range: Math.round(Math.hypot(s.x, s.z)),
     bearing: Math.atan2(-s.x, s.z) - s.heading,
@@ -88,7 +99,28 @@ export function Carrier() {
       s.current.launch()
       if (o.camera === 0 || o.camera === 3) update({ camera: 1 })
     }
-    if (code === 'KeyO' && s.current.phase === 'flight') s.current.circuit = !s.current.circuit
+    const plane = s.current
+    if (code === 'KeyT' && plane.phase === 'ready') {
+      plane.finalApproach()
+      update({ camera: 1 })
+    }
+    if (plane.phase !== 'flight') return
+    if (code === 'KeyO') {
+      plane.release()
+      plane.circuit = !plane.circuit
+    }
+    if (code === 'KeyL') {
+      if (plane.recovering) plane.release()
+      else {
+        plane.returnToShip()
+        if (o.camera === 0 || o.camera === 3) update({ camera: 1 })
+      }
+    }
+    if (code === 'KeyG' || code === 'KeyK') {
+      plane.release()
+      if (code === 'KeyG') plane.gear = !plane.gear
+      else plane.hook = !plane.hook
+    }
   }
   useEffect(() => {
     let stage: ReturnType<typeof theatre> | undefined,
@@ -113,6 +145,7 @@ export function Carrier() {
       let dt = Math.min(0.15, Math.max(0, (now - last) / 1000))
       last = now
       if (!o.pause) {
+        ship.waveGain = o.weather === 1 ? 2.2 : o.weather === 2 ? 1.1 : 1.694
         while (dt > 0) {
           const step = Math.min(1 / 90, dt)
           ship.step(
@@ -170,7 +203,8 @@ export function Carrier() {
     }
   }, [])
   const flight = hud.phase === 'flight',
-    lost = hud.phase === 'lost'
+    lost = hud.phase === 'lost',
+    landed = hud.phase === 'parked'
   function pad(key: string, name: string) {
     return (
       <button
@@ -202,7 +236,15 @@ export function Carrier() {
               <strong>
                 POYRAZ <em>07</em>
               </strong>
-              <small>{hud.circuit ? 'Otomatik tur' : phase[hud.phase]}</small>
+              <small>
+                {hud.returning
+                  ? hud.final
+                    ? 'Son yaklaşma'
+                    : 'Gemiye dönüş'
+                  : hud.circuit
+                    ? 'Otomatik tur'
+                    : hud.notice || phase[hud.phase]}
+              </small>
             </section>
             <nav>
               <button aria-label="Kamera" onClick={() => action('KeyC')}>
@@ -229,9 +271,35 @@ export function Carrier() {
           </header>
           {options.camera === 2 && <div className="sight">─ ⊕ ─</div>}
           {flight && (
+            <div className="landing">
+              <button aria-pressed={hud.returning} onClick={() => action('KeyL')}>
+                {hud.returning ? 'Yardımı bırak' : 'İniş yardımı'}
+              </button>
+              <button aria-pressed={hud.gear} onClick={() => action('KeyG')}>
+                Takım
+              </button>
+              <button aria-pressed={hud.hook} onClick={() => action('KeyK')}>
+                Kanca
+              </button>
+            </div>
+          )}
+          {flight && (
             <div className="home">
               <Navigation style={{ transform: 'rotate(' + (hud.bearing - Math.PI / 4) + 'rad)' }} />{' '}
-              CV 07 · {hud.range} m
+              {hud.gear && hud.range < 850
+                ? 'Hat ' + hud.cross + ' m · Süzülüş ' + hud.error + ' m'
+                : 'CV 07 · ' + hud.range + ' m'}
+            </div>
+          )}
+          {hud.phase === 'ready' && (
+            <button className="train" onClick={() => action('KeyT')}>
+              İniş eğitimi
+            </button>
+          )}
+          {landed && (
+            <div className="caught">
+              <strong>İniş tamamlandı · Tel {hud.wire}</strong>
+              <button onClick={() => action('KeyR')}>Yeni uçuş</button>
             </div>
           )}
           <footer>
@@ -262,7 +330,7 @@ export function Carrier() {
             )}
             <aside>
               {flight
-                ? 'A D  Yatış  ·  ↑ ↓  Tırman / dal  ·  W S  Gaz  ·  O  Tur'
+                ? 'A D Yatış · ↑ ↓ Tırman / dal · L İniş'
                 : 'C  Kamera  ·  V  Hava  ·  H  Arayüz'}
             </aside>
           </footer>
@@ -282,7 +350,7 @@ export function Carrier() {
           )}
           {(lost || options.pause) && (
             <div className="hold">
-              <h2>{options.pause ? 'Duraklatıldı' : 'Uçuş sona erdi'}</h2>
+              <h2>{options.pause ? 'Duraklatıldı' : hud.notice || 'Uçuş sona erdi'}</h2>
               <button onClick={() => action(options.pause ? 'KeyP' : 'KeyR')}>
                 {options.pause ? 'Devam et' : 'Güverteye dön'}
               </button>

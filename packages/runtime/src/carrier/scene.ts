@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { arrestingGear } from './cables'
 import { ocean } from '../environment/sea'
 import { atmosphere } from '../environment/sky'
 import { Weather } from '../weather'
@@ -104,6 +105,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
     squadron.add(instances)
   }
   ship.add(squadron)
+  const cables = arrestingGear(ship, jet.root)
   const map = glowMap()
   function glow(parent: T.Object3D, color: number, x: number, y: number, z: number, size: number) {
     const sprite = new T.Sprite(
@@ -162,7 +164,8 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
   function draw(s: Sortie, view: number, front: number) {
     const t = s.time,
       climate = fronts[front]!
-    const m = deckMotion(t, front === 1 ? 2.2 : front === 2 ? 1.1 : 1.694)
+    const m = deckMotion(t, s.waveGain)
+    cables(s)
     wu.travel!.value = -shipSpeed * t
     ship.position.y = deckHeight + m.heave
     escort.position.y = 7 + m.heave * 1.4
@@ -179,8 +182,11 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
       jet.root.position.set(s.x, s.y, s.z)
       jet.root.rotation.set(s.climb, -s.heading, -s.bank, 'YXZ')
     }
-    jet.wheels.visible = s.airborne < 1.25
-    jet.wheels.position.y = 1.55 * T.MathUtils.smoothstep(s.airborne, 0.3, 1.25)
+    const retract = flying
+      ? Math.min(1 - s.gearTravel, T.MathUtils.smoothstep(s.airborne, 0.3, 1.25))
+      : 0
+    jet.wheels.visible = retract < 1
+    jet.wheels.position.y = 1.55 * retract
     jet.root.visible = view !== 2
     panel.frame.visible = view === 2
     if (view === 2) panel.draw(s)
