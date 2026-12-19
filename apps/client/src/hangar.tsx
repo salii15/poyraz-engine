@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { carrierPresets, carrierBudget, type CarrierConfig } from '@platform/runtime/carrierConfig'
 import { Sortie } from '@platform/runtime/flight'
-import { Camera, Anchor, SlidersHorizontal, PlaneTakeoff } from 'lucide-react'
+import { PanelsTopLeft, Camera, Anchor, SlidersHorizontal, PlaneTakeoff } from 'lucide-react'
 import './hangar.css'
 const cameras = ['Güverte', 'Takip', 'Kokpit', 'Filo']
 const weather = ['Sağanak', 'Fırtına', 'Açık']
 const coarse = matchMedia('(pointer: coarse)').matches
 export function Hangar({
   config: c,
+  templates,
   apply,
   playing,
   run,
 }: {
+  templates: () => void
   config: CarrierConfig
   apply: (config: CarrierConfig) => void
   playing: boolean
@@ -24,6 +26,9 @@ export function Hangar({
   const [boost, jet] = useState(false)
   const full = useRef(false)
   const budget = carrierBudget(c, coarse)
+  const preset = Object.entries(carrierPresets).find(([, config]) =>
+    (Object.keys(config) as (keyof CarrierConfig)[]).every((k) => config[k] === c[k]),
+  )?.[0]
   function update(patch: Partial<CarrierConfig>) {
     apply({ ...c, ...patch })
   }
@@ -114,13 +119,24 @@ export function Hangar({
         </div>
       </div>
       <div className="bay-settings">
-        <h2>
-          <Anchor />
-          Uçak gemisi
-        </h2>
+        <div className="bay-title">
+          <h2>
+            <Anchor /> Uçak gemisi
+          </h2>
+          <button onClick={templates} title="Hazır sahneler">
+            <PanelsTopLeft />
+            Sahneler
+          </button>
+        </div>
+        <div className="bay-summary">
+          <span>{preset ?? 'Özel ayarlar'}</span>
+          <span>
+            {budget.low ? 'Tasarruf' : 'Tam kalite'} · {budget.parked} jet · {budget.crew} kişi
+          </span>
+        </div>
         <div className="bay-presets">
           {Object.entries(carrierPresets).map(([name, config]) => (
-            <button key={name} onClick={() => apply({ ...config })}>
+            <button key={name} aria-pressed={preset === name} onClick={() => apply({ ...config })}>
               {name}
             </button>
           ))}
@@ -150,7 +166,10 @@ export function Hangar({
             ))}
           </select>
         </label>
-        <p>Üstteki kamera seçimi oyun başlangıcına kaydedilir. İnişle başlamak için Oyna’ya bas.</p>
+        <p>
+          Oyun {['güverte', 'takip', 'kokpit', 'filo'][c.camera]} kamerasıyla başlar. Önizlemedeki
+          düğmelerle kamerayı değiştir.
+        </p>
         <h3>
           <SlidersHorizontal />
           Görünüm
@@ -169,10 +188,7 @@ export function Hangar({
             />
           </label>
         ))}
-        <p>
-          {budget.low ? 'Tasarruf' : 'Tam kalite'} · {budget.parked} park uçağı · {budget.crew}{' '}
-          personel. Dokunmatik cihazlarda en fazla 8 jet ve 4 personel gösterilir.
-        </p>
+        {budget.low && <p>Tasarruf profilinde en fazla 8 jet ve 4 personel gösterilir.</p>}
         <button className="primary" onClick={run}>
           Uçuşu dene
         </button>

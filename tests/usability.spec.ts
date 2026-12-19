@@ -8,7 +8,11 @@ test('browse scene previews and filter the asset library in Turkish', async ({ p
   await expect(dock.locator('img')).toHaveCount(15)
   await expect
     .poll(() =>
-      dock.locator('img').evaluateAll((images) => images.every((img) => img instanceof HTMLImageElement && img.naturalWidth > 0)),
+      dock
+        .locator('img')
+        .evaluateAll((images) =>
+          images.every((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
+        ),
     )
     .toBe(true)
   await dock.getByPlaceholder('Şablon ara').fill('ucak gemi')
@@ -47,4 +51,51 @@ test('jump directly to physics, reset transforms and undo', async ({ page }) => 
   await expect(page.getByLabel('Konum Z')).toHaveValue('3')
   await page.getByLabel('Adımlı düzenleme').click()
   await expect(page.getByLabel('Adımlı düzenleme')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('quick find launches commands, locates objects and cancels non-destructively', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Hızlı erişim' }).click()
+  const find = page.getByLabel('Hızlı ara')
+  await find.fill('kasa ekle')
+  await find.press('Enter')
+  await expect(page.getByLabel('Nesne adı')).toHaveValue('Kasa')
+  await page.keyboard.press('Control+k')
+  await find.fill('kasa')
+  await expect(page.locator('.quick-find [aria-selected=true]')).toContainText('Nesneye git')
+  await find.press('Enter')
+  await expect(page.locator('.nodes [title^="Kasa"]')).toHaveCount(1)
+  await page.keyboard.press('Control+k')
+  await find.fill('kristal git')
+  await find.press('ArrowDown')
+  await find.press('Enter')
+  await expect(page.getByLabel('Nesne adı')).toHaveValue('Kristal 2')
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.getByRole('button', { name: 'Hızlı erişim' }).click()
+  await find.fill('ucak gemisi')
+  await expect(page.locator('.quick-find').getByRole('option')).toHaveCount(1)
+  await find.press('Escape')
+  await expect(find).toBeHidden()
+  await expect(page.locator('.project')).toHaveText('Kristal Vadisi')
+})
+
+test('deck settings show the active preset and offer a way back to scene selection', async ({
+  page,
+}) => {
+  test.setTimeout(90000)
+  await page.goto('/')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Hazır sahneler').click()
+  await button('Poyraz 07 · Uçak gemisi').click()
+  await button('Projeyi aç').click()
+  await button('Mobil').click()
+  await expect(button('Mobil')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.bay-summary')).toContainText('6 jet · 4 kişi')
+  await button('Sahneler').click()
+  await expect(page.locator('.scene-gallery .tile')).toHaveCount(16)
+  await button('Boş sahne').click()
+  await button('Projeyi aç').click()
+  await expect(page.locator('.browser')).toBeVisible()
 })

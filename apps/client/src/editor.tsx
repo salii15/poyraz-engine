@@ -1,8 +1,10 @@
 import { Hangar } from './hangar'
-import { Workbar, useLayout, HudPanel } from './workbench'
+import { QuickFind, type Command } from './quickFind'
+import { Search, Focus } from 'lucide-react'
+import { modes, type Mode, Workbar, useLayout, HudPanel } from './workbench'
 import { defaultBrush } from '@platform/runtime/brush'
 import { pruneTextures } from '@platform/runtime/format'
-import { FilterField, matches, createScene, SceneCards, type Template } from './catalog'
+import { FilterField, matches, templates, createScene, SceneCards, type Template } from './catalog'
 import { importModel } from '@platform/runtime/model'
 import { bodySettings, type ModelData } from '@platform/runtime/format'
 import { initial, drafts, write, removeDraft } from './workspace'
@@ -10,7 +12,11 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import {
-  ChevronsUp, ChevronsDown, PanelsTopLeft, SlidersHorizontal, FileBox,
+  ChevronsUp,
+  ChevronsDown,
+  PanelsTopLeft,
+  SlidersHorizontal,
+  FileBox,
   ArrowUpFromLine,
   Box,
   Check,
@@ -218,10 +224,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     }
     commit({ level: next, selected: id, version: 1 })
   }
-  useEffect(()=>{
-    if(!interfaceMode && !p.carrier && !collapsed)
-      document.getElementById('node-'+e.id)?.scrollIntoView({block:'nearest'})
-  },[e.id,phone,interfaceMode,collapsed,p.carrier])
+  useEffect(() => {
+    if (!interfaceMode && !p.carrier && !collapsed)
+      document.getElementById('node-' + e.id)?.scrollIntoView({ block: 'nearest' })
+  }, [e.id, phone, interfaceMode, collapsed, p.carrier])
   function select(id: string) {
     design(false)
     setDoc({ ...doc, selected: id })
@@ -333,6 +339,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   function switchProject(next: Source, nextId: string) {
     undo.current = []
     redo.current = []
+    setFocus('')
+    expand(false)
     setId(nextId)
     setDoc(next)
     design(false)
@@ -353,7 +361,20 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   useEffect(() => {
     function keydown(ev: KeyboardEvent) {
       if (playing) return
+      if (
+        (ev.ctrlKey || ev.metaKey) &&
+        ev.key.toLowerCase() === 'k' &&
+        (!panel || panel === 'find')
+      ) {
+        ev.preventDefault()
+        openPanel(panel ? '' : 'find')
+        return
+      }
       if (ev.key === 'Escape') {
+        if (panel === 'find') {
+          openPanel('')
+          return
+        }
         openPanel('')
         setPhone('')
         expand(false)
@@ -370,11 +391,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         if (k === 'o') file.current?.click()
         if (k === 'z' || k === 'y') travel(k === 'z' && !ev.shiftKey)
       } else if (ev.key === 'Delete' && !p.carrier) interfaceMode ? designer.remove() : remove()
-      else if (ev.key.toLowerCase()==='f' && !p.carrier && !interfaceMode) {
+      else if (ev.key.toLowerCase() === 'f' && !p.carrier && !interfaceMode) {
         setFocus(crypto.randomUUID())
         setPhone('')
-      }
-      else if (ev.key === 'F5') {
+      } else if (ev.key === 'F5') {
         ev.preventDefault()
         run()
       }
@@ -382,27 +402,166 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
   })
-  function setTab(name:string){
+  function setTab(name: string) {
     setQuery('')
     switchTab(name)
   }
-  async function startTemplate(t:Template) {
+  async function startTemplate(t: Template) {
     openPanel('loading')
-    try {propose(source(await createScene(t)))}
-    catch(error){openPanel('');notify(String(error))}
+    try {
+      propose(source(await createScene(t)))
+    } catch (error) {
+      openPanel('')
+      notify(String(error))
+    }
   }
-  const items = p.entities.filter((o) =>
-    matches(search,o.name),
-  )
+  const items = p.entities.filter((o) => matches(search, o.name))
   const showTemplates = () => {
-    if(p.carrier){openPanel('newScene');return}
+    expand(false)
+    if (p.carrier) {
+      openPanel('newScene')
+      return
+    }
     design(false)
     openPanel('')
     setTab('templates')
     setPhone('library')
   }
+
+  function go(m: Mode) {
+    expand(false)
+    if (m === 'behavior') {
+      openPanel(
+        interfaceMode &&
+          designer.chosen &&
+          ['inventory', 'button', 'menu'].includes(designer.chosen.kind)
+          ? 'widget'
+          : 'graph',
+      )
+      return
+    }
+    design(m === 'ui')
+    if (m === 'terrain' && !p.land) {
+      showTemplates()
+      notify('Açık dünya için bir arazi şablonu seçin.')
+      return
+    }
+    openLand(m === 'terrain')
+    toggle(m === 'terrain' || m === 'light')
+    setPhone(
+      m === 'scene' || (m === 'terrain' && phone === 'inspector' && landTab) ? '' : 'inspector',
+    )
+    requestAnimationFrame(() => document.querySelector('.inspector')?.scrollTo(0, 0))
+  }
+  function showProjects() {
+    void drafts().then(list)
+    confirmDelete('')
+    openPanel('drafts')
+  }
+  function locate(id: string) {
+    filter('')
+    collapse(false)
+    select(id)
+    setFocus(crypto.randomUUID())
+    setPhone('')
+  }
+  function commands(): Command[] {
+    const list: Command[] = [
+      { group: 'Proje', name: 'Oyna', icon: Play, shortcut: 'F5', run },
+      { group: 'Proje', name: 'Projelerim', icon: HardDrive, run: showProjects },
+      {
+        group: 'Proje',
+        name: 'Yeni proje',
+        tags: 'hazır sahneler',
+        icon: FilePlus2,
+        run: showTemplates,
+      },
+      {
+        group: 'Proje',
+        name: 'Proje aç',
+        icon: FolderOpen,
+        shortcut: 'Ctrl O',
+        run: () => file.current?.click(),
+      },
+      {
+        group: 'Proje',
+        name: 'Projeyi kaydet',
+        icon: Save,
+        shortcut: 'Ctrl S',
+        run: () => download(),
+      },
+      {
+        group: 'Proje',
+        name: 'Dışa aktar',
+        tags: 'paket oyun',
+        icon: ArrowUpFromLine,
+        run: () => openPanel('export'),
+      },
+    ]
+    if (!p.carrier) {
+      list.unshift(
+        ...(Object.keys(modes) as Mode[]).map((m) => ({
+          name: modes[m][0],
+          icon: modes[m][1],
+          group: 'Çalışma modu',
+          run: () => go(m),
+        })),
+      )
+      if (!interfaceMode) {
+        list.unshift(
+          {
+            group: 'Sahne',
+            name: 'Seçime odaklan',
+            icon: Focus,
+            shortcut: 'F',
+            run: () => locate(e.id),
+          },
+          { group: 'Sahne', name: 'Sahne kurucu', icon: Grid2X2, run: () => openPanel('kit') },
+          {
+            group: 'Sahne',
+            name: 'Model aktar',
+            tags: 'glb obj fbx',
+            icon: FileBox,
+            run: () => modelFile.current?.click(),
+          },
+        )
+        list.push(
+          ...library.map((k) => ({
+            name: labels[k] + ' ekle',
+            icon: icons[k],
+            group: 'Kütüphane',
+            run: () => add(k),
+          })),
+        )
+      }
+      list.push(
+        ...p.entities.map((o) => ({
+          name: o.name,
+          group: 'Nesneye git',
+          icon: icons[o.kind],
+          run: () => locate(o.id),
+        })),
+      )
+    }
+    list.push(
+      ...templates.map(([t, name, tags]) => ({
+        name,
+        tags,
+        group: 'Şablon',
+        icon: PanelsTopLeft,
+        run: () => startTemplate(t),
+      })),
+    )
+    return list
+  }
   return (
-    <div className="studio" inert={playing} data-panel={phone} data-layout={layout.layout} data-gallery={!p.carrier && !interfaceMode && large}>
+    <div
+      className="studio"
+      inert={playing}
+      data-panel={phone}
+      data-layout={layout.layout}
+      data-gallery={!p.carrier && !interfaceMode && large}
+    >
       <header className="topbar">
         <div className="group">
           <div className="wordmark">
@@ -430,7 +589,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         </div>
         <div className="group center">
           <button
-            title="Geri al"
+            title="Geri al (Ctrl+Z)"
             aria-label="Geri al"
             disabled={!undo.current.length}
             onClick={() => travel(true)}
@@ -438,7 +597,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             <Undo2 />
           </button>
           <button
-            title="Yinele"
+            title="Yinele (Ctrl+Y)"
             aria-label="Yinele"
             disabled={!redo.current.length}
             onClick={() => travel(false)}
@@ -446,13 +605,29 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             <Redo2 />
           </button>
           <em />
-          <button className="play-btn" onClick={run} aria-label="Oyna">
+          <button className="play-btn" title="Oyna (F5)" onClick={run} aria-label="Oyna">
             <Play fill="currentColor" />
             <span>Oyna</span>
           </button>
         </div>
         <div className="group right">
-          <button title="Proje aç" aria-label="Proje aç" onClick={() => file.current?.click()}>
+          <button
+            className="quick-open"
+            title="Hızlı erişim (Ctrl+K)"
+            aria-label="Hızlı erişim"
+            aria-keyshortcuts="Control+k Meta+k"
+            onClick={() => openPanel('find')}
+          >
+            <Search />
+            <span>Hızlı erişim</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <button
+            className="open-file"
+            title="Proje aç"
+            aria-label="Proje aç"
+            onClick={() => file.current?.click()}
+          >
             <FolderOpen />
           </button>
           <button
@@ -487,492 +662,513 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           }}
         />
       </header>
-      {p.carrier ? <Hangar config={p.carrier} apply={carrier=>change({...p,carrier})} playing={playing} run={run}/> : <>
-      <Workbar
-        {...layout}
-        active={
-          panel === 'graph'
-            ? 'behavior'
-            : interfaceMode
-              ? 'ui'
-              : world
-                ? landTab && p.land
-                  ? 'terrain'
-                  : 'light'
-                : 'scene'
-        }
-        go={(m) => {
-          if (m === 'behavior') {
-            openPanel(
-              interfaceMode &&
-                designer.chosen &&
-                ['inventory', 'button', 'menu'].includes(designer.chosen.kind)
-                ? 'widget'
-                : 'graph',
-            )
-            return
-          }
-          design(m === 'ui')
-          if (m === 'terrain' && !p.land) {
-            showTemplates()
-            notify('Açık dünya için bir arazi şablonu seçin.')
-            return
-          }
-          openLand(m === 'terrain')
-          toggle(m === 'terrain' || m === 'light')
-          setPhone(
-            m === 'scene' || (m === 'terrain' && phone === 'inspector' && landTab)
-              ? ''
-              : 'inspector',
-          )
-          requestAnimationFrame(() => document.querySelector('.inspector')?.scrollTo(0, 0))
-        }}
-      />
-      {interfaceMode ? (
-        designer.tree
-      ) : (
-        <aside className="tree panel">
-          <div className="panelhead">
-            <h2>
-              <Layers3 />
-              Sahne
-            </h2>
-            <button title="Nesne ekle" aria-label="Nesne ekle" onClick={() => openPanel('add')}>
-              <Plus />
-            </button>
-          </div>
-          <FilterField placeholder="Sahnede ara" value={search} update={filter}/>
-          <button className="root" onClick={() => collapse(!collapsed)}>
-            {collapsed ? <ChevronRight /> : <ChevronDown />}
-            <Globe2 />
-            Ana sahne<small>{p.entities.length}</small>
-          </button>
-          <div className="nodes">
-            {(!collapsed || search) &&
-              items.map((o) => {
-                const Icon = icons[o.kind]
-                return (
-                  <div
-                    className={
-                      'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
-                    }
-                    data-kind={o.kind}
-                    key={o.id}
-                    id={'node-' + o.id}
-                  >
-                    <button
-                      onClick={() => {
-                        select(o.id)
-                        setPhone('')
-                      }}
-                      onDoubleClick={() => setFocus(crypto.randomUUID())}
-                      title={o.name}
-                    >
-                      <Icon className={'ic-' + o.kind} />
-                      <span>{o.name}</span>
-                    </button>
-                    <button
-                      aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
-                      onClick={() => update({ ...o, visible: !o.visible })}
-                    >
-                      {o.visible ? <Eye /> : <EyeOff />}
-                    </button>
-                  </div>
-                )
-              })}
-            {!items.length && <p>Sonuç bulunamadı.</p>}
-          </div>
-        </aside>
-      )}
-      <Viewport
-        previewHud={interfaceMode ? designer.board : null}
-        instance={viewWorld}
-        key={id}
-        level={p}
-        selected={e.id}
-        paused={playing || panel === 'graph' || panel === 'widget'}
-        brush={world && landTab && p.land ? brush : undefined}
-        sculpt={(land) => change({ ...p, land })}
-        exitBrush={() => {
-          toggle(false)
-          openLand(false)
-        }}
-        choose={(id)=>{filter('');collapse(false);select(id)}}
-        change={update}
-        drop={add}
-        focus={focus}
-        expanded={expanded}
-        expand={() => expand(!expanded)}
-      />
-      {interfaceMode ? (
-        <HudPanel
-          key={designer.chosen?.id}
-          controls={designer.inspector}
-          level={p}
-          edit={change}
-          close={() => {
-            design(false)
-            setPhone('')
-          }}
-        />
-      ) : (
-        <Inspector
+      {p.carrier ? (
+        <Hangar
+          templates={showTemplates}
+          config={p.carrier}
+          apply={(carrier) => change({ ...p, carrier })}
           playing={playing}
-          instance={viewWorld}
-          level={p}
-          e={e}
-          graph={() => openPanel('graph')}
-          thumb={previews[e.kind]}
-          world={world}
-          terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
-          openLand={() => {
-            toggle(true)
-            openLand(true)
-          }}
-          toggle={(v) => {
-            toggle(v)
-            openLand(false)
-          }}
-          set={update}
-          edit={change}
-          duplicate={duplicate}
-          remove={remove}
-          focus={() => {
-            setFocus(crypto.randomUUID())
-            setPhone('')
-          }}
+          run={run}
         />
-      )}
-      {interfaceMode ? (
-        designer.library
       ) : (
-        <section className={"library panel browser" + (large ? " large" : "")}>
-          <div className="shelfbar">
-            <div className="tabs">
-              <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
-                <Boxes />
-                Nesneler
-              </button>
-              <button
-                title="Sahne kurucu"
-                aria-label="Sahne kurucu"
-                onClick={() => openPanel('kit')}
-              >
-                <Grid2X2 />
-                Kurucu
-              </button>
-              <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
-                <PanelsTopLeft />
-                Hazır sahneler
-              </button>
-            </div>
-            <input
-              hidden
-              ref={modelFile}
-              aria-label="3B model dosyası"
-              type="file"
-              accept=".obj,.glb,.fbx"
-              onChange={async (ev) => {
-                const file = ev.target.files?.[0]
-                ev.target.value = ''
-                if (!file) return
-                try {
-                  openPanel('loading')
-                  const { data, size, triangles } = await importModel(file)
-                  const entity = make('model', 0, 0)
-                  entity.name =
-                    file.name
-                      .replace(/\.[^.]+$/, '')
-                      .trim()
-                      .slice(0, 56) || 'Model'
-                  entity.model = data.id
-                  const dim = (v: number) => Math.max(0.1, round(v))
-                  entity.body = {
-                    ...bodySettings(entity),
-                    size: dim(size.x),
-                    depth: dim(size.z),
-                    height: dim(size.y),
-                  }
-                  append(entity, data)
-                  notify(
-                    entity.name + ' · ' + Math.round(triangles).toLocaleString('tr-TR') + ' üçgen',
-                  )
-                } catch (err) {
-                  notify((err as Error).message)
-                } finally {
-                  openPanel('')
-                }
-              }}
-            />
-            <button
-              className="import3d"
-              aria-label="Model aktar"
-              title="FBX, GLB veya OBJ dosyası içe aktar"
-              onClick={() => modelFile.current?.click()}
-            >
-              <FileBox />
-              <span>Model aktar</span>
-            </button>
-            <FilterField placeholder={tab==='objects'?'Nesne ara':'Şablon ara'} value={query} update={setQuery}/>
-            <button className="scroll-shelf"
-              aria-label="Geri kaydır"
-              onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="scroll-shelf" aria-label="İleri kaydır"
-              onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
-            >
-              <ChevronRight />
-            </button>
-            <button className="resize-shelf" title={large?'Kütüphaneyi küçült':'Kütüphaneyi genişlet'} aria-expanded={large} onClick={()=>enlarge(!large)}>{large?<ChevronsDown/>:<ChevronsUp/>}</button>
-            <button className="dismiss-shelf" aria-label="Kütüphaneyi kapat" onClick={()=>setPhone('')}><X/></button>
-          </div>
-          <div key={tab+query} ref={shelf} className={tab==='objects'?'shelf':'shelf scenes'}>
-            {tab === 'objects'
-              ? library.filter(k=>matches(query,labels[k])).map((k) => (
-                  <button
-                    className="tile"
-                    key={k}
-                    draggable
-                    onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
-                    onClick={() => add(k)}
-                    title={labels[k] + ' ekle'}
-                  >
-                    <img draggable={false} alt="" src={previews[k]} />
-                    <span>{labels[k]}</span>
-                  </button>
-                ))
-              : <SceneCards query={query} choose={startTemplate}/>}
-          </div>
-        </section>
-      )}
-      <div className="phonebar">
-        {[
-          ['tree', interfaceMode ? 'Katmanlar' : 'Sahne'],
-          ['library', interfaceMode ? 'Bileşenler' : 'Nesneler'],
-          ['inspector', 'Özellikler'],
-        ].map(([id, name]) => (
-          <button
-            key={id}
-            aria-pressed={phone === id}
-            onClick={() => setPhone(phone === id ? '' : id!)}
-          >
-            {id==='tree'?<Layers3/>:id==='library'?<Boxes/>:<SlidersHorizontal/>}
-            {name}
-          </button>
-        ))}
-      </div>
-      </>}
-      {panel && (
-        <div
-          className="shade"
-          onPointerDown={(ev) => {
-            if (ev.target === ev.currentTarget) openPanel('')
-          }}
-        >
-          {panel === 'widget' && designer.chosen ? (
-            <GraphEditor
-              widget
-              clips={[]}
-              entity={{
-                ...p.entities.find((o) => o.kind === 'hero')!,
-                name: designer.chosen.label,
-                graph: designer.chosen.graph,
-              }}
-              goal={p.goal}
-              close={() => openPanel('')}
-              apply={(graph) => {
-                designer.bind(graph)
-                openPanel('')
-              }}
-            />
-          ) : panel === 'graph' ? (
-            <GraphEditor
-              clips={p.models?.find((m) => m.id === e.model)?.clips?.map((c) => c.name) ?? []}
-              entity={e}
-              goal={p.goal}
-              close={() => openPanel('')}
-              apply={(graph) => {
-                update({ ...e, graph })
-                openPanel('')
-              }}
-            />
-          ) : panel === 'project' ? (
-            <div className="menu">
-              <button
-                onClick={() => {
-                  void drafts().then(list)
-                  confirmDelete('')
-                  openPanel('drafts')
-                }}
-              >
-                <HardDrive />
-                Projelerim
-              </button>
-              <button onClick={() => openPanel('name')}>
-                <Settings />
-                Proje adını değiştir
-              </button>
-              <button onClick={showTemplates}>
-                <FilePlus2 />
-                Yeni proje
-              </button>
-              <button
-                onClick={() => {
-                  openPanel('')
-                  file.current?.click()
-                }}
-              >
-                <FolderOpen />
-                Proje aç
-              </button>
-              <button onClick={() => void download()}>
-                <Download />
-                Proje indir
-              </button>
-              <button onClick={() => window.open('?player', '_blank', 'noopener')}>
-                <Gamepad2 />
-                Paket oynatıcı
-              </button>
-            </div>
+        <>
+          <Workbar
+            {...layout}
+            active={
+              panel === 'graph'
+                ? 'behavior'
+                : interfaceMode
+                  ? 'ui'
+                  : world
+                    ? landTab && p.land
+                      ? 'terrain'
+                      : 'light'
+                    : 'scene'
+            }
+            go={go}
+          />
+          {interfaceMode ? (
+            designer.tree
           ) : (
-            <div role="dialog" className="modal">
-              <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
-                <X />
+            <aside className="tree panel">
+              <div className="panelhead">
+                <h2>
+                  <Layers3 />
+                  Sahne
+                </h2>
+                <button title="Nesne ekle" aria-label="Nesne ekle" onClick={() => openPanel('add')}>
+                  <Plus />
+                </button>
+              </div>
+              <FilterField placeholder="Sahnede ara" value={search} update={filter} />
+              <button className="root" onClick={() => collapse(!collapsed)}>
+                {collapsed ? <ChevronRight /> : <ChevronDown />}
+                <Globe2 />
+                Ana sahne<small>{p.entities.length}</small>
               </button>
-              {panel==='newScene'&&<>
-               <h2>Yeni proje</h2>
-               <div className="scene-gallery"><SceneCards query="" choose={startTemplate}/></div>
-              </>}
-              {panel === 'kit' && (
-                <SceneKit
-                  level={p}
-                  center={p.land ? (viewWorld.current?.view ?? e) : e}
-                  apply={(next, id) => {
-                    change(next, id)
-                    openPanel('')
-                    toggle(false)
-                    setPhone('')
-                    filter('')
-                  }}
-                />
-              )}
-              {panel === 'loading' && <h2>Hazırlanıyor…</h2>}
-              {panel === 'drafts' && (
-                <>
-                  <h2>Projelerim</h2>
-                  <p>
-                    Bu tarayıcıdaki yerel projeler. Başka bir cihaza taşımak için Kaydet ile indir.
-                  </p>
-                  {listing.map((row) => (
-                    <div className="draft" key={row.id}>
-                      <button
-                        onClick={() => switchProject(row.doc, row.id)}
-                        disabled={id === row.id}
+              <div className="nodes">
+                {(!collapsed || search) &&
+                  items.map((o) => {
+                    const Icon = icons[o.kind]
+                    return (
+                      <div
+                        className={
+                          'node ' + (o.id === e.id ? 'selected ' : '') + (o.visible ? '' : 'hidden')
+                        }
+                        key={o.id}
+                        id={'node-' + o.id}
                       >
-                        <strong>{row.doc.level.name}</strong>
-                        <small>
-                          {id === row.id ? 'Açık · ' : ''}
-                          {new Date(row.modified).toLocaleString('tr-TR')}
-                        </small>
-                      </button>
-                      {row.id !== id && (
                         <button
-                          title="Yerel projeyi sil"
                           onClick={() => {
-                            if (deleting !== row.id) {
-                              confirmDelete(row.id)
-                              return
-                            }
-                            removeDraft(row.id)
-                            void drafts().then(list)
-                            confirmDelete('')
+                            select(o.id)
+                            setPhone('')
                           }}
+                          onDoubleClick={() => setFocus(crypto.randomUUID())}
+                          title={o.name}
                         >
-                          {deleting === row.id ? 'Silinsin mi?' : <Trash2 />}
+                          <Icon className={'ic-' + o.kind} />
+                          <span>{o.name}</span>
                         </button>
-                      )}
-                    </div>
-                  ))}
-                  <button className="primary" onClick={showTemplates}>
-                    <Plus />
-                    Yeni proje
+                        <button
+                          aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
+                          onClick={() => update({ ...o, visible: !o.visible })}
+                        >
+                          {o.visible ? <Eye /> : <EyeOff />}
+                        </button>
+                      </div>
+                    )
+                  })}
+                {!items.length && <p>Sonuç bulunamadı.</p>}
+              </div>
+            </aside>
+          )}
+          <Viewport
+            previewHud={interfaceMode ? designer.board : null}
+            instance={viewWorld}
+            key={id}
+            level={p}
+            selected={e.id}
+            paused={playing || panel === 'graph' || panel === 'widget'}
+            brush={world && landTab && p.land ? brush : undefined}
+            sculpt={(land) => change({ ...p, land })}
+            exitBrush={() => {
+              toggle(false)
+              openLand(false)
+            }}
+            choose={(id) => {
+              filter('')
+              collapse(false)
+              select(id)
+            }}
+            change={update}
+            drop={add}
+            focus={focus}
+            expanded={expanded}
+            expand={() => expand(!expanded)}
+          />
+          {interfaceMode ? (
+            <HudPanel
+              key={designer.chosen?.id}
+              controls={designer.inspector}
+              level={p}
+              edit={change}
+              close={() => {
+                design(false)
+                setPhone('')
+              }}
+            />
+          ) : (
+            <Inspector
+              playing={playing}
+              instance={viewWorld}
+              level={p}
+              e={e}
+              graph={() => openPanel('graph')}
+              thumb={previews[e.kind]}
+              world={world}
+              terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
+              openLand={() => {
+                toggle(true)
+                openLand(true)
+              }}
+              toggle={(v) => {
+                toggle(v)
+                openLand(false)
+              }}
+              set={update}
+              edit={change}
+              duplicate={duplicate}
+              remove={remove}
+              focus={() => {
+                setFocus(crypto.randomUUID())
+                setPhone('')
+              }}
+            />
+          )}
+          {interfaceMode ? (
+            designer.library
+          ) : (
+            <section className={'library panel browser' + (large ? ' large' : '')}>
+              <div className="shelfbar">
+                <div className="tabs">
+                  <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
+                    <Boxes />
+                    Nesneler
                   </button>
-                </>
-              )}
-              {panel === 'name' && (
-                <form
-                  onSubmit={(ev) => {
-                    ev.preventDefault()
-                    const name = String(new FormData(ev.currentTarget).get('name')).trim()
-                    if (name) {
-                      change({ ...p, name })
+                  <button
+                    title="Sahne kurucu"
+                    aria-label="Sahne kurucu"
+                    onClick={() => openPanel('kit')}
+                  >
+                    <Grid2X2 />
+                    Kurucu
+                  </button>
+                  <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
+                    <PanelsTopLeft />
+                    Hazır sahneler
+                  </button>
+                </div>
+                <input
+                  hidden
+                  ref={modelFile}
+                  aria-label="3B model dosyası"
+                  type="file"
+                  accept=".obj,.glb,.fbx"
+                  onChange={async (ev) => {
+                    const file = ev.target.files?.[0]
+                    ev.target.value = ''
+                    if (!file) return
+                    try {
+                      openPanel('loading')
+                      const { data, size, triangles } = await importModel(file)
+                      const entity = make('model', 0, 0)
+                      entity.name =
+                        file.name
+                          .replace(/\.[^.]+$/, '')
+                          .trim()
+                          .slice(0, 56) || 'Model'
+                      entity.model = data.id
+                      const dim = (v: number) => Math.max(0.1, round(v))
+                      entity.body = {
+                        ...bodySettings(entity),
+                        size: dim(size.x),
+                        depth: dim(size.z),
+                        height: dim(size.y),
+                      }
+                      append(entity, data)
+                      notify(
+                        entity.name +
+                          ' · ' +
+                          Math.round(triangles).toLocaleString('tr-TR') +
+                          ' üçgen',
+                      )
+                    } catch (err) {
+                      notify((err as Error).message)
+                    } finally {
                       openPanel('')
                     }
                   }}
+                />
+                <button
+                  className="import3d"
+                  aria-label="Model aktar"
+                  title="FBX, GLB veya OBJ dosyası içe aktar"
+                  onClick={() => modelFile.current?.click()}
                 >
-                  <h2>Proje adı</h2>
-                  <input name="name" autoFocus maxLength={56} required defaultValue={p.name} />
-                  <button className="primary">
-                    <Check />
-                    Uygula
-                  </button>
-                </form>
-              )}
-              {panel === 'add' && (
-                <>
-                  <h2>Nesne ekle</h2>
-                  <div className="tiles">
-                    {library.map((k) => (
-                      <button className="tile" key={k} onClick={() => add(k)}>
-                        <img src={previews[k]} />
-                        {labels[k]}
+                  <FileBox />
+                  <span>Model aktar</span>
+                </button>
+                <FilterField
+                  placeholder={tab === 'objects' ? 'Nesne ara' : 'Şablon ara'}
+                  value={query}
+                  update={setQuery}
+                />
+                <button
+                  className="scroll-shelf"
+                  aria-label="Geri kaydır"
+                  onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  className="scroll-shelf"
+                  aria-label="İleri kaydır"
+                  onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
+                >
+                  <ChevronRight />
+                </button>
+                <button
+                  className="resize-shelf"
+                  title={large ? 'Kütüphaneyi küçült' : 'Kütüphaneyi genişlet'}
+                  aria-expanded={large}
+                  onClick={() => enlarge(!large)}
+                >
+                  {large ? <ChevronsDown /> : <ChevronsUp />}
+                </button>
+                <button
+                  className="dismiss-shelf"
+                  aria-label="Kütüphaneyi kapat"
+                  onClick={() => setPhone('')}
+                >
+                  <X />
+                </button>
+              </div>
+              <div
+                key={tab + query}
+                ref={shelf}
+                className={tab === 'objects' ? 'shelf' : 'shelf scenes'}
+              >
+                {tab === 'objects' ? (
+                  library
+                    .filter((k) => matches(query, labels[k]))
+                    .map((k) => (
+                      <button
+                        className="tile"
+                        key={k}
+                        draggable
+                        onDragStart={(ev) => ev.dataTransfer.setData('poyraz', k)}
+                        onClick={() => add(k)}
+                        title={labels[k] + ' ekle'}
+                      >
+                        <img draggable={false} alt="" src={previews[k]} />
+                        <span>{labels[k]}</span>
                       </button>
+                    ))
+                ) : (
+                  <SceneCards query={query} choose={startTemplate} />
+                )}
+              </div>
+            </section>
+          )}
+          <div className="phonebar">
+            {[
+              ['tree', interfaceMode ? 'Katmanlar' : 'Sahne'],
+              ['library', interfaceMode ? 'Bileşenler' : 'Nesneler'],
+              ['inspector', 'Özellikler'],
+            ].map(([id, name]) => (
+              <button
+                key={id}
+                aria-pressed={phone === id}
+                onClick={() => setPhone(phone === id ? '' : id!)}
+              >
+                {id === 'tree' ? <Layers3 /> : id === 'library' ? <Boxes /> : <SlidersHorizontal />}
+                {name}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {panel === 'find' ? (
+        <QuickFind commands={commands()} close={() => openPanel('')} />
+      ) : (
+        panel && (
+          <div
+            className="shade"
+            onPointerDown={(ev) => {
+              if (ev.target === ev.currentTarget) openPanel('')
+            }}
+          >
+            {panel === 'widget' && designer.chosen ? (
+              <GraphEditor
+                widget
+                clips={[]}
+                entity={{
+                  ...p.entities.find((o) => o.kind === 'hero')!,
+                  name: designer.chosen.label,
+                  graph: designer.chosen.graph,
+                }}
+                goal={p.goal}
+                close={() => openPanel('')}
+                apply={(graph) => {
+                  designer.bind(graph)
+                  openPanel('')
+                }}
+              />
+            ) : panel === 'graph' ? (
+              <GraphEditor
+                clips={p.models?.find((m) => m.id === e.model)?.clips?.map((c) => c.name) ?? []}
+                entity={e}
+                goal={p.goal}
+                close={() => openPanel('')}
+                apply={(graph) => {
+                  update({ ...e, graph })
+                  openPanel('')
+                }}
+              />
+            ) : panel === 'project' ? (
+              <div className="menu">
+                <button onClick={showProjects}>
+                  <HardDrive />
+                  Projelerim
+                </button>
+                <button onClick={() => openPanel('name')}>
+                  <Settings />
+                  Proje adını değiştir
+                </button>
+                <button onClick={showTemplates}>
+                  <FilePlus2 />
+                  Yeni proje
+                </button>
+                <button
+                  onClick={() => {
+                    openPanel('')
+                    file.current?.click()
+                  }}
+                >
+                  <FolderOpen />
+                  Proje aç
+                </button>
+                <button onClick={() => void download()}>
+                  <Download />
+                  Proje indir
+                </button>
+                <button onClick={() => window.open('?player', '_blank', 'noopener')}>
+                  <Gamepad2 />
+                  Paket oynatıcı
+                </button>
+              </div>
+            ) : (
+              <div role="dialog" className="modal">
+                <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
+                  <X />
+                </button>
+                {panel === 'newScene' && (
+                  <>
+                    <h2>Yeni proje</h2>
+                    <div className="scene-gallery">
+                      <SceneCards query="" choose={startTemplate} />
+                    </div>
+                  </>
+                )}
+                {panel === 'kit' && (
+                  <SceneKit
+                    level={p}
+                    center={p.land ? (viewWorld.current?.view ?? e) : e}
+                    apply={(next, id) => {
+                      change(next, id)
+                      openPanel('')
+                      toggle(false)
+                      setPhone('')
+                      filter('')
+                    }}
+                  />
+                )}
+                {panel === 'loading' && <h2>Hazırlanıyor…</h2>}
+                {panel === 'drafts' && (
+                  <>
+                    <h2>Projelerim</h2>
+                    <p>
+                      Bu tarayıcıdaki yerel projeler. Başka bir cihaza taşımak için Kaydet ile
+                      indir.
+                    </p>
+                    {listing.map((row) => (
+                      <div className="draft" key={row.id}>
+                        <button
+                          onClick={() => switchProject(row.doc, row.id)}
+                          disabled={id === row.id}
+                        >
+                          <strong>{row.doc.level.name}</strong>
+                          <small>
+                            {id === row.id ? 'Açık · ' : ''}
+                            {new Date(row.modified).toLocaleString('tr-TR')}
+                          </small>
+                        </button>
+                        {row.id !== id && (
+                          <button
+                            title="Yerel projeyi sil"
+                            onClick={() => {
+                              if (deleting !== row.id) {
+                                confirmDelete(row.id)
+                                return
+                              }
+                              removeDraft(row.id)
+                              void drafts().then(list)
+                              confirmDelete('')
+                            }}
+                          >
+                            {deleting === row.id ? 'Silinsin mi?' : <Trash2 />}
+                          </button>
+                        )}
+                      </div>
                     ))}
-                  </div>
-                </>
-              )}
-              {panel === 'export' && (
-                <>
-                  <h2>Oyun paketini oluştur</h2>
-                  <p>{p.name}.poygame</p>
-                  <p>
-                    Poyraz Arcade ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir.
-                    Düzenlemeye devam etmek için proje dosyasını ayrıca kaydet.
-                  </p>
-                  <button className="primary" onClick={() => void download(true)}>
-                    <Download />
-                    Paketi indir
-                  </button>
-                  <button onClick={() => window.open('?player', '_blank', 'noopener')}>
-                    Paket oynatıcıyı aç
-                  </button>
-                </>
-              )}
-              {panel === 'replace' && pending && (
-                <>
-                  <h2>{pending.level.name} açılsın mı?</h2>
-                  <p>
-                    {saved
-                      ? 'Ayrı bir proje oluşturulacak. Mevcut taslağa Projelerim menüsünden dönebilirsin.'
-                      : 'Yerel depolama dolu veya kapalı. Önce mevcut projeyi indir.'}
-                  </p>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      switchProject(pending, crypto.randomUUID())
+                    <button className="primary" onClick={showTemplates}>
+                      <Plus />
+                      Yeni proje
+                    </button>
+                  </>
+                )}
+                {panel === 'name' && (
+                  <form
+                    onSubmit={(ev) => {
+                      ev.preventDefault()
+                      const name = String(new FormData(ev.currentTarget).get('name')).trim()
+                      if (name) {
+                        change({ ...p, name })
+                        openPanel('')
+                      }
                     }}
                   >
-                    Projeyi aç
-                  </button>
-                  <button onClick={() => void download()}>Geçerli projeyi kaydet</button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+                    <h2>Proje adı</h2>
+                    <input name="name" autoFocus maxLength={56} required defaultValue={p.name} />
+                    <button className="primary">
+                      <Check />
+                      Uygula
+                    </button>
+                  </form>
+                )}
+                {panel === 'add' && (
+                  <>
+                    <h2>Nesne ekle</h2>
+                    <div className="tiles">
+                      {library.map((k) => (
+                        <button className="tile" key={k} onClick={() => add(k)}>
+                          <img src={previews[k]} />
+                          {labels[k]}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {panel === 'export' && (
+                  <>
+                    <h2>Oyun paketini oluştur</h2>
+                    <p>{p.name}.poygame</p>
+                    <p>
+                      Poyraz Arcade ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir.
+                      Düzenlemeye devam etmek için proje dosyasını ayrıca kaydet.
+                    </p>
+                    <button className="primary" onClick={() => void download(true)}>
+                      <Download />
+                      Paketi indir
+                    </button>
+                    <button onClick={() => window.open('?player', '_blank', 'noopener')}>
+                      Paket oynatıcıyı aç
+                    </button>
+                  </>
+                )}
+                {panel === 'replace' && pending && (
+                  <>
+                    <h2>{pending.level.name} açılsın mı?</h2>
+                    <p>
+                      {saved
+                        ? 'Ayrı bir proje oluşturulacak. Mevcut taslağa Projelerim menüsünden dönebilirsin.'
+                        : 'Yerel depolama dolu veya kapalı. Önce mevcut projeyi indir.'}
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        switchProject(pending, crypto.randomUUID())
+                      }}
+                    >
+                      Projeyi aç
+                    </button>
+                    <button onClick={() => void download()}>Geçerli projeyi kaydet</button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        )
       )}
       {message && (
         <div role="status" className="notice">

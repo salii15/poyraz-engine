@@ -132,3 +132,73 @@
     bottom: 6px;
   }
 }
+
+.bay-title,
+.bay-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bay-title h2 {
+  margin: 0;
+}
+.studio .bay-title button {
+  font-size: 11px;
+  color: #93caff;
+}
+.bay-summary {
+  margin: 7px 0 12px;
+  color: #b2c5da;
+  font-size: 11px;
+}
+.bay-summary span:first-child {
+  color: #85e6bf;
+}
+.studio .bay-settings select,
+.studio .bay-presets button {
+  background: #242e3a;
+  border: 1px solid #364352;
+  border-radius: 6px;
+  padding: 7px 8px;
+  font-weight: 620;
+}
+.studio .bay-presets button[aria-pressed='true'] {
+  color: #c7e7ff;
+  background: #1e3e60;
+  border-color: #5093d3;
+}
+.studio .bay-presets button:hover {
+  background: #2e425c;
+}
+.studio .bay-settings select {
+  background: #121821;
+  width: 58%;
+  font-size: 11.5px;
+}
+.bay-settings > h3 svg,
+.bay-title svg {
+  color: #8fc6ff;
+}
+.bay-settings input[type='range'] {
+  height: 20px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .bay-settings {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  }
+  .studio .bay-settings select,
+  .studio .bay-presets button {
+    min-height: 36px;
+  }
+  .bay-settings input[type='range'] {
+    height: 28px;
+  }
+  .bay-cam {
+    max-width: calc(100% - 10px);
+    gap: 1px;
+  }
+  .studio .hangar .bay-view button {
+    min-height: 32px;
+  }
+}

@@ -61,7 +61,12 @@ export async function createScene(t: Template) {
 function fold(value: string) {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i')
 }
+export function exactMatch(query: string, value: string) {
+  return fold(query.trim()) === fold(value)
+}
+
 export function matches(query: string, value: string) {
+  if (!query.trim()) return true
   const text = fold(value)
   return fold(query)
     .trim()

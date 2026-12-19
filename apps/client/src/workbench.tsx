@@ -11,14 +11,14 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import type { Level } from '@platform/runtime/format'
-const modes = {
+export const modes = {
   scene: ['Sahne düzeni', Box],
   terrain: ['Arazi tasarımı', Mountain],
   behavior: ['Blueprint', Workflow],
   ui: ['Oyun arayüzü', PanelsTopLeft],
   light: ['Atmosfer', SunMedium],
 } as const
-type Mode = keyof typeof modes
+export type Mode = keyof typeof modes
 export function Workbar({
   active,
   go,
