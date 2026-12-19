@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Box, Palette, Workflow, X, Check } from 'lucide-react'
+import { ClassPage, type Publish } from './ClassPage'
+import { isClass } from '@platform/runtime/prefab'
+import { Box, Boxes, Palette, Workflow, X, Check } from 'lucide-react'
 import type { Bitmap, ContentItem, Entity, Level, Source, Payload } from '@platform/runtime/format'
 import { make } from '@platform/runtime/presets'
 import { GraphEditor } from './graph'
 import { MaterialEditor } from './material'
 import { AssetPreview } from './assetPreview'
 
-type Mode = 'blueprint' | 'material'
+type Mode = 'blueprint' | 'material' | 'class'
 type DocumentTab = {
   key: string
   scope: 'entity' | 'widget' | 'asset'
@@ -15,7 +17,9 @@ type DocumentTab = {
   initial: Entity
 }
 const title = (tab: DocumentTab) =>
-  (tab.mode === 'material' ? 'Materyal' : 'Blueprint') + ' · ' + tab.initial.name
+  (tab.mode === 'class' ? 'Sınıf' : tab.mode === 'material' ? 'Materyal' : 'Blueprint') +
+  ' · ' +
+  tab.initial.name
 function MaterialPage({
   entity,
   content,
@@ -111,6 +115,7 @@ function MaterialPage({
 export function useEditorTabs(
   doc: Source,
   change: (p: Level, id?: string, content?: Source['content']) => boolean | undefined,
+  publish: Publish,
 ) {
   const [list, tabs] = useState<DocumentTab[]>([])
   const [active, activate] = useState('')
@@ -144,6 +149,8 @@ export function useEditorTabs(
     activate(key)
   }
   function item(asset: ContentItem) {
+    if (isClass(asset))
+      return open('class', { ...asset.payload.entity, id: asset.id, name: asset.name }, 'asset')
     const a = asset.payload
     const base = { ...make('rock', 0, 0, asset.id), name: asset.name }
     if (a.type === 'blueprint') open('blueprint', { ...base, graph: a.graph }, 'asset')
@@ -206,7 +213,7 @@ export function useEditorTabs(
               aria-selected={active === t.key}
               onClick={() => activate(t.key)}
             >
-              {t.mode === 'material' ? <Palette /> : <Workflow />}
+              {t.mode === 'class' ? <Boxes /> : t.mode === 'material' ? <Palette /> : <Workflow />}
               <span>{title(t)}</span>
             </button>
             <button
@@ -248,6 +255,8 @@ export function useEditorTabs(
             ? (level.entities.find((o) => o.id === tab.id) ?? tab.initial)
             : tab.initial
         const focused = active === tab.key
+        const asset =
+          tab.mode === 'class' ? doc.content?.items.find((i) => i.id === tab.id) : undefined
         return (
           <div
             className="editor-page"
@@ -257,7 +266,18 @@ export function useEditorTabs(
             inert={!focused}
             data-focused={focused}
           >
-            {tab.mode === 'blueprint' ? (
+            {tab.mode === 'class' ? (
+              asset &&
+              isClass(asset) && (
+                <ClassPage
+                  doc={doc}
+                  master={asset}
+                  active={focused}
+                  publish={publish}
+                  close={() => close(tab)}
+                />
+              )
+            ) : tab.mode === 'blueprint' ? (
               <GraphEditor
                 entity={entity}
                 active={focused}

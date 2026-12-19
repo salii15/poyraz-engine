@@ -535,7 +535,7 @@ export function ContentBrowser(props: Props) {
                     data-asset={item.id}
                     title={item.name}
                     onClick={() => select(item.id)}
-                    onDoubleClick={() => show(item)}
+                    onDoubleClick={() => (isClass(item) ? props.editItem(item) : show(item))}
                     onDragStart={(ev) => {
                       ev.dataTransfer.setData(dragKey, item.id)
                       if (!scene) ev.dataTransfer.effectAllowed = 'copyMove'
@@ -585,6 +585,12 @@ export function ContentBrowser(props: Props) {
                   <button onClick={() => add(active.name, active.payload)}>İçeriğe kaydet</button>
                 ) : (
                   <>
+                    {isClass(active) && (
+                      <button onClick={() => props.editItem(active)}>
+                        <Boxes />
+                        Sınıfı düzenle
+                      </button>
+                    )}
                     {(type === 'material' || type === 'blueprint') && (
                       <button onClick={() => props.editItem(active)}>Sekmede düzenle</button>
                     )}

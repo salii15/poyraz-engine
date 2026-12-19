@@ -124,7 +124,13 @@ type Props = {
   materialTab: () => void
   focus: () => void
 }
-function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'edit'>) {
+function Motion({
+  e,
+  level,
+  set,
+  edit,
+  defaults,
+}: Pick<Props, 'e' | 'level' | 'set' | 'edit'> & { defaults: boolean }) {
   const clips = level.models?.find((m) => m.id === e.model)?.clips
   const hero = e.kind === 'hero'
   if (!hero && !e.model) return null
@@ -137,7 +143,7 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
       <h3>
         <Workflow /> {hero ? 'Karakter' : 'Animasyon'} {clips?.length ? ' · ' + clips.length : ''}
       </h3>
-      {!hero && (
+      {!hero && !defaults && (
         <button
           className="primary"
           onClick={() => edit(promote(level, e), level.entities.find((o) => o.kind === 'hero')!.id)}
@@ -217,6 +223,231 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
     </section>
   )
 }
+export function EntityComponents({
+  e,
+  level,
+  set,
+  edit,
+  graph,
+  materialTab,
+  range,
+  library,
+}: Pick<Props, 'e' | 'level' | 'set' | 'edit' | 'graph'> & {
+  materialTab?: () => void
+  range?: (
+    key: 'goal' | 'speed',
+    label: string,
+    min: number,
+    max: number,
+    step: number,
+  ) => React.ReactNode
+  library?: React.ComponentProps<typeof MaterialEditor>['library']
+}) {
+  const hero = e.kind === 'hero'
+  const body = bodySettings(e)
+  const tune = (v: Partial<BodyConfig>) => set({ ...e, body: { ...body, ...v } })
+  const param = (
+    key: 'size' | 'depth' | 'height' | 'mass' | 'bounce' | 'friction',
+    label: string,
+    min: number,
+    max: number,
+  ) => (
+    <label className="prop">
+      <span>{label}</span>
+      <Num
+        label={label}
+        min={min}
+        max={max}
+        step={max === 1 ? 0.05 : 0.1}
+        value={body[key]}
+        set={(v) => tune({ [key]: v })}
+      />
+    </label>
+  )
+
+  return (
+    <>
+      {!materialTab && (
+        <section>
+          <h3>
+            <Move3d />
+            Ölçek
+          </h3>
+          <label className="prop">
+            Varsayılan ölçek
+            <Num
+              label="Varsayılan ölçek"
+              min={0.3}
+              max={3}
+              value={e.scale}
+              set={(scale) => set({ ...e, scale })}
+            />
+          </label>
+        </section>
+      )}
+      <Motion defaults={!materialTab} edit={edit} e={e} level={level} set={set} />
+      <section>
+        <h3>
+          <Palette /> Görünüm
+        </h3>
+        <label className="prop">
+          <span>Renk</span>
+          <div className="color">
+            <input
+              type="color"
+              aria-label="Renk"
+              value={e.color}
+              onChange={(ev) => set({ ...e, color: ev.target.value })}
+            />
+            {e.color.toUpperCase()}
+          </div>
+        </label>
+        <Field
+          label="LOD"
+          options={lodOptions}
+          value={e.lod ?? 'auto'}
+          onChange={(v) => set({ ...e, lod: v as Entity['lod'] })}
+        />
+        <Field
+          label="Gölge"
+          options={shadowOptions}
+          value={e.shadow ?? 'auto'}
+          onChange={(v) => set({ ...e, shadow: v as Entity['shadow'] })}
+        />
+        {materialTab && (
+          <button className="launch-material" onClick={materialTab}>
+            <Palette />
+            Materyal editörü
+          </button>
+        )}
+        <MaterialEditor library={library} key={e.id} level={level} edit={edit} e={e} set={set} />
+        {!hero && (
+          <label className="prop">
+            <span>Sürekli döndür</span>
+            <input
+              type="checkbox"
+              className="switch"
+              checked={e.spin}
+              onChange={() => set({ ...e, spin: !e.spin })}
+            />
+          </label>
+        )}
+      </section>
+      <section>
+        <h3>
+          <Zap /> Davranış
+        </h3>
+        <button className="flow-btn" onClick={graph}>
+          <Workflow />
+          {e.graph ? 'Akışı düzenle' : 'Olay akışı'}
+        </button>
+        {e.graph ? (
+          <p>{e.graph.nodes.length} düğüm etkin. Basit eylemin yerini bu akış alır.</p>
+        ) : hero ? (
+          <>
+            <div className="behavior">
+              <div>
+                <span /> Oyuncu kontrolü
+              </div>
+              <p>WASD, yön tuşları veya dokunmatik kol. Zıplamak için Boşluk.</p>
+            </div>
+            {range?.('speed', 'Hareket hızı', 1, 12, 0.5)}
+          </>
+        ) : (
+          <>
+            <div className="behavior">
+              <div>
+                <span /> Oyuncu temas edince
+              </div>
+              <Field
+                label="Eylem"
+                options={rules}
+                value={e.rule}
+                onChange={(v) => set({ ...e, rule: v as Entity['rule'] })}
+              />
+            </div>
+            {e.rule === 'collect' && (
+              <label className="prop">
+                <span>Puan</span>
+                <Num
+                  label="Puan"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={e.points}
+                  set={(points) => set({ ...e, points })}
+                />
+              </label>
+            )}
+            {e.rule === 'finish' && range?.('goal', 'Hedef puan', 0, 999, 1)}
+          </>
+        )}
+      </section>
+      <section>
+        <details className="body-settings" key={e.id + 'physics'}>
+          <summary>
+            Fizik{' '}
+            <small>
+              {hero
+                ? 'Oyuncu'
+                : { static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }[body.mode]}
+            </small>
+          </summary>
+          {!hero && (
+            <Field
+              label="Gövde"
+              options={{ static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }}
+              value={body.mode}
+              onChange={(v) => tune({ mode: v as BodyConfig['mode'] })}
+            />
+          )}
+          <Field
+            label="Çarpıştırıcı"
+            options={{ box: 'Kutu', sphere: 'Küre' }}
+            value={body.shape}
+            onChange={(v) => tune({ shape: v as BodyConfig['shape'] })}
+          />
+          {param('size', body.shape === 'sphere' ? 'Çap' : 'Genişlik', 0.1, 8)}
+          {body.shape === 'box' && (
+            <>
+              {param('height', 'Yükseklik', 0.1, 8)}
+              {param('depth', 'Derinlik', 0.1, 8)}
+            </>
+          )}
+          {(hero || body.mode === 'dynamic') && param('mass', 'Kütle (kg)', 0.1, 100)}
+          {body.mode !== 'sensor' && (
+            <>
+              {param('friction', 'Sürtünme', 0, 1)}
+              {param('bounce', 'Esneklik', 0, 1)}
+            </>
+          )}
+          {!hero && body.mode === 'dynamic' && (
+            <label className="prop">
+              Dönüşü kilitle
+              <input
+                type="checkbox"
+                className="switch"
+                checked={body.fixed}
+                onChange={() => tune({ fixed: !body.fixed })}
+              />
+            </label>
+          )}
+          <p>
+            {hero
+              ? 'Boşluk tuşu veya Zıpla ile hareket et.'
+              : body.mode === 'sensor'
+                ? 'Temas algılar, hareketi engellemez.'
+                : 'Fizik gövdesi temas kuralından önce uygulanır.'}
+          </p>
+          {e.body && (
+            <button onClick={() => set({ ...e, body: undefined })}>Otomatik gövdeye dön</button>
+          )}
+        </details>
+      </section>
+    </>
+  )
+}
+
 export function Inspector({
   prefabTools,
   playing,
@@ -242,26 +473,6 @@ export function Inspector({
   const tuneCoast = (v: Partial<Level['coast']>) => {
     if (coast) edit({ ...level, coast: { ...coast, ...v } })
   }
-  const body = bodySettings(e)
-  const tune = (v: Partial<BodyConfig>) => set({ ...e, body: { ...body, ...v } })
-  const param = (
-    key: 'size' | 'depth' | 'height' | 'mass' | 'bounce' | 'friction',
-    label: string,
-    min: number,
-    max: number,
-  ) => (
-    <label className="prop">
-      <span>{label}</span>
-      <Num
-        label={label}
-        min={min}
-        max={max}
-        step={max === 1 ? 0.05 : 0.1}
-        value={body[key]}
-        set={(v) => tune({ [key]: v })}
-      />
-    </label>
-  )
   const hero = e.kind === 'hero'
   const range = (key: 'goal' | 'speed', label: string, min: number, max: number, step: number) => (
     <label className="prop">
@@ -554,163 +765,15 @@ export function Inspector({
               />
             </label>
           </section>
-          <Motion edit={edit} e={e} level={level} set={set} />
-          <section>
-            <h3>
-              <Palette /> Görünüm
-            </h3>
-            <label className="prop">
-              <span>Renk</span>
-              <div className="color">
-                <input
-                  type="color"
-                  aria-label="Renk"
-                  value={e.color}
-                  onChange={(ev) => set({ ...e, color: ev.target.value })}
-                />
-                {e.color.toUpperCase()}
-              </div>
-            </label>
-            <Field
-              label="LOD"
-              options={lodOptions}
-              value={e.lod ?? 'auto'}
-              onChange={(v) => set({ ...e, lod: v as Entity['lod'] })}
-            />
-            <Field
-              label="Gölge"
-              options={shadowOptions}
-              value={e.shadow ?? 'auto'}
-              onChange={(v) => set({ ...e, shadow: v as Entity['shadow'] })}
-            />
-            <button className="launch-material" onClick={materialTab}>
-              <Palette />
-              Materyal editörü
-            </button>
-            <MaterialEditor key={e.id} level={level} edit={edit} e={e} set={set} />
-            {!hero && (
-              <label className="prop">
-                <span>Sürekli döndür</span>
-                <input
-                  type="checkbox"
-                  className="switch"
-                  checked={e.spin}
-                  onChange={() => set({ ...e, spin: !e.spin })}
-                />
-              </label>
-            )}
-          </section>
-          <section>
-            <h3>
-              <Zap /> Davranış
-            </h3>
-            <button className="flow-btn" onClick={graph}>
-              <Workflow />
-              {e.graph ? 'Akışı düzenle' : 'Olay akışı'}
-            </button>
-            {e.graph ? (
-              <p>{e.graph.nodes.length} düğüm etkin. Basit eylemin yerini bu akış alır.</p>
-            ) : hero ? (
-              <>
-                <div className="behavior">
-                  <div>
-                    <span /> Oyuncu kontrolü
-                  </div>
-                  <p>WASD, yön tuşları veya dokunmatik kol. Zıplamak için Boşluk.</p>
-                </div>
-                {range('speed', 'Hareket hızı', 1, 12, 0.5)}
-              </>
-            ) : (
-              <>
-                <div className="behavior">
-                  <div>
-                    <span /> Oyuncu temas edince
-                  </div>
-                  <Field
-                    label="Eylem"
-                    options={rules}
-                    value={e.rule}
-                    onChange={(v) => set({ ...e, rule: v as Entity['rule'] })}
-                  />
-                </div>
-                {e.rule === 'collect' && (
-                  <label className="prop">
-                    <span>Puan</span>
-                    <Num
-                      label="Puan"
-                      min={1}
-                      max={100}
-                      step={1}
-                      value={e.points}
-                      set={(points) => set({ ...e, points })}
-                    />
-                  </label>
-                )}
-                {e.rule === 'finish' && range('goal', 'Hedef puan', 0, 999, 1)}
-              </>
-            )}
-          </section>
-          <section>
-            <details key={e.id + 'physics'}>
-              <summary>
-                Fizik{' '}
-                <small>
-                  {hero
-                    ? 'Oyuncu'
-                    : { static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }[body.mode]}
-                </small>
-              </summary>
-              {!hero && (
-                <Field
-                  label="Gövde"
-                  options={{ static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }}
-                  value={body.mode}
-                  onChange={(v) => tune({ mode: v as BodyConfig['mode'] })}
-                />
-              )}
-              <Field
-                label="Çarpıştırıcı"
-                options={{ box: 'Kutu', sphere: 'Küre' }}
-                value={body.shape}
-                onChange={(v) => tune({ shape: v as BodyConfig['shape'] })}
-              />
-              {param('size', body.shape === 'sphere' ? 'Çap' : 'Genişlik', 0.1, 8)}
-              {body.shape === 'box' && (
-                <>
-                  {param('height', 'Yükseklik', 0.1, 8)}
-                  {param('depth', 'Derinlik', 0.1, 8)}
-                </>
-              )}
-              {(hero || body.mode === 'dynamic') && param('mass', 'Kütle (kg)', 0.1, 100)}
-              {body.mode !== 'sensor' && (
-                <>
-                  {param('friction', 'Sürtünme', 0, 1)}
-                  {param('bounce', 'Esneklik', 0, 1)}
-                </>
-              )}
-              {!hero && body.mode === 'dynamic' && (
-                <label className="prop">
-                  Dönüşü kilitle
-                  <input
-                    type="checkbox"
-                    className="switch"
-                    checked={body.fixed}
-                    onChange={() => tune({ fixed: !body.fixed })}
-                  />
-                </label>
-              )}
-              <p>
-                {hero
-                  ? 'Boşluk tuşu veya Zıpla ile hareket et.'
-                  : body.mode === 'sensor'
-                    ? 'Temas algılar, hareketi engellemez.'
-                    : 'Fizik gövdesi temas kuralından önce uygulanır.'}
-              </p>
-              {e.body && (
-                <button onClick={() => set({ ...e, body: undefined })}>Otomatik gövdeye dön</button>
-              )}
-            </details>
-          </section>
+          <EntityComponents
+            e={e}
+            level={level}
+            set={set}
+            edit={edit}
+            graph={graph}
+            materialTab={materialTab}
+            range={range}
+          />
         </>
       )}
     </aside>

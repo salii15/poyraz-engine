@@ -1,0 +1,132 @@
+.editor-strip > div[data-mode='class'] {
+  --doc-accent: #66baff;
+}
+.class-page {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(315px, 30vw, 440px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1px;
+  background: #0d1219;
+}
+.class-page > header,
+.class-stage nav,
+.class-stage footer {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 12px;
+}
+.class-page > header {
+  grid-column: 1/-1;
+  background: #19212b;
+  padding: 8px 13px;
+}
+.class-page > header b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+}
+.class-page > header > svg {
+  color: #76bdff;
+  flex: none;
+  width: 19px;
+}
+.class-page > header small {
+  margin-right: auto;
+  color: #92bce2;
+}
+.studio .class-page > header button,
+.studio .class-stage nav button {
+  height: 32px;
+  white-space: nowrap;
+  flex: none;
+  gap: 6px;
+  padding: 0 10px;
+  background: #2b3645;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.studio .class-page > header button.primary {
+  background: #266abe;
+}
+.studio .class-stage nav button:last-child {
+  background: #473361;
+  color: #f0ddff;
+}
+.studio .class-stage nav button:hover {
+  background: #375981;
+}
+.class-stage {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 50% 52%, #40546b, #17202c 77%);
+}
+.class-stage .asset-art {
+  background: none;
+  min-height: 0;
+  flex: 1;
+}
+.class-stage canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.class-stage nav {
+  padding: 10px;
+  overflow: auto;
+}
+.class-stage footer {
+  background: #171f29;
+  color: #adbed1;
+  padding: 12px;
+  flex-wrap: wrap;
+}
+.class-stage footer b {
+  margin-right: auto;
+  color: #cce5ff;
+}
+.studio .class-page .class-settings {
+  grid-area: auto;
+  display: block;
+  overflow: auto;
+  min-height: 0;
+  background: #1a212b;
+}
+.class-info {
+  padding: 12px 15px;
+  background: #212e40;
+  font-size: 13px;
+  color: #b9deff;
+}
+.class-info p {
+  font-size: 11px;
+  margin: 6px 0 0;
+}
+.class-settings details {
+  scroll-margin-top: 8px;
+}
+@media (max-width: 760px) {
+  .class-page {
+    grid-template-columns: 100%;
+    grid-template-rows: auto 35% minmax(0, 1fr);
+  }
+  .class-stage footer,
+  .class-page > header > svg {
+    display: none;
+  }
+  .class-page > header {
+    gap: 5px;
+    padding: 5px;
+  }
+  .studio .class-page > header button,
+  .studio .class-stage nav button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  .class-stage nav {
+    padding: 4px;
+    gap: 4px;
+  }
+}

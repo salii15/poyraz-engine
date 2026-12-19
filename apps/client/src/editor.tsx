@@ -192,7 +192,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const p = doc.level,
     e = p.entities.find((o) => o.id === doc.selected) ?? p.entities[0]!
   const prefabs = usePrefabs(id, doc, e, change, setDoc, fits, notify)
-  const editors = useEditorTabs(doc, change)
+  const editors = useEditorTabs(doc, change, prefabs.publish)
   useEffect(() => {
     try {
       setPreviews(thumbnails())
@@ -944,7 +944,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               />
             ) : (
               <Inspector
-                prefabTools={<PrefabTools library={prefabs} entity={e} level={p} set={update} />}
+                prefabTools={
+                  <PrefabTools
+                    open={editors.item}
+                    library={prefabs}
+                    entity={e}
+                    level={p}
+                    set={update}
+                  />
+                }
                 playing={playing}
                 instance={viewWorld}
                 level={p}

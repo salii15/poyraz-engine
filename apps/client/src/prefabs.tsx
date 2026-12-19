@@ -136,11 +136,13 @@ export function usePrefabs(
 type Library = ReturnType<typeof usePrefabs>
 export function PrefabTools({
   library,
+  open,
   entity,
   level,
   set,
 }: {
   library: Library
+  open: (item: ClassItem) => void
   entity: Entity
   level: Level
   set: (e: Entity) => void
@@ -164,6 +166,9 @@ export function PrefabTools({
         <Icon />
         <b title={base.name}>{base.name}</b>
         <small>v{master.payload.prefab.revision}</small>
+        <button onClick={() => open(master)} title="Ana sınıfı düzenle">
+          Sınıfı aç
+        </button>
       </header>
       <p>
         {base.graph ? 'Blueprint sınıfı' : 'Prefab'} · {count} bağlı nesne
