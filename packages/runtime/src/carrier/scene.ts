@@ -5,7 +5,9 @@ import { atmosphere } from '../environment/sky'
 import { Weather } from '../weather'
 import { climateDefault } from '../climate'
 import { deck, parked } from './deck'
-import { falcon, carrierHull, tender, personnel } from './models'
+import { panelMaps } from './panels'
+import { deckCrew } from './crew'
+import { falcon, carrierHull, tender } from './models'
 import { deckHeight, deckMotion, shipSpeed, bands, type Sortie } from './flight'
 import { cockpit } from './cockpit'
 
@@ -86,13 +88,20 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
   scene.fog = new T.Fog(u.haze.value, 15, 2350)
   scene.background = u.haze.value
   camera.add(panel.frame)
-  ship.add(carrierHull(low), deck(low), personnel())
+  const hull = carrierHull(low),
+    maps = panelMaps(low),
+    crew = deckCrew(low, 8)
+  maps.coat(jet.hull, 2.9)
+  maps.coat(hull, 7.2, 0.75)
+  ship.add(hull, deck(low), crew.root)
   const escort = tender()
+  maps.coat(escort, 6.7, 0.7)
   escort.position.set(-165, 7, -312)
   const wingman = escort.clone()
   wingman.position.set(265, 7, -210)
   scene.add(escort, wingman)
   const staticJet = falcon(true)
+  maps.coat(staticJet.hull, 2.9)
   const slots = low ? parked.slice(0, 8) : parked
   const squadron = new T.Group()
   for (const child of staticJet.root.children) {
@@ -235,6 +244,7 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
       camera.rotateZ(-s.bank * 0.22)
     }
     const distance = camera.position.distanceTo(ship.position)
+    crew.animate(s, distance)
     squadron.visible = distance < (low ? 720 : 1800)
     ship.visible = distance < 3400
     water.position.x = Math.round(camera.position.x / 4) * 4
@@ -271,11 +281,12 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
           if (!(o instanceof T.Sprite)) o.geometry.dispose()
           if (o instanceof T.InstancedMesh) o.dispose()
           for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-            m.map?.dispose()
+            if (m.map !== jet.hull.material.map) m.map?.dispose()
             m.dispose()
           }
         }
       })
+      maps.dispose()
       sun.shadow.dispose()
       renderer.dispose()
     },

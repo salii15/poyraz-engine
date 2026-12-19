@@ -275,8 +275,26 @@ export function falcon(low = false) {
   tube(gear, edge, [0, 1.6, -4.02], [0, 0.52, -5.24], 0.06)
   const root = new T.Group(),
     wheels = finish(gear)
-  root.add(finish(b), finish(glass, 0.6, 0.12), wheels)
-  return { root, wheels }
+  if (!low) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 12; j++) {
+        const x = side * (1.52 + 0.39 * j)
+        b.box(edge, x, 2.685 - Math.abs(x) * 0.043, 3.41, 0.18, 0.022, 0.045)
+      }
+      // Canopy rails, actuators, antennae and exposed gear hydraulics.
+      tube(b, edge, [side * 0.63, 2.78, -5.4], [side * 0.72, 2.88, -2.75], 0.045)
+      tube(gear, steel, [side * 0.74, 1.51, 1.41], [side * 1.81, 0.57, 1.61], 0.045)
+      tube(gear, dark, [side * 1.85, 0.7, 1.72], [side * 1.69, 0.54, 2.12], 0.076)
+      gear.disk(edge, side * 2.13, 0.45, 1.74, 0.14, 0.022)
+    }
+    b.box(edge, 0, 3.04, 1.18, 0.066, 0.42, 0.48, -0.4)
+    for (let i = 0; i < 8; i++)
+      b.box(dark, 0, 3.043 - i * 0.017, 0.14 + i * 0.15, 0.52, 0.045, 0.055)
+  }
+  const hull = finish(b),
+    canopy = finish(glass, 0.55, 0.12)
+  root.add(hull, canopy, wheels)
+  return { root, wheels, hull, canopy }
 }
 export function tender() {
   const b = builder()
@@ -385,30 +403,4 @@ export function carrierHull(low: boolean) {
     b.colorize(new T.SphereGeometry(2.3, 16, 12).toNonIndexed().translate(20, 22, z + 4), steel)
   }
   return finish(b)
-}
-export function personnel() {
-  const b = builder()
-  for (const [x, z, c] of [
-    [-15, 30, tip],
-    [5, 33, tip],
-    [6, 34, 0xce482e],
-    [14, 46, 0x4cb7a3],
-    [9, -15, tip],
-    [-21, 52, 0x96374a],
-    [-24, -22, tip],
-  ] as const) {
-    for (const s of [-1, 1]) {
-      tube(b, dark, [x + s * 0.17, 0.12, z], [x + s * 0.117, 0.89, z], 0.106, 0.126)
-      b.box(rubber, x + s * 0.17, 0.09, z - 0.04, 0.24, 0.17, 0.41)
-      tube(b, c, [x + s * 0.207, 1.42, z], [x + s * 0.48, 1.21, z], 0.099)
-      tube(b, c, [x + s * 0.48, 1.21, z], [x + s * 0.59, c === tip ? 1.64 : 0.92, z], 0.081)
-    }
-    tube(b, c, [x, 0.8, z], [x, 1.49, z], 0.22, 0.284)
-    b.box(steel, x, 1.25, z + 0.239, 0.39, 0.07, 0.049)
-    b.box(dark, x, 1.15, z + 0.235, 0.13, 0.52, 0.07)
-    b.box(rubber, x, 1.75, z + 0.138, 0.29, 0.115, 0.136)
-    tube(b, dark, [x, 1.5, z], [x, 1.76, z], 0.153)
-    b.colorize(new T.SphereGeometry(0.19, 10, 8).toNonIndexed().translate(x, 1.76, z), c)
-  }
-  return finish(b, 0.06, 0.78)
 }
