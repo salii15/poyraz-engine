@@ -2,6 +2,10 @@
 
 **Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
 
+**Aşama 45–49** · [İkonlar, HUD, sahne kurucu, gemi, hava ve ses](docs/fener-bogazi.md) · [Fener Boğazı projesi](examples/Fener-Bogazi.poyproj) · [Oyun paketi](examples/Fener-Bogazi.poygame)
+
+![Fener Boğazı’nda fırtına](docs/firtina.png)
+
 **Aşama 40–44** · [Dinamik hava, doğa ve araç simülasyonu](docs/hava-ve-araclar.md) · [Dağ Sürüşü](examples/Dag-Surusu.poygame) · [Uçuş Okulu](examples/Ucus-Okulu.poygame) · [Açık Deniz](examples/Acik-Deniz.poygame)
 
 ![Dağ Sürüşü parkurunda yağmur ve ıslak asfalt](docs/yagmurlu-surus.png)
