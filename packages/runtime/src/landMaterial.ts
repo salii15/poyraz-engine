@@ -51,10 +51,17 @@ export class Soil {
   private texture = grain()
   maps = new SoilMaps()
   private colors = [new T.Color(), new T.Color(), new T.Color(), new T.Color()]
+  private geology = new T.Vector4()
   private rough = new T.Vector4()
   private detail = new T.Vector4()
   private repeat = new T.Vector4()
   sync(l: Land) {
+    this.geology.set(
+      l.look?.strata ?? 0,
+      l.look?.wetness ?? 0,
+      l.sea?.height ?? -500,
+      l.look ? 1 : 0,
+    )
     l.layers.forEach((s, i) => {
       this.colors[i]!.set(s.color)
       this.rough.setComponent(i, s.roughness)
@@ -69,6 +76,7 @@ export class Soil {
       Object.assign(shader.uniforms, {
         ...this.maps.uniforms,
         soilNoise: { value: this.texture },
+        soilGeology: { value: this.geology },
         soilColors: { value: this.colors },
         soilRough: { value: this.rough },
         soilRepeat: { value: this.repeat },
@@ -94,7 +102,7 @@ export class Soil {
         uniform vec3 soilColors[4];
         uniform highp sampler2DArray soilBase,soilN,soilORM;
         uniform vec4 soilFlags[4];
-        uniform sampler2D soilNoise;
+        uniform sampler2D soilNoise; uniform vec4 soilGeology;
         uniform vec4 soilRough,soilRepeat,soilDepth;
       ` +
         shader.fragmentShader.replace(
@@ -131,6 +139,23 @@ export class Soil {
           metalnessFactor+=w[idx]*orm.b;
           soilOcclusion+=w[idx]*orm.r;
         }
+        float flake=0.;
+        if(soilGeology.w>.5){
+          vec3 worldN=inverseTransformDirection(normal,viewMatrix);
+          vec3 tri=pow(abs(worldN),vec3(5.));
+          tri/=max(.001,dot(tri,vec3(1.)));
+          vec3 q=vTerrain*.19;
+          float stone=dot(tri,vec3(texture2D(soilNoise,q.zy).b,texture2D(soilNoise,q.xz).b,texture2D(soilNoise,q.xy).b));
+          float seam=vTerrain.y*.84+dot(vTerrain.xz,vec2(.079,-.125))+macro.r*.71+stone*.21;
+          float crack=1.-smoothstep(.028,.16,abs(fract(seam)-.5));
+          float cliff=soilGeology.x*w.z;
+          flake=(stone*.145-crack*.048)*cliff;
+          float proximity=1.-smoothstep(0.,1.4,vTerrain.y-soilGeology.z);
+          float moisture=clamp(soilGeology.y*(.42+macro.b*.83)+proximity*.65,0.,1.)*(1.-w.w);
+          diffuseColor.rgb*=mix(1.,.52+stone-.44*crack,cliff)*mix(.78,1.19,macro.g)*(1.-moisture*.43);
+          roughnessFactor=mix(roughnessFactor,.19,moisture);
+          soilOcclusion*=1.-cliff*.29*crack;
+        }
         float asphalt=1.-smoothstep(-.12,.12,vEdge);
         float stripe=1.-smoothstep(.045,.1,abs(vEdge+.32));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.042,.049,.056)*(.55+grains.x)+vec3(.72,.68,.5)*stripe,asphalt);
@@ -139,7 +164,7 @@ export class Soil {
         vec3 axisX=mat3(viewMatrix)*vec3(1.,0.,0.);
         vec3 tangentX=normalize(axisX-normal*dot(axisX,normal));
         normal=normalize(normal+tangentX*slopes.x+cross(normal,tangentX)*slopes.y);
-        float micro=dot(w*procedural,grains*vec4(.012,.016,.055,.012));
+        float micro=flake+dot(w*procedural,grains*vec4(.012,.016,.055,.012));
         vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
         vec3 a=cross(dy,normal),b=cross(normal,dx);
         float det=dot(dx,a);

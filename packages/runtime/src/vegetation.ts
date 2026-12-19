@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { spruce, needles, crag } from './spruce.ts'
 import { hash, type Land } from './land.ts'
 import { scatter, type Species } from './scatter.ts'
 import type { Entity } from './format.ts'
@@ -98,6 +99,21 @@ export class Vegetation {
     grass: treeOrGrass(false, false),
     rocks: boulder(),
   }
+  private foliage?: T.MeshStandardMaterial
+  private fine?: { near: T.BufferGeometry; far: T.BufferGeometry; rocks: T.BufferGeometry }
+  private forest() {
+    if (!this.fine) {
+      this.fine = { near: spruce(false), far: spruce(true), rocks: crag() }
+      this.foliage = new T.MeshStandardMaterial({
+        map: needles(),
+        alphaTest: 0.32,
+        side: T.DoubleSide,
+        vertexColors: true,
+        roughness: 0.94,
+      })
+    }
+    return this.fine
+  }
   private transform = new T.Object3D()
   private color = new T.Color()
   populate(
@@ -117,8 +133,22 @@ export class Vegetation {
       const fraction = grass ? (low ? 0.28 : 1) : step === 4 ? (low ? 0.26 : 0.58) : 1
       const points = scatter(l, i, j, kind, entities, fraction)
       if (!points.length) continue
-      const shape = kind === 'trees' && (far || low) ? this.shapes.pine : this.shapes[kind]
-      const mesh = new T.InstancedMesh(shape, this.material, points.length)
+      const detailed = l.look?.conifers
+      const shape =
+        kind === 'trees' && detailed
+          ? far || low
+            ? this.forest().far
+            : this.forest().near
+          : kind === 'rocks' && detailed && !low && !far
+            ? this.forest().rocks
+            : kind === 'trees' && (far || low)
+              ? this.shapes.pine
+              : this.shapes[kind]
+      const mesh = new T.InstancedMesh(
+        shape,
+        kind === 'trees' && detailed ? this.foliage! : this.material,
+        points.length,
+      )
       mesh.name = kind
       mesh.castShadow = !grass && !far
       mesh.receiveShadow = !far
@@ -139,6 +169,9 @@ export class Vegetation {
     return batches
   }
   dispose() {
+    this.foliage?.map?.dispose()
+    this.foliage?.dispose()
+    if (this.fine) for (const g of Object.values(this.fine)) g.dispose()
     this.material.dispose()
     for (const g of Object.values(this.shapes)) g.dispose()
   }

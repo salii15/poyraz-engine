@@ -149,7 +149,12 @@ export class Landscape {
     const old = this.data
     this.data = next
     if (old === next && !moved) return
-    if (old.layers !== next.layers) this.soil.sync(next)
+    if (
+      old.layers !== next.layers ||
+      old.look !== next.look ||
+      old.sea?.height !== next.sea?.height
+    )
+      this.soil.sync(next)
     this.last = ''
     if (old.paths !== next.paths) {
       this.water.sync(next.paths)
@@ -157,6 +162,7 @@ export class Landscape {
     }
     const affected = old.paths !== next.paths ? dirtyPaths(old.paths, next.paths) : undefined
     const all =
+      old.look?.snowline !== next.look?.snowline ||
       old.island !== next.island ||
       old.heightmap !== next.heightmap ||
       old.size !== next.size ||
@@ -170,7 +176,12 @@ export class Landscape {
           if (old.tiles[key] !== next.tiles[key]) changed = true
         }
       if (changed) tile.step = 0
-      else if (moved || old.sea?.height !== next.sea?.height || old.nature !== next.nature)
+      else if (
+        moved ||
+        old.look?.conifers !== next.look?.conifers ||
+        old.sea?.height !== next.sea?.height ||
+        old.nature !== next.nature
+      )
         this.populate(tile)
     }
   }

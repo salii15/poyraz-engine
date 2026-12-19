@@ -352,6 +352,7 @@ export function buildGame(p: Level) {
     game.parse({
       version: 1,
       runtime:
+        p.land?.look ||
         p.widgets?.length ||
         p.entities.some((e) =>
           e.graph?.nodes.some((n) => ['heal', 'damage', 'giveItem', 'takeItem'].includes(n.op)),

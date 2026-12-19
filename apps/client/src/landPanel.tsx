@@ -19,7 +19,8 @@ import {
 import type { Level } from '@platform/runtime/format'
 import { useEffect, useRef } from 'react'
 import { soilPixels } from '@platform/runtime/landMaterial'
-import { soilNames, type Land } from '@platform/runtime/land'
+import { defaultGraphics } from '@platform/runtime/graphics'
+import { alpineLook, soilNames, type Land } from '@platform/runtime/land'
 import { tools, type Brush } from '@platform/runtime/brush'
 import { HeightImport, LayerImports } from './landImport'
 import './land.css'
@@ -190,6 +191,75 @@ export function LandPanel({
               onChange={() => patch({ island: !land.island })}
             />
           </label>
+        )}
+      </details>
+      <details className="biome-panel scenery">
+        <summary>
+          <Trees /> Doğal görünüm
+        </summary>
+        <button
+          className="new-seed"
+          onClick={() =>
+            edit({
+              ...level,
+              land: { ...land, look: { ...alpineLook } },
+              graphics: {
+                ...defaultGraphics,
+                ...level.graphics,
+                ao: true,
+                aoStrength: 0.77,
+                volume: true,
+                density: 0.005,
+                grading: true,
+                contrast: 1.09,
+                saturation: 0.94,
+                warmth: 0.06,
+                tone: 'agx',
+                exposure: 1.16,
+                smoothing: true,
+              },
+            })
+          }
+        >
+          Sinematik doğa
+        </button>
+        <p>AgX ton eşleme, ortam gölgeleme, hafif sis ve renk düzenleme uygular.</p>
+        <label className="prop">
+          Yüzey ayrıntısı
+          <input
+            type="checkbox"
+            className="switch"
+            checked={!!land.look}
+            onChange={() => patch({ look: land.look ? undefined : { ...alpineLook } })}
+          />
+        </label>
+        {land.look && (
+          <>
+            {slider('Kaya tabakaları', land.look.strata, 0, 1, 0.01, (strata) =>
+              patch({ look: { ...land.look!, strata } }),
+            )}
+            {slider('Islaklık', land.look.wetness, 0, 1, 0.01, (wetness) =>
+              patch({ look: { ...land.look!, wetness } }),
+            )}
+            {slider(
+              'Kar sınırı',
+              land.look.snowline,
+              -20,
+              140,
+              1,
+              (snowline) => patch({ look: { ...land.look!, snowline } }),
+              ' m',
+            )}
+            <label className="prop">
+              Detaylı ağaç ve kaya
+              <input
+                type="checkbox"
+                className="switch"
+                checked={land.look.conifers}
+                onChange={() => patch({ look: { ...land.look!, conifers: !land.look!.conifers } })}
+              />
+            </label>
+          </>
         )}
       </details>
       <HeightImport level={level} edit={edit} />
