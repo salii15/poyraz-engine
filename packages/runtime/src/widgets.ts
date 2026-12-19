@@ -29,6 +29,15 @@ export const widgetSchema = z
     style: z.enum(['glass', 'tactical', 'ember']),
     opacity: z.int().min(10).max(100),
     font: z.int().min(10).max(40),
+    menu: z
+      .strictObject({
+        title: z.string().max(48),
+        resume: z.string().max(24),
+        exit: z.string().max(24),
+        restart: z.boolean(),
+        start: z.boolean(),
+      })
+      .optional(),
     graph: graph.optional(),
   })
   .refine(
@@ -44,9 +53,21 @@ export const widgetSchema = z
 export const widgetsSchema = z
   .array(widgetSchema)
   .max(32)
-  .refine((ws) => new Set(ws.map((w) => w.id)).size === ws.length)
+  .refine(
+    (ws) =>
+      new Set(ws.map((w) => w.id)).size === ws.length &&
+      ws.filter((w) => w.menu?.start).length <= 1,
+  )
 export type Widget = z.infer<typeof widgetSchema>
+export const menuDefaults = {
+  title: 'Oyun duraklatıldı',
+  resume: 'Devam et',
+  exit: 'Çıkış',
+  restart: true,
+  start: false,
+}
 export const clickPresets = {
+  aid: 'Kristalle iyileş',
   leap: 'Zıplat',
   heal: 'Can yenile',
   reward: 'Kristal ver',
@@ -55,6 +76,22 @@ export const clickPresets = {
   victory: 'Bölümü bitir',
 }
 export function clickGraph(name: string): Graph {
+  if (name === 'aid') {
+    const a = block('press', 20, 100),
+      b = block('hasItem', 300, 100),
+      c = block('takeItem', 580, 20),
+      d = block('heal', 860, 20, 25),
+      e = block('message', 580, 245, 1, 'Bir kristal gerekiyor.')
+    return {
+      nodes: [a, b, c, d, e],
+      edges: [
+        { from: a.id, to: b.id, port: 'next' },
+        { from: b.id, to: c.id, port: 'next' },
+        { from: c.id, to: d.id, port: 'next' },
+        { from: b.id, to: e.id, port: 'else' },
+      ],
+    }
+  }
   const ops: Record<string, Op> = {
     leap: 'jump',
     heal: 'heal',

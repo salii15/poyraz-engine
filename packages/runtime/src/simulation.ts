@@ -130,6 +130,7 @@ export class Round {
         }
         return true
       },
+      (b) => (b.op === 'healthy' ? this.health : this.inventory[b.item ?? 'gem']),
     )
   }
   level: Level

@@ -22,6 +22,7 @@ import {
 import {
   widget,
   widgetKit,
+  menuDefaults,
   interactive,
   themesUI,
   widgetNames,
@@ -83,7 +84,13 @@ export function useDesigner(
   }
   const duplicate = () => {
     if (chosen)
-      add({ ...chosen, id: crypto.randomUUID(), x: (chosen.x + 5) % 100, y: (chosen.y + 7) % 100 })
+      add({
+        ...chosen,
+        id: crypto.randomUUID(),
+        menu: chosen.menu ? { ...chosen.menu, start: false } : undefined,
+        x: (chosen.x + 5) % 100,
+        y: (chosen.y + 7) % 100,
+      })
   }
   function shift(n: number) {
     if (!chosen) return
@@ -127,7 +134,12 @@ export function useDesigner(
     function compute(p: PointerEvent) {
       const dx = (p.clientX - startX) / factor,
         dy = (p.clientY - startY) / factor
-      const left = ((W - w.w) * w.x) / 100,
+      const visibleWidth = (size: number) =>
+        Math.min(
+          size,
+          W <= 500 && ['health', 'inventory', 'menu', 'button'].includes(w.kind) ? W * 0.46 : W,
+        )
+      const left = ((W - visibleWidth(w.w)) * w.x) / 100,
         top = ((H - w.h) * w.y) / 100
       const [minW, minH] = minimum(w)
       const nw =
@@ -136,7 +148,7 @@ export function useDesigner(
         action === 'size' ? clamp(quant(w.h + dy), minH, Math.min(360, Math.floor(H - top))) : w.h
       const x =
         action === 'add'
-          ? (p.clientX - rect.left) / factor - nw / 2
+          ? (p.clientX - rect.left) / factor - visibleWidth(nw) / 2
           : action === 'size'
             ? left
             : left + dx
@@ -150,7 +162,7 @@ export function useDesigner(
         ...w,
         w: nw,
         h: nh,
-        x: clamp(round((100 * quant(x)) / Math.max(1, W - nw)), 0, 100),
+        x: clamp(round((100 * quant(x)) / Math.max(1, W - visibleWidth(nw))), 0, 100),
         y: clamp(round((100 * quant(y)) / Math.max(1, H - nh)), 0, 100),
       }
     }
@@ -338,6 +350,57 @@ export function useDesigner(
         maxLength={64}
         onChange={(e) => patch({ label: e.target.value })}
       />
+      {chosen.kind === 'menu' && (
+        <>
+          <h4>Menü içeriği</h4>
+          {(
+            [
+              ['title', 'Menü başlığı'],
+              ['resume', 'Devam düğmesi'],
+              ['exit', 'Çıkış düğmesi'],
+            ] as const
+          ).map(([k, name]) => (
+            <label key={k} className="menu-config">
+              {name}
+              <input
+                className="hint-text"
+                value={(chosen.menu ?? menuDefaults)[k]}
+                maxLength={k === 'title' ? 48 : 24}
+                onChange={(e) =>
+                  patch({ menu: { ...(chosen.menu ?? menuDefaults), [k]: e.target.value } })
+                }
+              />
+            </label>
+          ))}
+          {(
+            [
+              ['start', 'Açılış menüsü'],
+              ['restart', 'Tekrar başlat düğmesi'],
+            ] as const
+          ).map(([k, name]) => (
+            <label key={k} className="prop">
+              {name}
+              <input
+                type="checkbox"
+                className="switch"
+                checked={(chosen.menu ?? menuDefaults)[k]}
+                onChange={(e) => {
+                  const menu = { ...(chosen.menu ?? menuDefaults), [k]: e.target.checked }
+                  replace(
+                    widgets.map((w) =>
+                      w === chosen
+                        ? { ...w, menu }
+                        : k === 'start' && menu.start && w.menu?.start
+                          ? { ...w, menu: { ...w.menu, start: false } }
+                          : w,
+                    ),
+                  )
+                }}
+              />
+            </label>
+          ))}
+        </>
+      )}
       <h4>Yerleşim ve boyut</h4>
       <div className="widget-fields">
         {(
@@ -353,21 +416,26 @@ export function useDesigner(
             <input
               type="number"
               aria-label={'Bileşen ' + name}
-              value={chosen[key]}
+              key={chosen[key]}
+              defaultValue={chosen[key]}
               min={min}
               max={max}
               step={key === 'x' || key === 'y' ? 0.1 : 1}
-              onChange={(e) =>
-                patch({
-                  [key]: clamp(
-                    key === 'x' || key === 'y'
-                      ? round(Number(e.target.value))
-                      : Math.round(Number(e.target.value)),
-                    min,
-                    max,
-                  ),
-                })
-              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur()
+                if (e.key === 'Escape') {
+                  e.currentTarget.value = String(chosen[key])
+                  e.currentTarget.blur()
+                }
+              }}
+              onBlur={(e) => {
+                const n = e.currentTarget.valueAsNumber
+                const value = Number.isFinite(n)
+                  ? clamp(key === 'x' || key === 'y' ? round(n) : Math.round(n), min, max)
+                  : chosen[key]
+                e.currentTarget.value = String(value)
+                if (value !== chosen[key]) patch({ [key]: value })
+              }}
             />
           </label>
         ))}

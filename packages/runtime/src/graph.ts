@@ -25,6 +25,8 @@ export const blocks = {
   playClip: 'Klip oynat',
   resumeMotion: 'Harekete dön',
   sprint: 'Koştur',
+  hasItem: 'Eşya yeterli mi?',
+  healthy: 'Can yeterli mi?',
   score: 'Puan yeterli mi?',
   bonus: 'Puan ekle',
   speed: 'Hızlandır',
@@ -56,6 +58,7 @@ export const events: Op[] = [
   'airborne',
   'land',
 ]
+export const condition = (op: Op) => op === 'score' || op === 'healthy' || op === 'hasItem'
 export const terminal: Op[] = ['win', 'lose']
 export const args: Partial<Record<Op, string>> = {
   heal: 'Can',
@@ -64,6 +67,8 @@ export const args: Partial<Record<Op, string>> = {
   takeItem: 'Adet',
   playClip: 'Süre (sn)',
   sprint: 'Süre (sn)',
+  hasItem: 'En az adet',
+  healthy: 'En az can',
   score: 'En az puan',
   timer: 'Aralık (sn)',
   bonus: 'Puan',
@@ -100,7 +105,7 @@ export function issue(g: Graph, complete = true) {
       !b ||
       terminal.includes(a.op) ||
       events.includes(b.op) ||
-      (e.port === 'else' && a.op !== 'score')
+      (e.port === 'else' && !condition(a.op))
     )
       return 'Geçersiz bağlantı.'
     const key = e.from + ':' + e.port
@@ -125,7 +130,7 @@ export function issue(g: Graph, complete = true) {
       return 'Bağlantısız düğümleri bağlayın veya silin.'
     if (
       g.nodes.some(
-        (b) => (events.includes(b.op) || b.op === 'score') && !g.edges.some((e) => e.from === b.id),
+        (b) => (events.includes(b.op) || condition(b.op)) && !g.edges.some((e) => e.from === b.id),
       )
     )
       return 'Her olay ve koşulu bir eyleme bağlayın.'
@@ -183,6 +188,7 @@ export function execute(
   time: number,
   score: () => number,
   act: (b: Block) => boolean,
+  read: (b: Block) => number = () => 0,
 ) {
   for (const start of g.nodes) {
     if (
@@ -192,8 +198,9 @@ export function execute(
       continue
     let b: Block | undefined = start
     for (let i = 0; b && i < g.nodes.length; i++) {
-      if (!events.includes(b.op) && b.op !== 'score' && !act(b)) return
-      const port: string = b.op === 'score' && score() < b.amount ? 'else' : 'next'
+      if (!events.includes(b.op) && !condition(b.op) && !act(b)) return
+      const port: string =
+        condition(b.op) && (b.op === 'score' ? score() : read(b)) < b.amount ? 'else' : 'next'
       const next: string | undefined = g.edges.find((e) => e.from === b?.id && e.port === port)?.to
       b = g.nodes.find((n) => n.id === next)
     }

@@ -17,7 +17,10 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   const active = useRef<{ game: World; engine: Engine } | null>(null)
   const ui = level.hud
   const [hud, setHud] = useState<Hud>()
-  const [pause, setPause] = useState(false)
+  const first = level.widgets?.find((w) => w.kind === 'menu' && w.menu?.start)
+  const [pausedBy, menuFor] = useState(first)
+  const [pause, setPause] = useState(!!first)
+  const menu = pause && (!hud || hud.status === 'playing') ? pausedBy?.menu : undefined
   const [graphics, setGraphics] = useState(level.graphics ?? defaultGraphics)
   const mobile = matchMedia('(pointer: coarse)').matches
   const limits = budget(graphics, mobile)
@@ -48,7 +51,10 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
       active.current = { engine, game }
       void engine.start()
       const key = (e: KeyboardEvent) => {
-        if (e.code === 'Escape') setPause((v) => !v)
+        if (e.code === 'Escape') {
+          menuFor(undefined)
+          setPause((v) => !v)
+        }
       }
       window.addEventListener('keydown', key)
       return () => {
@@ -73,6 +79,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   function again() {
     toggleFast(false)
     setHud(undefined)
+    menuFor(undefined)
     setPause(false)
     restart((n) => n + 1)
   }
@@ -111,7 +118,13 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
           <button title="Yeniden başlat" aria-label="Yeniden başlat" onClick={again}>
             <RotateCcw />
           </button>
-          <button aria-label="Duraklat" onClick={() => setPause(!pause)}>
+          <button
+            aria-label="Duraklat"
+            onClick={() => {
+              menuFor(undefined)
+              setPause(!pause)
+            }}
+          >
             {pause ? <Play /> : <Pause />}
           </button>
           <button aria-label="Oyundan çık" onClick={close}>
@@ -129,7 +142,10 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                 const g = active.current?.game
                 if (!g) return
                 g.round.press(w.id, item)
-                if (w.kind === 'menu' && g.round.status === 'playing') setPause(true)
+                if (w.kind === 'menu' && g.round.status === 'playing') {
+                  menuFor(w)
+                  setPause(true)
+                }
               }}
             />
           )}
@@ -228,14 +244,21 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
       )}
       {(pause || ended || error) && (
         <div className="pz-scrim">
-          <div>
+          <div
+            className={pausedBy && pause ? 'game-menu theme-' + pausedBy.style : undefined}
+            style={
+              pausedBy && pause
+                ? ({ '--accent-menu': pausedBy.accent } as React.CSSProperties)
+                : undefined
+            }
+          >
             <h2>
               {error ||
                 (ended
                   ? hud?.status === 'won'
                     ? 'Kazandın!'
                     : 'Oyun bitti'
-                  : 'Oyun duraklatıldı')}
+                  : menu?.title || 'Oyun duraklatıldı')}
             </h2>
             {pause && !ended && !error && (
               <div className="pause-quality">
@@ -260,10 +283,11 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
             {!error && (
               <button onClick={ended ? again : () => setPause(false)}>
                 <Play size={16} />
-                {ended ? 'Tekrar oyna' : 'Devam et'}
+                {ended ? 'Tekrar oyna' : menu?.resume || 'Devam et'}
               </button>
             )}
-            <button onClick={close}>Çıkış</button>
+            {menu?.restart && !error && <button onClick={again}>Baştan başlat</button>}
+            <button onClick={close}>{menu?.exit || 'Çıkış'}</button>
           </div>
         </div>
       )}

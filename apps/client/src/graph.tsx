@@ -17,6 +17,7 @@ import {
 import '@xyflow/react/dist/style.css'
 import { Check, GitFork, Workflow, Trash2, Zap, Plus, X, Play, Diamond } from 'lucide-react'
 import {
+  condition,
   args,
   events,
   terminal,
@@ -31,7 +32,7 @@ import {
 import type { Entity } from '@platform/runtime/format'
 import './graph.css'
 
-const category = (op: Op) => (events.includes(op) ? 'event' : op === 'score' ? 'test' : 'action')
+const category = (op: Op) => (events.includes(op) ? 'event' : condition(op) ? 'test' : 'action')
 import { clickPresets, clickGraph, itemNames, type Item } from '@platform/runtime/widgets'
 const presets = {
   gift: 'Kristal topla',
@@ -51,7 +52,7 @@ const edit = createContext<(id: string, change?: Partial<Block>) => void>(() => 
 function Card({ data: b, selected }: NodeProps<FlowNode>) {
   const clips = useContext(clipNames)
   const patch = useContext(edit)
-  const Icon = events.includes(b.op) ? Zap : b.op === 'score' ? GitFork : Play
+  const Icon = events.includes(b.op) ? Zap : condition(b.op) ? GitFork : Play
   const amount = args[b.op]
   return (
     <article className={'block ' + category(b.op) + (selected ? ' marked' : '')}>
@@ -71,12 +72,12 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
         )}
         {!terminal.includes(b.op) && (
           <>
-            <small>{b.op === 'score' ? 'Evet' : 'Çıkış'}</small>
+            <small>{condition(b.op) ? 'Evet' : 'Çıkış'}</small>
             <Handle id="next" type="source" position={Position.Right} />
           </>
         )}
       </div>
-      {b.op === 'score' && (
+      {condition(b.op) && (
         <div className="ports no">
           <small>Hayır</small>
           <Handle id="else" type="source" position={Position.Right} />
@@ -111,7 +112,7 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
           />
         </label>
       )}
-      {(b.op === 'giveItem' || b.op === 'takeItem') && (
+      {(b.op === 'hasItem' || b.op === 'giveItem' || b.op === 'takeItem') && (
         <select
           className="nodrag"
           aria-label="Eşya türü"

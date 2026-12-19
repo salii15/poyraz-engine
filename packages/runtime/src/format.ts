@@ -355,7 +355,9 @@ export function buildGame(p: Level) {
         p.land?.look ||
         p.widgets?.length ||
         p.entities.some((e) =>
-          e.graph?.nodes.some((n) => ['heal', 'damage', 'giveItem', 'takeItem'].includes(n.op)),
+          e.graph?.nodes.some((n) =>
+            ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
+          ),
         )
           ? 8
           : p.land || p.hud

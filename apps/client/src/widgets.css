@@ -183,3 +183,50 @@
     padding: 0;
   }
 }
+.pz-scrim .game-menu {
+  width: min(92vw, 362px);
+  box-sizing: border-box;
+  padding: 26px 30px;
+  background: linear-gradient(134deg, #18252df5, #0c131af7);
+  border: 1px solid #ffffff20;
+  border-top: 3px solid var(--accent-menu);
+  border-radius: 4px;
+  box-shadow: 0 26px 100px #0007;
+  color: #f5f6fa;
+}
+.game-menu h2 {
+  font-weight: 760;
+  font-size: clamp(23px, 4vw, 32px);
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.game-menu.theme-glass {
+  background: linear-gradient(150deg, #364e62f2, #122231ee);
+  border-radius: 20px;
+}
+.game-menu.theme-ember {
+  background: linear-gradient(140deg, #412a22, #221816ed);
+}
+.pz-scrim .game-menu button {
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  background: #ffffff12;
+  border: 1px solid #ffffff21;
+  color: #e8edf3;
+}
+.pz-scrim .game-menu button:first-of-type {
+  background: var(--accent-menu);
+  color: #111920;
+}
+.pz-scrim .game-menu button:hover {
+  filter: brightness(1.16);
+}
+.pz-scrim .game-menu .pause-quality {
+  background: #0002;
+  border-radius: 5px;
+  padding: 12px;
+  margin: 14px 0 24px;
+  max-width: none;
+}

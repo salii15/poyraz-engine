@@ -94,6 +94,7 @@ const library: Kind[] = [
 const templates = [
   ['coast', 'Kıyı Tatbikatı'],
   ['land', 'Çam Geçidi'],
+  ['ridge', 'Kuzey Sırtı'],
   ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
     (k) => [k, landscapes[k]] as const,
   ),
@@ -744,8 +745,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     onClick={() =>
                       t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
                         ? propose(source(landscapePreset(t)))
-                        : t === 'coast'
-                          ? void coast()
+                        : t === 'coast' || t === 'ridge'
+                          ? void coast(t === 'ridge')
                               .then((p) => propose(source(p)))
                               .catch((e) => notify(String(e)))
                           : t === 'land'
@@ -755,7 +756,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   >
                     {t === 'empty' ? (
                       <Plus />
-                    ) : t in landscapes ? (
+                    ) : t in landscapes || t === 'ridge' ? (
                       <span className={'vista ' + t} aria-hidden />
                     ) : (
                       <img

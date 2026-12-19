@@ -95,3 +95,28 @@ test('erosion of existing heights keeps paint, scatter and the undo snapshot', (
   assert.deepEqual(m.tiles['0,0']!.paint, l.tiles['0,0']!.paint)
   assert.ok(Math.abs(lattice(m, 0, 0) - lattice(l, 0, 0)) < 0.001)
 })
+import { readFile } from 'node:fs/promises'
+import { trail } from '../packages/runtime/src/land.ts'
+test('ridge kit starts injured, requires a crystal to heal, then still wins', async () => {
+  const game = await openGame(
+    new Blob([new Uint8Array(await readFile('examples/Kuzey-Sirti.poygame'))]),
+  )
+  const id = game.widgets!.find((w) => w.kind === 'button')!.id
+  const r = new Round(game)
+  r.step(1 / 60, 0, 0)
+  assert.equal(r.health, 75)
+  r.press(id)
+  assert.equal(r.health, 75)
+  assert.ok(r.message.includes('kristal'))
+  let used = false
+  for (let i = 0; i < 850; i++) {
+    r.step(1 / 60, (trail(r.z - 1) - r.x) * 0.85, -1)
+    if (!used && r.inventory.gem > 0) {
+      r.press(id)
+      used = true
+    }
+  }
+  assert.equal(r.health, 100)
+  assert.equal(r.status, 'won', 'z ' + r.z + ' score ' + r.score)
+  assert.equal(r.inventory.gem, 2)
+})
