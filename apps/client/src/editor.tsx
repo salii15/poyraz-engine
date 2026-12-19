@@ -1,3 +1,6 @@
+import { usePrefabs, PrefabTools } from './prefabs'
+import { instantiate, isClass } from '@platform/runtime/prefab'
+import { validLinks } from '@platform/runtime/format'
 import { ContentBrowser } from './ContentBrowser'
 import { blank, record, snapshot, applyItem, dragKey } from './contentIO'
 import type { ContentItem } from '@platform/runtime/format'
@@ -119,6 +122,18 @@ function terrainBytes(level: Level) {
   }
   return total
 }
+function fits(next: Level) {
+  const size = [...(next.models ?? []), ...(next.textures ?? [])].reduce(
+    (sum, a) => sum + a.data.length,
+    0,
+  )
+  return (
+    size + terrainBytes(next) + (next.panorama?.data.length ?? 0) + (next.bake?.data.length ?? 0) <=
+      23 * 1024 * 1024 &&
+    (next.models?.length ?? 0) <= 20 &&
+    (next.textures?.length ?? 0) <= 64
+  )
+}
 function source(level: Level): Source {
   return { level, version: 1, selected: level.entities[0]!.id }
 }
@@ -155,7 +170,6 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const shelf = useRef<HTMLDivElement>(null)
   const undo = useRef<Source[]>([]),
     redo = useRef<Source[]>([])
-  const editors = useEditorTabs(doc, change)
   function openPanel(name: string) {
     if (name === 'graph' || name === 'widget' || name === 'material') {
       setPanel('')
@@ -177,6 +191,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   const designer = useDesigner(interfaceMode, doc.level, change, openPanel, setPhone)
   const p = doc.level,
     e = p.entities.find((o) => o.id === doc.selected) ?? p.entities[0]!
+  const prefabs = usePrefabs(id, doc, e, change, setDoc, fits, notify)
+  const editors = useEditorTabs(doc, change)
   useEffect(() => {
     try {
       setPreviews(thumbnails())
@@ -234,28 +250,27 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setDoc(next)
   }
   function change(level: Level, id = e.id, content: Content | undefined = doc.content) {
+    if (!validLinks(level, content)) {
+      notify('Önce bağlı nesnelerin prefab bağını kopar.')
+      return
+    }
     const next = pruneTextures(level, content)
     const keep = new Set(content?.items.map((a) => dependencies(a.payload).model))
     for (const entity of next.entities) keep.add(entity.model)
-    const models = next.models?.filter((m) => keep.has(m.id))
-    const size = [...(models ?? []), ...(next.textures ?? [])].reduce(
-      (sum, a) => sum + a.data.length,
-      0,
-    )
-    if (
-      size +
-        terrainBytes(next) +
-        (next.panorama?.data.length ?? 0) +
-        (next.bake?.data.length ?? 0) >
-        23 * 1024 * 1024 ||
-      (models?.length ?? 0) > 20 ||
-      (next.textures?.length ?? 0) > 64
-    ) {
+    const models = next.models?.filter((m) => keep.has(m.id)) ?? []
+    for (const model of p.models ?? [])
+      if (keep.has(model.id) && !models.some((m) => m.id === model.id)) models.push(model)
+    if (!fits({ ...next, models })) {
       if (p.land) viewWorld.current?.landscape?.sync(p.land)
       notify('Paket bütçesi dolu. Bu değişiklik kaydedilmedi.')
       return
     }
-    commit({ level: { ...next, models }, selected: id, version: 1, content })
+    commit({
+      level: { ...next, models: models.length ? models : undefined },
+      selected: id,
+      version: 1,
+      content,
+    })
     return true
   }
   useEffect(() => {
@@ -313,12 +328,14 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   function useContentItem(item: ContentItem, x?: number, z?: number, target = e) {
     try {
       if (item.payload.type === 'object') {
-        const object = {
-          ...item.payload.entity,
-          id: crypto.randomUUID(),
-          name: item.name,
-          visible: true,
-        }
+        const object = isClass(item)
+          ? instantiate(item)
+          : {
+              ...item.payload.entity,
+              id: crypto.randomUUID(),
+              name: item.name,
+              visible: true,
+            }
         add(object.kind, x, z, object)
       } else {
         const next = applyItem(item, target, p)
@@ -847,7 +864,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 <div className="nodes">
                   {(!collapsed || search) &&
                     items.map((o) => {
-                      const Icon = icons[o.kind]
+                      const Icon = o.prefab ? Boxes : icons[o.kind]
                       return (
                         <div
                           className={
@@ -873,7 +890,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                             onDoubleClick={() => setFocus(crypto.randomUUID())}
                             title={o.name}
                           >
-                            <Icon className={'ic-' + o.kind} />
+                            <Icon className={o.prefab ? 'pf-node' : 'ic-' + o.kind} />
                             <span>{o.name}</span>
                           </button>
                           <button
@@ -927,6 +944,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               />
             ) : (
               <Inspector
+                prefabTools={<PrefabTools library={prefabs} entity={e} level={p} set={update} />}
                 playing={playing}
                 instance={viewWorld}
                 level={p}
@@ -1090,6 +1108,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     reset={() => setQuery('')}
                     entity={e}
                     change={(content, level = p) => change(level, e.id, content)}
+                    createPrefab={prefabs.create}
                     editItem={editors.item}
                     useItem={useContentItem}
                     notify={notify}

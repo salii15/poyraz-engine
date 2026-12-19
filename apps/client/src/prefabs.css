@@ -1,0 +1,95 @@
+.studio .pf-create {
+  padding: 0 12px 8px;
+}
+.studio .pf-create button,
+.studio .pf-instance button {
+  min-height: 29px;
+  gap: 6px;
+  font-size: 11px;
+  justify-content: center;
+  border-radius: 5px;
+}
+.studio .pf-create button,
+.studio .pf-instance .pf-publish {
+  width: 100%;
+  background: #193956;
+  color: #addcff;
+  border: 1px solid #305577;
+}
+.studio .pf-create button svg:last-child {
+  margin-left: auto;
+}
+.studio .pf-create button:hover,
+.studio .pf-instance button:hover {
+  background: #295174;
+}
+.studio .inspector .pf-instance {
+  background: linear-gradient(110deg, #19354c77, #1b293d55);
+  padding: 10px 12px;
+  border-left: 2px solid #62baff;
+}
+.pf-instance header,
+.pf-actions,
+.pf-overrides {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pf-instance header {
+  color: #99d0ff;
+  font-size: 13px;
+}
+.pf-instance header b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-instance header small {
+  margin-left: auto;
+  border-radius: 4px;
+  background: #233e59;
+  padding: 2px 5px;
+}
+.studio .pf-instance p {
+  font-size: 11px;
+  color: #a9bbcd;
+  margin: 4px 0 7px;
+}
+.pf-actions {
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.studio .pf-actions button {
+  flex: 1;
+  white-space: nowrap;
+  background: #242e39;
+}
+.pf-overrides {
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.studio .pf-overrides button {
+  color: #f6ca84;
+  background: #403428;
+  min-height: 24px;
+  padding: 2px 6px;
+}
+.studio .pf-overrides button svg {
+  width: 12px;
+  height: 12px;
+}
+.studio .pf-instance .pf-publish {
+  color: white;
+  background: #2867a8;
+}
+.studio .node button svg.pf-node,
+.asset-card[data-type='prefab'] small {
+  color: #76c7ff;
+}
+.asset-card[data-type='prefab'] {
+  --tint: #439bfc;
+}
+.asset-shared .pf-info {
+  font-size: 11px;
+  color: #92c9fd;
+}

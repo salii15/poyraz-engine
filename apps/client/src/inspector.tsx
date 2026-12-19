@@ -106,6 +106,7 @@ import { LandPanel, type LandTools } from './landPanel'
 import { landSchema } from '@platform/runtime/land'
 import { Mountain } from 'lucide-react'
 type Props = {
+  prefabTools: React.ReactNode
   playing: boolean
   terrain?: LandTools
   openLand: () => void
@@ -217,6 +218,7 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
   )
 }
 export function Inspector({
+  prefabTools,
   playing,
   instance,
   terrain,
@@ -483,6 +485,7 @@ export function Inspector({
               </>
             )}
           </section>
+          {!hero && prefabTools}
           <section>
             <h3>
               <Move3d /> Dönüşüm

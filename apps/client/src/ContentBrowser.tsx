@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, type DragEvent } from 'react'
 import {
+  Boxes,
   Folder,
   FolderOpen,
   Star,
@@ -28,6 +29,8 @@ import {
   type Level,
   type Payload,
 } from '@platform/runtime/format'
+import { findClass, isClass } from '@platform/runtime/prefab'
+import { classes, classAsset, channelName, type ClassInfo } from './classLibrary'
 import { AssetPreview } from './assetPreview'
 import {
   dragKey,
@@ -53,6 +56,7 @@ type Props = {
   reset: () => void
   change: (content: Content, level?: Level) => boolean | undefined
   editItem: (item: ContentItem) => void
+  createPrefab: (parent: string | null) => Promise<ContentItem | undefined>
   useItem: (item: ContentItem) => void
   notify: (message: string) => void
 }
@@ -67,12 +71,14 @@ export function ContentBrowser(props: Props) {
   const [value, input] = useState('')
   const [busy, wait] = useState(false)
   const [shared, setShared] = useState<Awaited<ReturnType<typeof sharedList>>>([])
+  const [masters, setMasters] = useState<ClassInfo[]>([])
   const [preview, show] = useState<ContentItem>()
   const upload = useRef<HTMLInputElement>(null)
   const live = useRef(props)
   live.current = props
   const directory = content.folders.find((f) => f.id === section)
   const parent = directory?.id ?? null
+  const library = section === '@classes'
   const favorites = section === '@stars',
     common = section === '@shared',
     scene = section === '@scene'
@@ -92,8 +98,11 @@ export function ContentBrowser(props: Props) {
   const all = scene ? fromScene : content.items
   const visible = all.filter(
     (i) =>
-      (filter === 'all' || filter === i.payload.type) &&
-      matches(query, i.name + ' ' + names[i.payload.type]) &&
+      (filter === 'all' || (isClass(i) ? filter === 'prefab' : filter === i.payload.type)) &&
+      matches(
+        query,
+        i.name + ' ' + (isClass(i) ? 'Prefab Blueprint sınıfı' : names[i.payload.type]),
+      ) &&
       (favorites ? i.favorite : !parent || i.parent === parent),
   )
   const active = visible.find((i) => i.id === selected) ?? visible[0]
@@ -118,9 +127,30 @@ export function ContentBrowser(props: Props) {
   useEffect(() => {
     if (common) refresh()
   }, [common])
+  useEffect(() => {
+    if (!library) return
+    const load = () => void classes().then(setMasters).catch(error)
+    load()
+    const channel =
+      typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(channelName)
+    if (channel) channel.onmessage = load
+    return () => channel?.close()
+  }, [library])
+  function openLocal(item: ContentItem) {
+    navigate(item.parent ?? '@all')
+    select(item.id)
+  }
   function add(name: string, payload: Payload, asset?: AssetBundle, folder = parent) {
     try {
       const { content, level, change } = live.current
+      if (payload.type === 'object' && payload.prefab) {
+        const existing = findClass(content, payload.prefab.id)
+        if (existing) {
+          openLocal(existing)
+          notify('Bu prefab projeye zaten bağlı.')
+          return
+        }
+      }
       const next = record(
         content,
         name,
@@ -204,6 +234,15 @@ export function ContentBrowser(props: Props) {
           folders: content.folders.map((f) => (f.id === row.id ? { ...f, name } : f)),
         })
     } else if (row) {
+      const item = content.items.find((i) => i.id === row.id)
+      if (
+        item &&
+        isClass(item) &&
+        level.entities.some((e) => e.prefab === item.payload.prefab.id)
+      ) {
+        ask(undefined)
+        return notify('Önce bağlı nesnelerin prefab bağını kopar.')
+      }
       if ([...content.items, ...content.folders].some((f) => f.parent === row.id))
         return notify('Önce klasörün içindekileri taşı veya sil.')
       change({
@@ -314,10 +353,19 @@ export function ContentBrowser(props: Props) {
         <select
           aria-label="Seçilenden oluştur"
           value=""
-          onChange={(ev) => saveSelected(ev.target.value as 'object' | 'material' | 'blueprint')}
+          onChange={(ev) => {
+            if (ev.target.value === 'prefab')
+              void props.createPrefab(parent).then((item) => {
+                if (item) openLocal(item)
+              })
+            else saveSelected(ev.target.value as 'object' | 'material' | 'blueprint')
+          }}
         >
           <option value="" disabled>
             + Seçilenden oluştur
+          </option>
+          <option value="prefab" disabled={entity.kind === 'hero' || !!entity.prefab}>
+            Prefab oluştur
           </option>
           <option value="object" disabled={entity.kind === 'hero' && !entity.model}>
             Nesne kopyası
@@ -327,8 +375,14 @@ export function ContentBrowser(props: Props) {
             Blueprint
           </option>
         </select>
-        <select aria-label="Varlık türü" value={filter} onChange={(ev) => byType(ev.target.value)}>
+        <select
+          disabled={library}
+          aria-label="Varlık türü"
+          value={filter}
+          onChange={(ev) => byType(ev.target.value)}
+        >
           <option value="all">Tüm türler</option>
+          <option value="prefab">Prefab</option>
           {Object.entries(names).map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -359,6 +413,10 @@ export function ContentBrowser(props: Props) {
           <Share2 />
           Ortak raf
         </button>
+        <button aria-pressed={library} onClick={() => navigate('@classes')}>
+          <Boxes />
+          Prefablar
+        </button>
         <h4>Klasörler</h4>
         {folders(null)}
       </aside>
@@ -379,11 +437,46 @@ export function ContentBrowser(props: Props) {
             </button>
           ))}
           {directory && tools(directory)}
-          {favorites ? ' / Favoriler' : common ? ' / Ortak raf' : scene ? ' / Sahnedekiler' : ''}
-          <small>{common ? shared.length : visible.length} varlık</small>
+          {library
+            ? ' / Prefablar'
+            : favorites
+              ? ' / Favoriler'
+              : common
+                ? ' / Ortak raf'
+                : scene
+                  ? ' / Sahnedekiler'
+                  : ''}
+          <small>{library ? masters.length : common ? shared.length : visible.length} varlık</small>
         </div>
 
-        {common ? (
+        {library ? (
+          <div className="asset-shared">
+            <p>Bu tarayıcıdaki sınıflar · Ana prefab değiştiğinde bağlı sahneler güncellenir.</p>
+            {!masters.length && <p>Bir nesne seçip denetçide Prefab oluştur’a bas.</p>}
+            {masters
+              .filter((m) => matches(query, m.name))
+              .map((m) => {
+                const local = findClass(content, m.id)
+                const Icon = m.blueprint ? Workflow : Boxes
+                return (
+                  <div key={m.id}>
+                    <Icon />
+                    <strong>{m.name}</strong>
+                    <small className="pf-info">
+                      {m.blueprint ? 'Blueprint sınıfı' : 'Prefab'} · v{m.revision}
+                    </small>
+                    <button
+                      onClick={() =>
+                        local ? openLocal(local) : void transfer(() => classAsset(m.id))
+                      }
+                    >
+                      {local ? 'Projede göster' : 'Projeye bağla'}
+                    </button>
+                  </div>
+                )
+              })}
+          </div>
+        ) : common ? (
           <div className="asset-shared">
             <p>Bu tarayıcıda paylaştığın kopyaları diğer projelere alabilirsin.</p>
             {shared
@@ -429,12 +522,12 @@ export function ContentBrowser(props: Props) {
                   </button>
                 ))}
             {visible.map((item) => {
-              const Icon = icons[item.payload.type]
+              const Icon = isClass(item) ? Boxes : icons[item.payload.type]
               return (
                 <div
                   key={item.id}
                   className="asset-card"
-                  data-type={item.payload.type}
+                  data-type={isClass(item) ? 'prefab' : item.payload.type}
                   data-selected={active?.id === item.id}
                 >
                   <button
@@ -454,7 +547,11 @@ export function ContentBrowser(props: Props) {
                     <strong>{item.name}</strong>
                     <small>
                       <Icon />
-                      {names[item.payload.type]}
+                      {isClass(item)
+                        ? (item.payload.entity.graph ? 'BP sınıfı' : 'Prefab') +
+                          ' · v' +
+                          item.payload.prefab.revision
+                        : names[item.payload.type]}
                     </small>
                   </button>
                   {!scene && (
@@ -472,12 +569,16 @@ export function ContentBrowser(props: Props) {
             })}
           </div>
         )}
-        {!common && (
+        {!common && !library && (
           <div className="asset-actions">
             {active ? (
               <>
                 <button className="primary" onClick={() => props.useItem(active)}>
-                  {type === 'object' ? 'Sahneye ekle' : 'Seçime uygula'}
+                  {isClass(active)
+                    ? 'Bağlı kopya ekle'
+                    : type === 'object'
+                      ? 'Sahneye ekle'
+                      : 'Seçime uygula'}
                 </button>
                 <button onClick={() => show(active)}>Önizle</button>
                 {scene ? (
