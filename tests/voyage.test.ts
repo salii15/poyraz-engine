@@ -36,3 +36,25 @@ test('HUD instruments, icons and generated course survive a game export', async 
   assert.equal(p.widgets!.at(-1)?.symbol, 'kit')
   assert.equal(p.entities.length, l.entities.length)
 })
+
+import { Round } from '../packages/runtime/src/simulation.ts'
+import { training } from '../packages/runtime/src/presets.ts'
+import { harmonics, waveHeight, waters } from '../packages/runtime/src/ocean.ts'
+test('wave spectrum loses amplitude on shoals and ship follows a held course under power', async () => {
+  const spectrum = harmonics(waters.shelf)
+  assert.ok(
+    Math.abs(waveHeight(spectrum, 2, 1, 4, 0.4)) < Math.abs(waveHeight(spectrum, 2, 1, 4, 10)),
+  )
+  const l = await openGame(new Blob([await buildGame(training('ship'))]))
+  const round = new Round(l),
+    rig = round.physics.rig!
+  rig.courseLock = true
+  for (let i = 0; i < 2200 && round.status === 'playing'; i++) {
+    round.step(1 / 60, 0, i < 240 ? -1 : 0)
+    assert.ok(Math.abs(rig.body.position.y - l.land!.sea!.height) < 2.6)
+  }
+  assert.equal(round.status, 'won')
+  assert.equal(round.score, 3)
+  rig.step(1 / 120, 0.25, 0, 9.81)
+  assert.equal(rig.courseLock, false)
+})

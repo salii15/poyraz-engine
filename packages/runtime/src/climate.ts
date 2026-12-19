@@ -40,6 +40,7 @@ export function conditions(c: Climate, t: number) {
   const speed = c.wind * (0.91 + 0.14 * Math.sin(t * 0.73) + 0.09 * Math.sin(t * 1.27))
   return {
     hour,
+    storm: 0,
     clouds: 1 - weight('clear') - 0.23 * weight('cloudy'),
     rain: c.strength * weight('rain'),
     snow: c.strength * weight('snow'),

@@ -270,7 +270,8 @@ const level = z
         p.land.layers.every((s) =>
           Object.values(s.maps ?? {}).every((id) => p.textures?.some((t) => t.id === id)),
         )) &&
-      (!p.vehicle || (!!p.land && (p.vehicle.kind !== 'boat' || !!p.land.sea))) &&
+      (!p.vehicle ||
+        (!!p.land && ((p.vehicle.kind !== 'boat' && p.vehicle.kind !== 'ship') || !!p.land.sea))) &&
       (!!p.land || p.entities.every((e) => e.y <= 5)) &&
       (!p.climate || !!(p.land || p.coast)) &&
       !(p.land && (p.coast || p.bake)) &&
@@ -360,23 +361,24 @@ export function buildGame(p: Level) {
     'PZG1',
     game.parse({
       version: 1,
-      runtime: p.widgets?.some(
-        (w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon',
-      )
-        ? 10
-        : p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
-          ? 9
-          : p.land?.look ||
-              p.widgets?.length ||
-              p.entities.some((e) =>
-                e.graph?.nodes.some((n) =>
-                  ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
-                ),
-              )
-            ? 8
-            : p.land || p.hud
-              ? 7
-              : 5,
+      runtime:
+        p.land?.sea?.ocean ||
+        p.vehicle?.kind === 'ship' ||
+        p.widgets?.some((w) => w.symbol || w.meter || w.kind === 'gauge' || w.kind === 'icon')
+          ? 10
+          : p.vehicle || p.climate || p.entities.some((e) => e.y > 5)
+            ? 9
+            : p.land?.look ||
+                p.widgets?.length ||
+                p.entities.some((e) =>
+                  e.graph?.nodes.some((n) =>
+                    ['heal', 'damage', 'giveItem', 'takeItem', 'hasItem', 'healthy'].includes(n.op),
+                  ),
+                )
+              ? 8
+              : p.land || p.hud
+                ? 7
+                : 5,
       library: 1,
       level: pruneTextures(playable),
     }),

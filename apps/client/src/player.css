@@ -321,3 +321,34 @@
 .pz-play .jump {
   touch-action: none;
 }
+.deck-switch {
+  position: absolute;
+  right: calc(18px + env(safe-area-inset-right));
+  top: calc(76px + env(safe-area-inset-top));
+  display: flex;
+  gap: 5px;
+}
+.pz-play .deck-switch button {
+  min-height: 39px;
+  font-size: 12px;
+}
+.pz-play .deck-switch button[aria-pressed='true'] {
+  background: #125d61;
+  border-color: #63e5ce;
+}
+@media (max-width: 540px) {
+  .deck-switch {
+    top: calc(127px + env(safe-area-inset-top));
+  }
+}
+@media (max-height: 510px) {
+  .pz-play:has(.deck-switch) .game-widgets {
+    inset: 102px 10px 94px;
+  }
+  .pz-play:has(.deck-switch) .game-widgets .ui-gauge {
+    transform: scale(0.82);
+  }
+  .pz-play:has(.deck-switch) .jump.board {
+    transform: translateY(50px);
+  }
+}

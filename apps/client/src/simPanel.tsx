@@ -104,11 +104,14 @@ export function ClimatePanel({ level, edit }: Panel) {
   )
 }
 
+import { waters } from '@platform/runtime/ocean'
 import { rigs, rigDefaults, type RigConfig, type RigKind } from '@platform/runtime/rigConfig'
 import { elevation } from '@platform/runtime/land'
 export function RigPanel({ level, edit }: Panel) {
   const c = level.vehicle,
     l = level.land!
+  const ship = c?.kind === 'ship',
+    marine = ship || c?.kind === 'boat'
   const hero = level.entities.find((e) => e.kind === 'hero')!
   const set = (v: Partial<RigConfig>) => edit({ ...level, vehicle: { ...c!, ...v } })
   const floor = elevation(l, hero.x, hero.z)
@@ -118,8 +121,12 @@ export function RigPanel({ level, edit }: Panel) {
       return
     }
     const sea =
-      k === 'boat' && !l.sea
-        ? { height: Math.min(120, Math.max(-60, Math.ceil(floor) + 4)), swell: 1 }
+      (k === 'boat' || k === 'ship') && !l.sea
+        ? {
+            height: Math.min(120, Math.max(-60, Math.ceil(floor) + (k === 'ship' ? 7 : 4))),
+            swell: 1,
+            ocean: k === 'ship' ? waters.ocean : undefined,
+          }
         : l.sea
     edit({ ...level, vehicle: rigDefaults(k), land: { ...l, sea } })
   }
@@ -142,14 +149,16 @@ export function RigPanel({ level, edit }: Panel) {
           <>
             <p>
               Başlangıç konumu gezgini izler.{' '}
-              {c.kind === 'boat'
-                ? 'Tekne deniz yüzeyinde başlar.'
-                : 'Düz ve boş bir başlangıç alanı seçin.'}
+              {ship
+                ? 'Gemi makine kumandasını bıraktığınızda gücü korur.'
+                : marine
+                  ? 'Tekne deniz yüzeyinde başlar.'
+                  : 'Düz ve boş bir başlangıç alanı seçin.'}
             </p>
-            {c.kind === 'boat' && floor + 1 > (l.sea?.height ?? 0) && (
-              <b>Başlangıçta en az 1 m su derinliği gerekli.</b>
+            {marine && floor + (ship ? 2.5 : 1) > (l.sea?.height ?? 0) && (
+              <b>Başlangıçta en az {ship ? '2,5' : '1'} m su derinliği gerekli.</b>
             )}
-            {c.kind !== 'boat' && (
+            {!marine && (
               <label>
                 <input
                   type="checkbox"
@@ -162,16 +171,16 @@ export function RigPanel({ level, edit }: Panel) {
             <Range title="Yön · °" min={-180} max={180} value={c.yaw} on={(yaw) => set({ yaw })} />
             <Range
               title="Kütle · kg"
-              min={650}
-              max={3600}
+              min={ship ? 35000 : 650}
+              max={ship ? 90000 : 3600}
               step={5}
               value={c.mass}
               on={(mass) => set({ mass })}
             />
             <Range
               title="Motor gücü · kW"
-              min={35}
-              max={300}
+              min={ship ? 450 : 35}
+              max={ship ? 2200 : 300}
               value={c.kw}
               on={(kw) => set({ kw })}
             />
@@ -196,8 +205,8 @@ export function RigPanel({ level, edit }: Panel) {
             ) : (
               <Range
                 title="Tekne eni · m"
-                min={1.8}
-                max={3.2}
+                min={ship ? 4.6 : 1.8}
+                max={ship ? 6.4 : 3.2}
                 step={0.1}
                 value={c.beam}
                 on={(beam) => set({ beam })}

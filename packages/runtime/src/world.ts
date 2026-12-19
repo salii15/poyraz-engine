@@ -32,6 +32,7 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  lock?: boolean
   instruments?: Record<Meter, string>
   gauges?: string
   health: number
@@ -50,6 +51,7 @@ export class World implements GameModule {
   private fleet?: ReturnType<typeof fleet>
   private design = ''
   private resetHeld = false
+  bridge = false
   pitch = 0
   rudder = 0
   private weather?: Weather
@@ -553,7 +555,13 @@ export class World implements GameModule {
             '   ·   ' +
             Math.round(rig.transmission.rpm / 50) * 50 +
             ' d/d'
-          : (rig.speed / 1.852).toFixed(1) + ' kn   ·   Dümen ' + Math.round(-rig.steer * 32) + '°'
+          : (rig.config.kind === 'ship'
+              ? 'Makine %' + Math.round(100 * rig.throttle) + ' · '
+              : '') +
+            (rig.speed / 1.852).toFixed(1) +
+            ' kn   ·   Dümen ' +
+            Math.round(-rig.steer * 32) +
+            '°'
       : undefined
     let instruments: Hud['instruments']
     if (this.level.widgets?.some((w) => w.kind === 'gauge')) {
@@ -587,6 +595,7 @@ export class World implements GameModule {
       }
     }
     const hud = {
+      lock: rig?.courseLock,
       instruments,
       gauges,
       health: r.health,
@@ -640,7 +649,7 @@ export class World implements GameModule {
       const rig = hero.physics.rig
       if (rig && !this.editing) this.fleet?.update(rig)
       const wake = land.sky.uniforms.wake.value
-      if (rig?.config.kind === 'boat' && !this.editing) {
+      if (rig && (rig.config.kind === 'boat' || rig.config.kind === 'ship') && !this.editing) {
         const { position: p, velocity: v } = rig.body
         const normalizer = Math.max(12, Math.hypot(v.x, v.z))
         wake.set(p.x, p.z, -v.x / normalizer, -v.z / normalizer)
@@ -669,16 +678,25 @@ export class World implements GameModule {
         const { x: qx, y: qy, z: qz, w: qw } = rig.body.quaternion
         const aft = new T.Vector3(0, 0, 1).applyQuaternion(new T.Quaternion(qx, qy, qz, qw))
         const plane = rig.config.kind === 'plane',
-          boat = rig.config.kind === 'boat'
-        const dist = (plane ? 14 : boat ? 10 : 7.6) * Math.max(1, 0.84 / this.aspect)
+          boat = rig.config.kind === 'boat',
+          ship = rig.config.kind === 'ship'
+        const dist = (ship ? 26 : plane ? 14 : boat ? 10 : 7.6) * Math.max(1, 0.84 / this.aspect)
         aft.y = plane ? aft.y * 0.75 : 0
         aft.normalize()
-        cam.position.set(x, y + (plane ? 4 : 3.4), z).addScaledVector(aft, dist)
+        cam.position.set(x, y + (ship ? 10 : plane ? 4 : 3.4), z).addScaledVector(aft, dist)
         cam.position.y = Math.max(
           cam.position.y,
           elevation(land.data, cam.position.x, cam.position.z) + 1,
         )
-        cam.lookAt(x - aft.x * 4, y + 1.1 - aft.y * 4, z - aft.z * 4)
+        cam.lookAt(x - aft.x * 4, y + (ship ? 3.5 : 1.1) - aft.y * 4, z - aft.z * 4)
+        if (ship && this.bridge) {
+          const q = new T.Quaternion(qx, qy, qz, qw)
+          cam.position
+            .set(0, 4.8, -4.72)
+            .applyQuaternion(q)
+            .add(new T.Vector3(x, y, z))
+          cam.lookAt(new T.Vector3(0, -0.135, -1).applyQuaternion(q).add(cam.position))
+        }
       } else {
         const dist = this.aspect < 1 ? 9 : 6
         cam.position.set(x, Math.max(y + 4, elevation(land.data, x, z + dist) + 1.4), z + dist)

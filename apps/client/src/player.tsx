@@ -78,6 +78,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   }
   function again() {
     toggleFast(false)
+    setBridge(false)
     setHud(undefined)
     menuFor(undefined)
     setPause(false)
@@ -92,6 +93,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
     e.currentTarget.querySelector('i')!.style.transform =
       'translate(' + game.rudder * 32 + 'px,' + game.pitch * 32 + 'px)'
   }
+  const [bridge, setBridge] = useState(false)
   const plane = level.vehicle?.kind === 'plane' && hud?.driving
   return (
     <div
@@ -157,6 +159,31 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                 onClick={() => active.current?.game.round.physics.rig?.reset()}
               >
                 ↺
+              </button>
+            </div>
+          )}
+          {level.vehicle?.kind === 'ship' && hud?.driving && (
+            <div className="deck-switch">
+              <button
+                aria-pressed={hud.lock}
+                onClick={() => {
+                  const rig = active.current?.game.round.physics.rig
+                  if (rig) rig.courseLock = !rig.courseLock
+                }}
+              >
+                Rota tut
+              </button>
+              <button
+                aria-pressed={bridge}
+                onClick={() => {
+                  const g = active.current?.game
+                  if (g) {
+                    g.bridge = !g.bridge
+                    setBridge(g.bridge)
+                  }
+                }}
+              >
+                Köprüüstü
               </button>
             </div>
           )}
@@ -230,7 +257,9 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                 if (active.current) active.current.game.brake = false
               }}
             >
-              {level.vehicle?.kind === 'boat' ? 'Ters itki' : 'Fren'}
+              {level.vehicle?.kind === 'ship' || level.vehicle?.kind === 'boat'
+                ? 'Ters itki'
+                : 'Fren'}
             </button>
           ) : (
             <>
@@ -273,9 +302,11 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
                     : 'İleri / geri · Yön'
                   : plane
                     ? 'W/S gaz · A/D yatış · ↓ kalkış · ↑ alçal · Q/C dümen'
-                    : level.vehicle.kind === 'boat'
-                      ? 'W/S itki · A/D dümen · Boşluk ters itki'
-                      : 'W/S gaz ve geri · A/D yön · Boşluk fren'
+                    : level.vehicle.kind === 'ship'
+                      ? 'W/S makine · A/D dümen · Boşluk durdur'
+                      : level.vehicle.kind === 'boat'
+                        ? 'W/S itki · A/D dümen · Boşluk ters itki'
+                        : 'W/S gaz ve geri · A/D yön · Boşluk fren'
                 : level.coast
                   ? hud?.locked
                     ? 'Önce sarı kapılardan geç'
@@ -361,7 +392,8 @@ export function Launcher() {
     void refresh()
     const params = new URLSearchParams(location.search)
     const rig = params.get('vehicle')
-    if (rig === 'truck' || rig === 'plane' || rig === 'boat') setGame(training(rig))
+    if (rig === 'truck' || rig === 'plane' || rig === 'boat' || rig === 'ship')
+      setGame(training(rig))
     else if (params.has('land')) setGame(highlands())
     else if (params.has('coast') || params.has('cinema'))
       void coast()
@@ -430,6 +462,7 @@ export function Launcher() {
           ['truck', 'Dağ Sürüşü'],
           ['plane', 'Uçuş Okulu'],
           ['boat', 'Açık Deniz'],
+          ['ship', 'Fener Boğazı'],
         ] as const
       ).map(([kind, title]) => (
         <button key={kind} onClick={() => setGame(training(kind))}>

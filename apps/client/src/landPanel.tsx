@@ -1,3 +1,4 @@
+import { waters } from '@platform/runtime/ocean'
 import { LandGenerator } from './landGenerator'
 import { PathPanel } from './pathPanel'
 import {
@@ -162,9 +163,9 @@ export function LandPanel({
             className="switch"
             type="checkbox"
             checked={!!land.sea}
-            disabled={level.vehicle?.kind === 'boat'}
+            disabled={level.vehicle?.kind === 'boat' || level.vehicle?.kind === 'ship'}
             title={
-              level.vehicle?.kind === 'boat'
+              level.vehicle?.kind === 'boat' || level.vehicle?.kind === 'ship'
                 ? 'Denizi kapatmak için önce tekneyi kaldırın'
                 : undefined
             }
@@ -182,6 +183,43 @@ export function LandPanel({
               (height) => patch({ sea: { ...land.sea!, height } }),
               ' m',
             )}
+            <label className="prop">
+              Deniz modeli
+              <select
+                aria-label="Deniz modeli"
+                value={land.sea.ocean ? 'custom' : 'classic'}
+                onChange={(e) => {
+                  const k = e.target.value as keyof typeof waters
+                  patch({ sea: { ...land.sea!, ocean: waters[k] ? { ...waters[k] } : undefined } })
+                }}
+              >
+                <option value="classic">Basit</option>
+                <option value="custom" disabled>
+                  Dalga spektrumu
+                </option>
+                <option value="bay">Koy</option>
+                <option value="shelf">Kıyı</option>
+                <option value="ocean">Okyanus</option>
+              </select>
+            </label>
+            {land.sea.ocean &&
+              (['direction', 'length', 'foam', 'clarity'] as const).map((k) => (
+                <div key={k}>
+                  {slider(
+                    {
+                      direction: 'Dalga yönü',
+                      length: 'Dalga uzunluğu',
+                      foam: 'Kıyı köpüğü',
+                      clarity: 'Berraklık',
+                    }[k],
+                    land.sea!.ocean![k],
+                    k === 'length' ? 8 : k === 'clarity' ? 1 : 0,
+                    { direction: 360, length: 90, foam: 2, clarity: 22 }[k],
+                    k === 'foam' ? 0.05 : 1,
+                    (v) => patch({ sea: { ...land.sea!, ocean: { ...land.sea!.ocean!, [k]: v } } }),
+                  )}
+                </div>
+              ))}
             {slider('Dalga boyutu', land.sea.swell, 0, 2, 0.05, (swell) =>
               patch({ sea: { ...land.sea!, swell } }),
             )}

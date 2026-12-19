@@ -139,7 +139,8 @@ export function fleet(c: RigConfig) {
   if (truck) {
     truck.root.position.set(-parking.x, -parking.y, -parking.z)
     frame.add(truck.root)
-  } else if (c.kind === 'boat') frame.add(launch(c.beam))
+  } else if (c.kind === 'ship') frame.add(pilotShip(c.beam))
+  else if (c.kind === 'boat') frame.add(launch(c.beam))
   else {
     frame.add(aircraft(c.area))
     const rotor = builder()
@@ -175,8 +176,8 @@ export function courseGate(kind: RigConfig['kind'], finish: boolean) {
   const b = builder(),
     stripe = finish ? 0x39e3ad : fire
   for (const sign of [-1, 1]) {
-    if (kind === 'boat') {
-      const x = 1.36 * sign
+    if (kind === 'boat' || kind === 'ship') {
+      const x = (kind === 'ship' ? 2 : 1.36) * sign
       b.box(blue, x, 0.05, 0, 0.48, 0.29, 0.48, 0, 0.1)
       b.box(stripe, x, 0.42, 0, 0.26, 0.69, 0.26, 0, 0.065)
       b.box(paint, x, 0.53, 0, 0.27, 0.135, 0.27)
@@ -198,4 +199,68 @@ export function courseGate(kind: RigConfig['kind'], finish: boolean) {
   }
   g.add(b.mesh(0.15, 0.53))
   return g
+}
+
+function pilotShip(beam: number) {
+  const b = builder(),
+    r = beam * 0.5,
+    teal = 0x156879,
+    deck = 0x46575a
+  const stations = [
+    [-10.45, 0.02, 0.12, 1.95],
+    [-9, r * 0.52, -0.94, 1.85],
+    [-6, r * 0.93, -1.4, 1.54],
+    [-3, r, -1.46, 1.44],
+    [6, r, -1.46, 1.31],
+    [9, r * 0.93, -1.18, 1.32],
+    [9.02, 0.01, 0.04, 0.04],
+  ]
+  b.colorize(skin(stations, true), teal)
+  b.colorize(
+    skin(
+      stations.map(([z, x, y]) => [z!, x! * 0.82, y!, y! + 0.59]),
+      true,
+    ),
+    0x993829,
+  )
+  b.colorize(
+    skin(
+      stations.map(([z, x, , t]) => [z!, x! * 1.006, t! - 0.24, t! + 0.02]),
+      true,
+    ),
+    black,
+  )
+  b.box(deck, 0, 1.38, 1.5, beam * 0.925, 0.16, 14.6, 0, 0.045)
+  b.box(paint, 0, 2.35, -1.52, 3.97, 1.92, 7.24, 0, 0.15)
+  b.box(fire, 0, 3.37, -1.86, 4.45, 0.33, 5.73, 0, 0.09)
+  b.box(windowTint, 0, 4.15, -1.86, 4.13, 1.39, 5.19, 0, 0.18)
+  b.box(paint, 0, 4.98, -1.86, 4.58, 0.22, 5.7, 0, 0.07)
+  b.box(steel, 0, 6.54, -1.2, 0.15, 3.15, 0.15)
+  b.box(steel, 0, 7.14, -1.2, 2.82, 0.09, 0.09)
+  b.box(paint, 0, 7.47, -1.2, 1.65, 0.17, 0.22)
+  b.box(0xffffd0, 0, 8.16, -1.2, 0.17, 0.15, 0.17)
+  for (const k of [-1, 1]) {
+    for (let j = 0; j < 5; j++) {
+      b.box(paint, k * 2.065, 4.14, -4 + j * 1.08, 0.11, 1.42, 0.105)
+      b.box(windowTint, k * 1.99, 2.61, -4 + j * 1.11, 0.04, 0.5, 0.74)
+      b.box(black, k * r, 1, -5 + j * 3.1, 0.22, 0.81, 0.44, 0, 0.1)
+    }
+    for (let i = 0; i < 11; i++)
+      b.box(steel, k * (r - 0.12), 1.92, -5.4 + i * 1.38, 0.055, 1.06, 0.055)
+    for (const y of [1.92, 2.42]) b.box(steel, k * (r - 0.12), y, 1.5, 0.055, 0.055, 13.9)
+    b.box(fire, k * 1.12, 3.28, 2.36, 0.8, 3.65, 1.14, -0.13, 0.08)
+    b.box(black, k * 1.12, 5.06, 2.12, 0.84, 0.51, 1.18, -0.13, 0.08)
+    b.box(k > 0 ? 0x3ce08b : 0xff3322, k * 2.2, 5.2, -3.9, 0.18, 0.19, 0.26)
+    for (let j = 0; j < 3; j++)
+      b.box(steel, k * 0.96, 1.76, 4.17 + j * 1.46, 1.73, 0.62, 1.31, 0, 0.065)
+    b.box(fire, k * 1.67, 2.32, 7.92, 0.22, 1.85, 0.26)
+    b.disk(black, k * 1.67, 3.18, 7.92, 0.18, 0.31)
+  }
+  for (let i = -2; i <= 2; i++) {
+    b.box(paint, i * 0.74, 4.13, 0.735, 0.095, 1.42, 0.12)
+    b.box(paint, i * 0.74, 4.13, -4.45, 0.095, 1.42, 0.12)
+  }
+  b.box(steel, 0, 2.33, 2.14, 1.04, 1.65, 0.05)
+  b.box(windowTint, 0, 2.61, 2.18, 0.59, 0.58, 0.04)
+  return b.mesh(0.22, 0.45)
 }

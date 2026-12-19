@@ -3,6 +3,7 @@ import { elevation, landLimit, type Land } from './land.ts'
 import type { RigConfig } from './rigConfig.ts'
 import { conditions, type Climate } from './climate.ts'
 import { flight } from './aero.ts'
+import { harmonics, seaState } from './ocean.ts'
 import { marine } from './marine.ts'
 import { Transmission, suspension } from './powertrain.ts'
 
@@ -20,9 +21,11 @@ export function spawnPose(l: Land, c: RigConfig, hero: { x: number; z: number })
     z,
     angle,
     y:
-      c.kind === 'boat'
-        ? Math.max(ground + 0.46, (l.sea?.height ?? 0) + 0.28)
-        : ground + (c.kind === 'truck' ? 0.86 : 1.24),
+      c.kind === 'ship'
+        ? Math.max(ground + 1.58, (l.sea?.height ?? 0) + 0.72)
+        : c.kind === 'boat'
+          ? Math.max(ground + 0.46, (l.sea?.height ?? 0) + 0.28)
+          : ground + (c.kind === 'truck' ? 0.86 : 1.24),
   }
 }
 export class Rig {
@@ -32,6 +35,12 @@ export class Rig {
   body: Body
   car?: RaycastVehicle
   transmission = new Transmission()
+  courseLock = false
+  private track?: { x: number; z: number; angle: number }
+  get heading() {
+    const q = this.body.quaternion
+    return Math.atan2(-2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
+  }
   driving = false
   brake = false
   steer = 0
@@ -41,13 +50,16 @@ export class Rig {
   stall = false
   airspeed = 0
   time = 0
+  private bands?: ReturnType<typeof harmonics>
+  private engineOrder = 0
   private pose: ReturnType<typeof spawnPose>
   constructor(world: World, l: Land, c: RigConfig, hero: Body, climate?: Climate) {
     this.config = c
     this.land = l
     this.climate = climate
+    if (l.sea?.ocean) this.bands = harmonics(l.sea.ocean)
     const plane = c.kind === 'plane',
-      boat = c.kind === 'boat'
+      boat = c.kind === 'boat' || c.kind === 'ship'
     this.pose = spawnPose(l, c, hero.position)
     this.body = new Body({
       mass: c.mass,
@@ -58,9 +70,11 @@ export class Rig {
       shape: new Box(
         plane
           ? new Vec3(0.62, 0.54, 3.1)
-          : boat
-            ? new Vec3(c.beam * 0.47, 0.4, 2.8)
-            : new Vec3(1, 0.48, 2.12),
+          : c.kind === 'ship'
+            ? new Vec3(c.beam * 0.45, 1.46, 8.6)
+            : boat
+              ? new Vec3(c.beam * 0.47, 0.4, 2.8)
+              : new Vec3(1, 0.48, 2.12),
       ),
     })
     if (plane)
@@ -83,7 +97,9 @@ export class Rig {
     b.torque.setZero()
     b.aabbNeedsUpdate = true
     this.transmission = new Transmission()
-    this.throttle = this.steer = this.pitch = this.rudder = 0
+    this.engineOrder = this.throttle = this.steer = this.pitch = this.rudder = 0
+    this.courseLock = false
+    this.track = undefined
     this.stall = false
   }
   get speed() {
@@ -106,7 +122,11 @@ export class Rig {
     if (this.speed > 3 || Math.abs(this.body.velocity.y) > 1) return false
     for (const sign of [-1, 1]) {
       const p = this.body.pointToWorldFrame(
-        new Vec3(2.32 * sign, 0, this.config.kind === 'plane' ? 1.7 : 0),
+        new Vec3(
+          (this.config.kind === 'ship' ? this.config.beam * 0.5 + 1 : 2.32) * sign,
+          0,
+          this.config.kind === 'plane' ? 1.7 : 0,
+        ),
       )
       if (Math.max(Math.abs(p.x), Math.abs(p.z)) > landLimit(this.land)) continue
       const h = elevation(this.land, p.x, p.z)
@@ -143,7 +163,20 @@ export class Rig {
       c = this.config
     this.time += dt
     const s = this.climate && conditions(this.climate, this.time)
-    this.steer += ((this.driving ? -cap(x) : 0) - this.steer) * Math.min(1, dt * 6)
+    if (c.kind === 'ship') {
+      if (!this.driving || Math.abs(x) > 0.06 || this.brake || gas < -0.06) this.courseLock = false
+      if (this.courseLock) {
+        const p = b.position
+        this.track ??= { x: p.x, z: p.z, angle: this.heading }
+        const a = this.track.angle,
+          err = a - this.heading
+        const cross = (p.x - this.track.x) * Math.cos(a) + (p.z - this.track.z) * Math.sin(a)
+        x =
+          Math.atan2(Math.sin(err), Math.cos(err)) * 3.6 - cross * 0.044 + b.angularVelocity.y * 4.2
+      } else this.track = undefined
+    }
+    this.steer +=
+      ((this.driving ? -cap(x) : 0) - this.steer) * Math.min(1, dt * (c.kind === 'ship' ? 1.25 : 6))
     gas = this.driving ? cap(gas) : 0
     const brake = this.brake || !this.driving
     const wind = new Vec3(s?.windX ?? 0, 0, s?.windZ ?? 0)
@@ -163,10 +196,26 @@ export class Rig {
       )
       this.airspeed = data.airspeed
       this.stall = data.stall
-    } else if (c.kind === 'boat') {
-      this.throttle += (gas - this.throttle) * Math.min(1, dt * 2.9)
+    } else if (c.kind === 'boat' || c.kind === 'ship') {
+      if (c.kind === 'ship') {
+        this.engineOrder = brake ? 0 : cap(this.engineOrder + gas * dt * 0.37)
+        this.throttle += (this.engineOrder - this.throttle) * Math.min(1, dt * 0.75)
+      } else this.throttle += (gas - this.throttle) * Math.min(1, dt * 2.9)
       if (this.land.sea)
-        marine(b, this.land.sea, c, this.time, this.throttle, this.steer, brake, wind, gravity)
+        marine(
+          b,
+          this.land.sea,
+          c,
+          this.time,
+          this.throttle,
+          this.steer,
+          brake,
+          wind,
+          gravity,
+          this.land,
+          this.bands,
+          seaState(wind.length(), s?.storm ?? 0),
+        )
     } else {
       this.throttle += (gas - this.throttle) * Math.min(1, dt * 9)
       if (!gas && Math.abs(this.throttle) < 0.01) this.throttle = 0

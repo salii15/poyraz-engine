@@ -4,6 +4,7 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./ocean": "./src/ocean.ts",
     "./layout": "./src/layout.ts",
     "./rigConfig": "./src/rigConfig.ts",
     "./climate": "./src/climate.ts",

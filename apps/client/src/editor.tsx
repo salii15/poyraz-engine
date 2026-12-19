@@ -107,6 +107,7 @@ const templates = [
   ['truck', 'Dağ Sürüşü'],
   ['plane', 'Uçuş Okulu'],
   ['boat', 'Açık Deniz'],
+  ['ship', 'Fener Boğazı'],
   ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
     (k) => [k, landscapes[k]] as const,
   ),
@@ -763,7 +764,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     key={t}
                     className={'tile template ' + t}
                     onClick={() =>
-                      t === 'truck' || t === 'plane' || t === 'boat'
+                      t === 'truck' || t === 'plane' || t === 'boat' || t === 'ship'
                         ? propose(source(training(t)))
                         : t === 'sky' || t === 'isle' || t === 'summit' || t === 'delta'
                           ? propose(source(landscapePreset(t)))
@@ -782,7 +783,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                       <CarFront />
                     ) : t === 'plane' ? (
                       <Plane />
-                    ) : t === 'boat' ? (
+                    ) : t === 'boat' || t === 'ship' ? (
                       <Ship />
                     ) : t in landscapes || t === 'ridge' ? (
                       <span className={'vista ' + t} aria-hidden />

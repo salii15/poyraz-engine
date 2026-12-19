@@ -1,3 +1,4 @@
+import { oceanSchema } from './ocean.ts'
 import { graded, pathSchema } from './paths.ts'
 import { heightSchema, sampleHeight } from './height.ts'
 import { z } from 'zod'
@@ -58,7 +59,11 @@ export const landSchema = z
       })
       .optional(),
     sea: z
-      .strictObject({ height: z.number().min(-60).max(120), swell: z.number().min(0).max(2) })
+      .strictObject({
+        height: z.number().min(-60).max(120),
+        swell: z.number().min(0).max(2),
+        ocean: oceanSchema.optional(),
+      })
       .optional(),
     nature: z
       .strictObject({
@@ -202,7 +207,10 @@ export function weights(l: Land, x: number, z: number, y?: number, up?: number) 
   const rock = sat((0.94 - up + 0.12 * (n - 0.5)) * 4.3)
   const snow =
     sat(((y ?? lattice(l, x, z)) + n * 4 - (l.look?.snowline ?? 23)) / 5) * (1 - 0.8 * rock)
-  const soil = sat((2.6 + n - Math.abs(x - trail(z))) / 1.8) * 0.96
+  const beach = l.sea?.ocean
+    ? sat(1 - ((y ?? lattice(l, x, z)) - l.sea.height - 0.65 - n * 0.56) / 2.8)
+    : 0
+  const soil = Math.max(beach, sat((2.6 + n - Math.abs(x - trail(z))) / 1.8) * 0.96)
   const free = (1 - rock) * (1 - snow)
   return [free * (1 - soil), free * soil, (1 - snow) * rock, snow]
 }

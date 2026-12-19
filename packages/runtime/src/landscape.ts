@@ -1,3 +1,4 @@
+import { harmonics, seaState } from './ocean.ts'
 import * as T from 'three'
 import { crossing, dirtyPaths } from './paths.ts'
 import { ocean } from './environment/sea.ts'
@@ -81,12 +82,42 @@ export class Landscape {
       this.root.add(this.sea)
     }
     this.sea.material.uniforms.swell!.value = settings.swell
-    this.sea.position.set(Math.floor(x / 32) * 32, settings.height + 2, Math.floor(z / 32) * 32)
+    this.sea.position.set(Math.round(x / 32) * 32, settings.height + 2, Math.round(z / 32) * 32)
+    const u = this.sea.material.uniforms
+    u.basin!.value = !!settings.ocean
+    if (settings.ocean) {
+      const { foam, clarity } = settings.ocean
+      u.coastline!.value.set(foam, clarity)
+      harmonics(settings.ocean).forEach((h, i) => u.spectrum!.value[i].set(...h))
+      const g = this.sea.geometry,
+        pos = g.getAttribute('position'),
+        depth = g.getAttribute('bed')
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i),
+          pz = pos.getZ(i)
+        depth.setX(
+          i,
+          Math.max(Math.abs(px), Math.abs(pz)) > (low ? 118 : 205)
+            ? 80
+            : settings.height -
+                elevation(this.data, this.sea.position.x + px, this.sea.position.z + pz),
+        )
+      }
+      depth.needsUpdate = true
+    }
   }
   private caves = new Caverns()
   private water: Waterways
   private vegetation: Vegetation
-  climate(t: number, s?: { rain: number; snow: number; windX: number; windZ: number }) {
+  climate(
+    t: number,
+    s?: { rain: number; snow: number; windX: number; windZ: number; storm?: number },
+  ) {
+    if (this.sea)
+      this.sea.material.uniforms.seaState!.value = seaState(
+        Math.hypot(s?.windX ?? 0, s?.windZ ?? 0),
+        s?.storm ?? 0,
+      )
     this.soil.cover.set(s?.rain ?? 0, s?.snow ?? 0)
     this.vegetation.wind.set(s?.windX ?? 0, s?.windZ ?? 0, t)
   }
@@ -168,6 +199,8 @@ export class Landscape {
     }
     const affected = old.paths !== next.paths ? dirtyPaths(old.paths, next.paths) : undefined
     const all =
+      !!old.sea?.ocean !== !!next.sea?.ocean ||
+      (next.sea?.ocean && next.sea.height !== old.sea?.height) ||
       old.look?.snowline !== next.look?.snowline ||
       old.island !== next.island ||
       old.heightmap !== next.heightmap ||

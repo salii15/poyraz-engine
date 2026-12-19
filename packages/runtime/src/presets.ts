@@ -1,3 +1,6 @@
+import { waters } from './ocean.ts'
+import { dashboard } from './widgets.ts'
+import { elevation } from './land.ts'
 import { rigDefaults, type RigKind } from './rigConfig.ts'
 import { climateDefault } from './climate.ts'
 import { alpineLook, landSchema, trail } from './land.ts'
@@ -55,8 +58,9 @@ export function training(kind: RigKind) {
   const p = highlands(),
     l = p.land!
   const plane = kind === 'plane',
-    boat = kind === 'boat'
-  p.name = plane ? 'Uçuş Okulu' : boat ? 'Açık Deniz' : 'Dağ Sürüşü'
+    boat = kind === 'boat' || kind === 'ship',
+    ship = kind === 'ship'
+  p.name = ship ? 'Fener Boğazı' : plane ? 'Uçuş Okulu' : boat ? 'Açık Deniz' : 'Dağ Sürüşü'
   p.vehicle = rigDefaults(kind)
   p.gravity = 9.81
   p.climate = {
@@ -71,7 +75,18 @@ export function training(kind: RigKind) {
   l.layers[0]!.color = '#738149'
   if (boat) {
     l.sea = { height: 4, swell: 0.94 }
-    l.nature.grass = l.nature.trees = l.nature.rocks = 0
+    if (ship) {
+      p.widgets = dashboard('deniz')
+      l.sea = { height: 7, swell: 1.08, ocean: { ...waters.shelf } }
+      l.relief = 0.91
+      l.layers[1]!.color = '#cfae7c'
+      l.nature.trees = 40
+      l.nature.rocks = 62
+      p.climate.wind = 6
+      p.climate.bearing = 175
+      p.climate.hour = 16.6
+      p.climate.mode = 'clear'
+    } else l.nature.grass = l.nature.trees = l.nature.rocks = 0
   } else {
     if (plane) {
       l.nature.trees = 6
@@ -97,8 +112,14 @@ export function training(kind: RigKind) {
     const e = make('gate', 0, z, 'marker-' + i)
     e.rule = i === 3 ? 'finish' : 'collect'
     e.name = i === 3 ? 'Bitiş' : 'Kontrol noktası ' + (i + 1)
-    e.scale = plane ? 3 : 2.25
-    e.y = boat ? 4 : plane && i === 3 ? 10 : 0
+    e.scale = plane || ship ? 3 : 2.25
+    e.y = ship
+      ? Math.max(0, l.sea!.height - elevation(l, e.x, e.z))
+      : boat
+        ? 4
+        : plane && i === 3
+          ? 10
+          : 0
     p.entities.push(e)
   }
   return p
