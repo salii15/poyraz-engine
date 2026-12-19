@@ -129,7 +129,7 @@ export function Carrier() {
             {
               climate: fronts[o.weather],
               sea: 1,
-              depth: Math.min(1, 20 / ship.y),
+              depth: Math.max(0, ship.y - 18),
               motor: 'plane',
               power: ship.power,
               speed: ship.speed * 3.6,

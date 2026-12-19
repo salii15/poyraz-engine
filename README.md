@@ -2,6 +2,10 @@
 
 **Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
 
+**Aşama 50–53** · [Poyraz 07 uçuş demosu, kontroller ve görsel hedef analizi](docs/poyraz-07.md) · [Yerel sunucuda oyna](http://localhost:5173/?carrier) · [Ekonomik profil](http://localhost:5173/?carrier&eco)
+
+![Poyraz 07 uçuş güvertesi](docs/poyraz07-guverte.jpg)
+
 **Aşama 45–49** · [İkonlar, HUD, sahne kurucu, gemi, hava ve ses](docs/fener-bogazi.md) · [Fener Boğazı projesi](examples/Fener-Bogazi.poyproj) · [Oyun paketi](examples/Fener-Bogazi.poygame)
 
 ![Fener Boğazı’nda fırtına](docs/firtina.png)

@@ -247,6 +247,22 @@ export function falcon(low = false) {
     if (!low)
       for (let j = 0; j < 7; j++)
         b.box(edge, s * (2.03 + j * 0.1), 2.5, 0.52 + j * 0.12, 0.61, 0.04, 0.042)
+    // Landing gear doors, access hatches and the recessed intake lips.
+    b.box(edge, s * 1.32, 1.368, 0.93, 0.57, 0.04, 2.53)
+    b.box(paint, s * 1.32, 1.344, 0.93, 0.52, 0.033, 2.44)
+    b.box(dark, s * 0.89, 1.247, 2.02, 0.4, 0.034, 0.86)
+    b.box(edge, s * 0.89, 1.226, 2.02, 0.35, 0.016, 0.78)
+    for (let j = 0; j < 5; j++) b.box(steel, s * 0.89, 1.212, 1.78 + j * 0.12, 0.31, 0.011, 0.027)
+    for (const z of [3.85, 4.16, 4.47, 4.78])
+      b.box(edge, s * 0.9, 1.36 + (z - 3.85) * 0.077, z, 0.5, 0.04, 0.083)
+    b.colorize(
+      new T.TorusGeometry(0.478, 0.044, 6, 20).toNonIndexed().translate(s * 0.93, 1.99, -3.36),
+      edge,
+    )
+    for (const span of [2.34, 4.41]) {
+      b.box(edge, s * span, 2.414 - 0.043 * span, 2.22, 0.12, 0.13, 2.25)
+      b.box(paint, s * span, 2.323 - 0.043 * span, 2.19, 0.17, 0.066, 1.8)
+    }
     tube(gear, steel, [s * 0.98, 1.92, 1], [s * 1.9, 0.48, 1.74], 0.13)
     tube(gear, edge, [s * 0.74, 1.81, 2.37], [s * 1.8, 0.5, 1.74], 0.066)
     gear.disk(rubber, s * 1.97, 0.46, 1.74, 0.46, 0.29)

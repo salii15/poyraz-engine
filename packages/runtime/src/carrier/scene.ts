@@ -199,8 +199,14 @@ export function theatre(canvas: HTMLCanvasElement, low: boolean) {
       if (flying) {
         camera.position
           .copy(p)
-          .add(offset.set(9, 3, 17).applyAxisAngle(camera.up, Math.atan2(p.x, p.z)))
-        camera.lookAt(target.copy(p).lerp(ship.position, 0.042))
+          .add(
+            offset
+              .set(vertical ? -6 : -11, 9, vertical ? 43 : 31)
+              .applyAxisAngle(camera.up, Math.atan2(p.x, p.z)),
+          )
+        // Bound framing independently of flight range, including long outbound legs.
+        const range = Math.max(1, p.distanceTo(ship.position))
+        camera.lookAt(target.copy(p).lerp(ship.position, Math.min(0.065, 22 / range)))
       } else {
         camera.position.set(-146, 98, 238)
         camera.lookAt(0, 12, 25)

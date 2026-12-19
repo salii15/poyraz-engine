@@ -7,7 +7,8 @@ import { once } from 'node:events'
 // Exercise the exact web bundle copied to both wrappers. No phone or native bridge is used.
 const server = createServer(async (req, res) => {
   try {
-    const path = req.url === '/' ? 'index.html' : req.url.slice(1)
+    const url = new URL(req.url, 'http://127.0.0.1')
+    const path = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
     if (!/^(index\.html|mark\.svg|assets\/[\w.-]+)$/.test(path)) {
       res.writeHead(404).end()
       return
@@ -149,6 +150,13 @@ try {
     await page.getByRole('button', { name: 'Aracı sıfırla' }).tap()
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
   }
+  await page.getByRole('button', { name: /Poyraz 07/ }).tap()
+  await page.locator('.sortie[data-profile="eco"]').waitFor()
+  await page.getByRole('button', { name: 'Kalkış' }).tap()
+  await page.locator('.sortie[data-phase="flight"]').waitFor({ timeout: 90000 })
+  await page.getByRole('button', { name: 'Gemi turu' }).tap()
+  await page.getByText('Otomatik tur').waitFor()
+  await page.screenshot({ path: 'tmp/mobile-carrier.png' })
   assert.deepEqual(errors, [])
   console.log('Mobile web bundle verified. Package imported, persisted and relaunched.')
 } finally {

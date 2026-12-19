@@ -27,3 +27,32 @@ test('launch transfers ship speed, gear clears deck, circuit returns and manual 
   assert.equal(s.phase, 'lost')
   assert.notDeepEqual(deckMotion(0), deckMotion(4))
 })
+
+test('turns are symmetric and the circuit can recover a straight outbound leg', () => {
+  const left = new Sortie()
+  const right = new Sortie()
+  for (const s of [left, right]) {
+    s.launch()
+    for (let i = 0; i < 90 * 10; i++) s.step(1 / 90)
+  }
+  const initial = left.z
+  for (let i = 0; i < 90 * 4; i++) {
+    left.step(1 / 90, -1, 0, -0.5)
+    right.step(1 / 90, 1, 0, -0.5)
+  }
+  assert.ok(left.x < -10 && right.x > 10)
+  assert.ok(Math.abs(left.heading + right.heading) < 0.0001)
+  assert.ok(left.z < initial)
+  right.circuit = true
+  for (let i = 0; i < 90 * 110; i++) right.step(1 / 90)
+  assert.equal(right.phase, 'flight')
+  assert.ok(Math.abs(Math.hypot(right.x, right.z) - 730) < 160)
+})
+
+test('sea state scales carrier motion without phase discontinuity', () => {
+  const calm = deckMotion(12, 1)
+  const storm = deckMotion(12, 2)
+  assert.equal(storm.roll, calm.roll * 2)
+  assert.equal(storm.pitch, calm.pitch * 2)
+  assert.equal(storm.heave, calm.heave * 2)
+})
