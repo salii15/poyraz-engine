@@ -395,7 +395,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     setPhone('library')
   }
   return (
-    <div className="studio" data-panel={phone} data-layout={layout.layout}>
+    <div className="studio" inert={playing} data-panel={phone} data-layout={layout.layout}>
       <header className="topbar">
         <div className="group">
           <div className="wordmark">

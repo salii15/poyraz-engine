@@ -96,7 +96,8 @@
   background: #ffffff21;
   mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
 }
-.ui-health em {
+.ui-face.ui-health em {
+  margin: 0;
   display: block;
   height: 100%;
   background: var(--ink);
