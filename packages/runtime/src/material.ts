@@ -46,12 +46,19 @@ function base(m: T.MeshStandardMaterial) {
   }
 }
 const originals = new WeakMap<T.MeshStandardMaterial, ReturnType<typeof base>>()
-export function surface(root: T.Object3D, e: Entity, environment: () => T.Texture, level: Level) {
+export function surface(
+  root: T.Object3D,
+  e: Entity,
+  environment: () => T.Texture,
+  level: Level,
+  refresh?: () => void,
+) {
   const maps = bindings(
     root,
     e,
     level.textures ?? [],
     level.models?.find((v) => v.id === e.model)?.type === 'glb',
+    refresh,
   )
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return

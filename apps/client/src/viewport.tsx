@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { dragKey } from './contentIO'
 import { LandMap } from './landMap'
 import type { ReactNode } from 'react'
 import { useLandPointer } from './landPointer'
@@ -75,6 +76,7 @@ type Props = {
   paused: boolean
   choose: (id: string) => void
   change: (e: Entity) => void
+  dropAsset: (id: string, x?: number, z?: number, hit?: string | null) => void
   drop: (k: Kind, x: number, z: number) => void
   focus: string
   expanded: boolean
@@ -198,10 +200,15 @@ export function Viewport(props: Props) {
           e.preventDefault()
           const w = runtime.current?.world,
             k = e.dataTransfer.getData('poyraz') as Kind
-          if (!w || !Object.hasOwn(labels, k)) return
-          const p = w.ground(w.ray(e.currentTarget, e.clientX, e.clientY))
+          if (!w) return
+          const ray = w.ray(e.currentTarget, e.clientX, e.clientY)
+          const p = w.ground(ray)
+          const item = e.dataTransfer.getData(dragKey)
           const quant = snap || e.shiftKey ? Math.round : round
-          if (p) props.drop(k, clamp(quant(p.x), -bound, bound), clamp(quant(p.z), -limit, limit))
+          const x = p ? clamp(quant(p.x), -bound, bound) : undefined
+          const z = p ? clamp(quant(p.z), -limit, limit) : undefined
+          if (item) props.dropAsset(item, x, z, w.pick(ray))
+          else if (p && Object.hasOwn(labels, k)) props.drop(k, x!, z!)
         }}
         onPointerDown={(e) => {
           const w = runtime.current?.world

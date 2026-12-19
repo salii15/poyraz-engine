@@ -1,3 +1,6 @@
+import { ContentBrowser } from './ContentBrowser'
+import { blank, record, snapshot, applyItem, dragKey } from './contentIO'
+import type { ContentItem } from '@platform/runtime/format'
 import { useLayout, LayoutManager } from './layouts'
 import { Dock } from './Dock'
 import { Hangar } from './hangar'
@@ -276,18 +279,63 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     }
     layout.reveal('view')
     enlarge(false)
-    change({ ...p, models, entities: [...p.entities, o] }, o.id)
+    const content = model
+      ? record(doc.content ?? blank, o.name, snapshot(o, 'object'), null)
+      : doc.content
+    if (!change({ ...p, models, entities: [...p.entities, o] }, o.id, content)) return
+
     toggle(false)
     filter('')
     collapse(false)
     openPanel('')
     setPhone('')
   }
-  function add(kind: Kind, x?: number, z?: number) {
-    if (kind === 'hero' || kind === 'model') return
+  function useContentItem(item: ContentItem, x?: number, z?: number, target = e) {
+    try {
+      if (item.payload.type === 'object') {
+        const object = {
+          ...item.payload.entity,
+          id: crypto.randomUUID(),
+          name: item.name,
+          visible: true,
+        }
+        add(object.kind, x, z, object)
+      } else {
+        const next = applyItem(item, target, p)
+        update(next)
+        toggle(false)
+        enlarge(false)
+        setPhone('')
+        notify(item.name + ' → ' + target.name)
+      }
+    } catch (err) {
+      notify((err as Error).message)
+    }
+  }
+  function dropAsset(id: string, x?: number, z?: number, target?: string | null) {
+    const scene = id.startsWith('scene:') ? p.entities.find((o) => o.id === id.slice(6)) : undefined
+    const item =
+      scene && (scene.kind !== 'hero' || scene.model)
+        ? {
+            name: scene.name,
+            id,
+            parent: null,
+            favorite: false,
+            payload: snapshot(scene, 'object'),
+          }
+        : doc.content?.items.find((i) => i.id === id)
+    if (!item) return
+    const hit = p.entities.find((o) => o.id === target)
+    if (item.payload.type !== 'object' && !hit) return notify('Bir nesnenin üzerine bırak.')
+    useContentItem(item, x, z, hit)
+  }
+  function add(kind: Kind, x?: number, z?: number, copy?: Entity) {
+    if (kind === 'hero' || (kind === 'model' && !copy)) return
     const n = p.entities.filter((ent) => ent.kind === kind).length
-    const o = make(kind, x ?? 0, z ?? 0)
-    if (n) o.name += ' ' + (n + 1)
+    const o = copy ? { ...copy, x: x ?? 0, z: z ?? 0 } : make(kind, x ?? 0, z ?? 0)
+    if (copy && p.entities.some((ent) => ent.name === o.name))
+      o.name = o.name.slice(0, 48) + ' ' + (n + 1)
+    if (!copy && n) o.name += ' ' + (n + 1)
     if (x === undefined) {
       for (let i = 0; i < 120; i++) {
         const a = i * 2.4,
@@ -415,6 +463,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   })
   function setTab(name: string) {
     setQuery('')
+    if (name === 'content') enlarge(true)
     switchTab(name)
   }
   async function startTemplate(t: Template) {
@@ -537,6 +586,17 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       )
       if (!interfaceMode) {
         list.unshift(
+          {
+            group: 'Sahne',
+            name: 'İçerik tarayıcısı',
+            tags: 'content browser varlık favoriler',
+            icon: FolderOpen,
+            run: () => {
+              layout.reveal('library')
+              setTab('content')
+              setPhone('library')
+            },
+          },
           {
             group: 'Sahne',
             name: 'Seçime odaklan',
@@ -765,6 +825,13 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                           }
                           key={o.id}
                           id={'node-' + o.id}
+                          onDragOver={(ev) => {
+                            if (ev.dataTransfer.types.includes(dragKey)) ev.preventDefault()
+                          }}
+                          onDrop={(ev) => {
+                            ev.preventDefault()
+                            dropAsset(ev.dataTransfer.getData(dragKey), undefined, undefined, o.id)
+                          }}
                         >
                           <button
                             onClick={() => {
@@ -810,6 +877,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               }}
               change={update}
               drop={add}
+              dropAsset={dropAsset}
               focus={focus}
               expanded={expanded}
               expand={() => expand(!expanded)}
@@ -856,9 +924,22 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             {interfaceMode ? (
               designer.library
             ) : (
-              <section className={'library panel browser' + (large ? ' large' : '')}>
+              <section
+                data-catalog={tab === 'content'}
+                className={'library panel browser' + (large ? ' large' : '')}
+              >
                 <div className="shelfbar">
                   <div className="tabs">
+                    <button
+                      className="content-tab"
+                      aria-label="İçerik"
+                      title="İçerik tarayıcısı"
+                      aria-pressed={tab === 'content'}
+                      onClick={() => setTab('content')}
+                    >
+                      <FolderOpen />
+                      <span>İçerik</span>
+                    </button>
                     <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
                       <Boxes />
                       Nesneler
@@ -927,7 +1008,13 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     <span>Model aktar</span>
                   </button>
                   <FilterField
-                    placeholder={tab === 'objects' ? 'Nesne ara' : 'Şablon ara'}
+                    placeholder={
+                      tab === 'content'
+                        ? 'Varlık ara'
+                        : tab === 'objects'
+                          ? 'Nesne ara'
+                          : 'Şablon ara'
+                    }
                     value={query}
                     update={setQuery}
                   />
@@ -961,34 +1048,48 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     <X />
                   </button>
                 </div>
-                <div
-                  key={tab + query}
-                  ref={shelf}
-                  className={tab === 'objects' ? 'shelf' : 'shelf scenes'}
-                >
-                  {tab === 'objects' ? (
-                    library
-                      .filter((k) => matches(query, labels[k]))
-                      .map((k) => (
-                        <button
-                          className="tile"
-                          key={k}
-                          draggable
-                          onDragStart={(ev) => {
-                            ev.dataTransfer.setData('poyraz', k)
-                            if (large) requestAnimationFrame(() => enlarge(false))
-                          }}
-                          onClick={() => add(k)}
-                          title={labels[k] + ' ekle'}
-                        >
-                          <img draggable={false} alt="" src={previews[k]} />
-                          <span>{labels[k]}</span>
-                        </button>
-                      ))
-                  ) : (
-                    <SceneCards query={query} choose={startTemplate} />
-                  )}
-                </div>
+                {tab === 'content' ? (
+                  <ContentBrowser
+                    key={id}
+                    level={p}
+                    content={doc.content ?? blank}
+                    query={query}
+                    reset={() => setQuery('')}
+                    entity={e}
+                    change={(content, level = p) => change(level, e.id, content)}
+                    useItem={useContentItem}
+                    notify={notify}
+                  />
+                ) : (
+                  <div
+                    key={tab + query}
+                    ref={shelf}
+                    className={tab === 'objects' ? 'shelf' : 'shelf scenes'}
+                  >
+                    {tab === 'objects' ? (
+                      library
+                        .filter((k) => matches(query, labels[k]))
+                        .map((k) => (
+                          <button
+                            className="tile"
+                            key={k}
+                            draggable
+                            onDragStart={(ev) => {
+                              ev.dataTransfer.setData('poyraz', k)
+                              if (large) requestAnimationFrame(() => enlarge(false))
+                            }}
+                            onClick={() => add(k)}
+                            title={labels[k] + ' ekle'}
+                          >
+                            <img draggable={false} alt="" src={previews[k]} />
+                            <span>{labels[k]}</span>
+                          </button>
+                        ))
+                    ) : (
+                      <SceneCards query={query} choose={startTemplate} />
+                    )}
+                  </div>
+                )}
               </section>
             )}
           </Dock>

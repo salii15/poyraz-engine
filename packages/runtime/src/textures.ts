@@ -40,7 +40,13 @@ export const fallbackUV = (g: T.BufferGeometry) => {
 }
 type Maps = Partial<Record<Channel, T.Texture>>
 const cache = new WeakMap<T.Object3D, Map<string, T.Texture>>()
-export function bindings(root: T.Object3D, e: Entity, images: Bitmap[], glb: boolean) {
+export function bindings(
+  root: T.Object3D,
+  e: Entity,
+  images: Bitmap[],
+  glb: boolean,
+  refresh?: () => void,
+) {
   const maps: Maps = {}
   const textures = cache.get(root) ?? new Map<string, T.Texture>()
   const keep = new Set<string>()
@@ -53,7 +59,7 @@ export function bindings(root: T.Object3D, e: Entity, images: Bitmap[], glb: boo
     keep.add(key)
     let tex = textures.get(key)
     if (!tex) {
-      tex = new T.TextureLoader().load('data:image/png;base64,' + image.data)
+      tex = new T.TextureLoader().load('data:image/png;base64,' + image.data, refresh)
       tex.name = image.name
       tex.flipY = !glb
       tex.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace

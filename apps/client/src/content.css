@@ -1,0 +1,386 @@
+.studio .browser[data-catalog='true'] .shelfbar .scroll-shelf,
+.studio .browser[data-catalog='true'] .shelfbar > .import3d {
+  display: none;
+}
+.studio .browser[data-catalog='true'] .shelfbar .search {
+  grid-column: 1/-1;
+}
+.studio .browser .content-tab svg {
+  color: #ebbd76;
+}
+.dock:has(.content-browser) .dock-dim {
+  pointer-events: none;
+  background: #06122424;
+}
+.content-browser {
+  flex: 1;
+  display: grid;
+  grid-template-columns: clamp(150px, 18%, 230px) minmax(0, 1fr);
+  grid-template-rows: 41px minmax(0, 1fr);
+  position: relative;
+  min-height: 0;
+  background: #151a21;
+  color: #c4cfde;
+  font-size: 12px;
+}
+.content-browser button,
+.content-browser select,
+.content-browser input {
+  font-size: 11.5px;
+  font-weight: 640;
+  padding: 6px 9px;
+  gap: 6px;
+}
+.content-browser svg {
+  width: 15px;
+  height: 15px;
+}
+.asset-toolbar,
+.asset-actions,
+.asset-path,
+.asset-shared > div,
+.asset-view header,
+.asset-popup form > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: auto;
+  white-space: nowrap;
+}
+.asset-toolbar,
+.asset-actions,
+.asset-path {
+  padding: 5px 9px;
+  border-bottom: 1px solid #2b3543;
+}
+.asset-toolbar {
+  grid-column: 1/-1;
+  background: #1f2630;
+}
+.asset-toolbar > *,
+.asset-actions > *,
+.asset-path > * {
+  flex: none;
+}
+.asset-toolbar span,
+.asset-path small {
+  margin-left: auto;
+  color: #99b0ca;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+.content-browser select,
+.asset-toolbar button:not(.primary),
+.asset-actions button:not(.primary),
+.asset-shared button,
+.asset-popup input {
+  background: #293441;
+  color: #c7dbef;
+  border: 1px solid #384553;
+  cursor: pointer;
+  max-width: 166px;
+}
+.asset-tree,
+.asset-shared {
+  overflow: auto;
+  padding: 7px;
+}
+.asset-tree {
+  background: #1a2029;
+  border-right: 1px solid #2d3742;
+}
+.asset-tree button {
+  width: 100%;
+  justify-content: start;
+  height: 29px;
+}
+.asset-tree button small {
+  margin-left: auto;
+}
+.asset-tree svg,
+.asset-folder svg {
+  color: #e3b674;
+}
+.asset-tree button:nth-child(3) svg,
+.asset-tree button:nth-child(4) svg {
+  color: #86bafa;
+}
+.asset-tree span,
+.asset-card strong,
+.asset-folder span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  max-width: 100%;
+}
+.asset-tree h4 {
+  margin: 13px 7px 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8499b4;
+}
+.asset-tree button[aria-pressed='true'] {
+  background: #233e5e;
+  color: #e4f2ff;
+}
+.asset-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.asset-path,
+.asset-actions {
+  flex: none;
+}
+.asset-path button {
+  padding: 3px 4px;
+}
+.asset-grid,
+.asset-shared {
+  flex: 1;
+  min-height: 0;
+}
+.asset-grid {
+  overflow: auto;
+  display: grid;
+  padding: 11px;
+  gap: 9px;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-auto-rows: 134px;
+}
+.asset-grid:empty:before {
+  content: 'Burada varlık yok. İçeriğe bir dosya sürükle veya Sahnedekiler bölümünden bir nesne kaydet.';
+  grid-column: 1/-1;
+  align-self: center;
+  text-align: center;
+  color: #96a9c1;
+  padding: 24px;
+}
+.asset-grid .asset-folder,
+.asset-grid .asset-card {
+  background: #202832;
+  border-radius: 6px;
+  border: 1px solid #313b49;
+  overflow: hidden;
+}
+.asset-grid .asset-folder {
+  flex-direction: column;
+  gap: 14px;
+}
+.asset-folder svg {
+  width: 47px;
+  height: 47px;
+  stroke-width: 1;
+}
+.asset-card {
+  position: relative;
+  --tint: #7ac0ff;
+}
+.asset-card[data-type='blueprint'] {
+  --tint: #b997ff;
+}
+.asset-card[data-type='texture'] {
+  --tint: #f2bc69;
+}
+.asset-card[data-type='material'] {
+  --tint: #6adbbf;
+}
+.asset-grid .asset-card[data-selected='true'] {
+  border-color: #71b7ff;
+  background: #233f60;
+}
+.asset-card > button:first-child {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  padding: 0 0 7px;
+  gap: 3px;
+  cursor: grab;
+}
+.asset-card strong,
+.asset-card small {
+  padding: 0 8px;
+}
+.asset-card small {
+  display: flex;
+  align-items: center;
+  color: var(--tint);
+  font-size: 10px;
+  gap: 5px;
+}
+.asset-card small svg {
+  width: 12px;
+  height: 12px;
+}
+.asset-card .star-item {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  padding: 5px;
+  background: #141c29bb;
+}
+.asset-card .star-item[aria-pressed='true'] {
+  color: #ffca61;
+}
+.asset-art {
+  background: radial-gradient(ellipse at 50% 70%, #344151, #141a23);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.asset-card .asset-art {
+  flex: 1;
+  min-height: 0;
+  border-bottom: 2px solid var(--tint);
+  margin-bottom: 4px;
+  pointer-events: none;
+}
+.asset-art :is(.bp-preview, canvas, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.asset-actions {
+  border-top: 1px solid var(--line);
+  background: #1c242e;
+}
+.asset-actions select {
+  margin-left: auto;
+}
+.asset-popup {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #060b13c9;
+  display: grid;
+  place-items: center;
+}
+.asset-popup form,
+.asset-view {
+  display: grid;
+  gap: 10px;
+  background: #1f2836;
+  border: 1px solid #465668;
+  padding: 14px;
+  border-radius: 7px;
+  box-shadow: 0 16px 48px #060b13ba;
+  width: min(330px, 97%);
+  max-height: 98%;
+  overflow: auto;
+}
+.asset-popup form input {
+  max-width: none;
+  padding: 10px;
+  cursor: text;
+}
+.asset-popup form > div {
+  justify-content: end;
+}
+.asset-view {
+  height: 96%;
+  width: min(650px, 96%);
+  grid-template-rows: 28px minmax(0, 1fr);
+}
+.asset-view canvas {
+  cursor: grab;
+  touch-action: none;
+}
+.asset-view header button {
+  margin-left: auto;
+}
+.asset-shared strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.asset-shared > div {
+  border-top: 1px solid var(--line);
+  padding: 7px 0;
+}
+.asset-shared p {
+  color: #97acca;
+}
+@media (min-width: 851px) {
+  .dock .browser[data-catalog='true']:not(.large) .asset-grid {
+    grid-auto-rows: 110px;
+  }
+  .dock .browser[data-catalog='true']:not(.large) {
+    overflow: auto;
+  }
+  .dock .browser[data-catalog='true']:not(.large) .content-browser {
+    min-height: 255px;
+  }
+}
+@container assets (max-width:820px) {
+  .studio .browser .shelfbar .tabs .content-tab span {
+    display: none;
+  }
+  .studio .browser .shelfbar .tabs .content-tab svg {
+    display: block;
+  }
+  .asset-toolbar span {
+    display: none;
+  }
+}
+@container assets (max-width:590px) {
+  .content-browser {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 41px 44px minmax(0, 1fr);
+  }
+  .asset-tree,
+  .asset-tree > div,
+  .asset-tree div {
+    display: flex;
+    overflow: auto;
+    gap: 3px;
+    align-items: center;
+  }
+  .asset-tree div,
+  .asset-tree button {
+    flex: none;
+    width: auto;
+    padding-inline: 7px !important;
+  }
+  .asset-tree h4 {
+    display: none;
+  }
+  .asset-grid {
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    padding: 6px;
+    gap: 6px;
+    grid-auto-rows: 115px;
+  }
+}
+@media (max-width: 850px) {
+  .studio[data-panel='library'] .browser.panel[data-catalog='true'] {
+    height: min(560px, calc(100% - 102px));
+    container: assets / size;
+  }
+  .studio .browser .shelfbar .tabs .content-tab span {
+    display: none;
+  }
+  .studio .browser .shelfbar .tabs .content-tab svg {
+    display: block;
+  }
+  .studio .browser .shelfbar .tabs button {
+    padding-inline: 2px;
+  }
+}
+
+.studio .asset-tree button{justify-content:start;gap:7px}
+.studio .content-browser .primary{height:30px;padding:0 9px}
+.studio .asset-actions button:hover,.studio .asset-toolbar button:hover{background:#335177}
+.studio:has(.content-browser) .notice{bottom:auto;top:95px;pointer-events:none}
+.studio .content-browser .asset-toolbar span{max-width:135px}
+.studio .content-browser .asset-path{min-height:36px}
+.studio .asset-tree button span{min-width:0}

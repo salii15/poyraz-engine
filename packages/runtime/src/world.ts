@@ -27,6 +27,7 @@ import { checkpoint } from './environment/convoy'
 import { createCoast } from './environment/coast'
 import { Round } from './simulation'
 export { asset } from './art'
+export { reflectionMap, surface } from './material'
 export { Round } from './simulation'
 const palette = {
   day: ['#99d9ff', '#fff1cd', '#d5efff', 2.22],
