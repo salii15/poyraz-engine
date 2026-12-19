@@ -82,7 +82,11 @@ export class Landscape {
       this.root.add(this.sea)
     }
     this.sea.material.uniforms.swell!.value = settings.swell
-    this.sea.position.set(Math.round(x / 32) * 32, settings.height + 2, Math.round(z / 32) * 32)
+    this.sea.position.set(
+      Math.floor(x / 32) * 32 + 16,
+      settings.height + 2,
+      Math.floor(z / 32) * 32 + 16,
+    )
     const u = this.sea.material.uniforms
     u.basin!.value = !!settings.ocean
     if (settings.ocean) {

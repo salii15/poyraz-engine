@@ -222,7 +222,7 @@ export function widgetKit(style: Widget['style']) {
   }))
 }
 
-const instruments: Record<Meter, SymbolKey> = {
+export const instruments: Record<Meter, SymbolKey> = {
   speed: 'speed',
   knots: 'ship',
   heading: 'compass',

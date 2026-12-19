@@ -26,6 +26,7 @@ export function atmosphere(light: Level['light'], density: number) {
     time: { value: 0 },
     cover: { value: 0 },
     nightLight: { value: night ? 1 : 0 },
+    visibilityRange: { value: 158 },
     daylight: { value: night ? 0 : 1 },
     moon: { value: 1 },
     cloudCost: { value: 0 },

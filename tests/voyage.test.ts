@@ -69,3 +69,31 @@ test('thunder follows lightning, automatic weather reaches a storm then clears',
   assert.equal(conditions(climateDefault, 360).storm, 1)
   assert.equal(conditions(climateDefault, 480).storm, 0)
 })
+
+import { mixes, soundState, type Listening } from '../packages/runtime/src/sound.ts'
+test('ambient transitions, independent buses and cabin filter persist in exported scenes', async () => {
+  const l = training('ship')
+  l.audio = { ...mixes.wild, wind: 0 }
+  l.climate = { ...climateDefault, mode: 'storm' }
+  const p = await openGame(new Blob([await buildGame(l)]))
+  const input: Listening = {
+    climate: p.climate,
+    sea: 1,
+    depth: 1,
+    power: 0.8,
+    rpm: 0,
+    motor: 'ship',
+    speed: 20,
+    score: 0,
+    health: 100,
+    inside: false,
+  }
+  const open = soundState(input, p.audio!, 1)
+  assert.equal(open.name, 'Fırtına')
+  assert.ok(open.wind === 0 && open.surf > 0 && open.rain > 0 && open.engine > 0)
+  assert.ok(soundState({ ...input, inside: true }, p.audio!, 1).cutoff < open.cutoff)
+  assert.equal(
+    soundState({ ...input, climate: { ...climateDefault, mode: 'snow' } }, p.audio!, 1).rain,
+    0,
+  )
+})

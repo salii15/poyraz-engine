@@ -1,5 +1,7 @@
 import { useState, useRef, useLayoutEffect, type PointerEvent as PE } from 'react'
 import {
+  ChevronLeft,
+  ChevronRight,
   Compass,
   Gauge,
   BoxSelect,
@@ -27,6 +29,7 @@ import {
   dashboards,
   dial,
   meters,
+  instruments,
   symbolNames,
   type SymbolKey,
   type Meter,
@@ -74,6 +77,7 @@ export function useDesigner(
 ) {
   const widgets = level.widgets ?? []
   const [id, select] = useState('')
+  const strip = useRef<HTMLDivElement>(null)
   const [shelf, showShelf] = useState('components')
   const [search, filter] = useState('')
   const [grid, snap] = useState(true)
@@ -262,7 +266,11 @@ export function useDesigner(
   const library = (
     <section className="library panel widget-library">
       <div className="shelfbar">
-        <button aria-pressed={shelf === 'components'} onClick={() => showShelf('components')}>
+        <button
+          aria-label="Temel bileşenler"
+          aria-pressed={shelf === 'components'}
+          onClick={() => showShelf('components')}
+        >
           <BoxSelect />
           Bileşenler
         </button>
@@ -281,8 +289,22 @@ export function useDesigner(
             onChange={(e) => filter(e.target.value)}
           />
         )}
+        <button
+          className="strip-prev"
+          aria-label="Önceki bileşenler"
+          onClick={() => strip.current?.scrollBy({ left: -285, behavior: 'smooth' })}
+        >
+          <ChevronLeft />
+        </button>
+        <button
+          className="strip-next"
+          aria-label="Sonraki bileşenler"
+          onClick={() => strip.current?.scrollBy({ left: 285, behavior: 'smooth' })}
+        >
+          <ChevronRight />
+        </button>
       </div>
-      <div className="shelf">
+      <div className="shelf" ref={strip} key={shelf}>
         {shelf === 'icons' ? (
           (Object.keys(symbols) as SymbolKey[])
             .filter((k) =>
@@ -321,7 +343,13 @@ export function useDesigner(
                   phone('')
                 }}
               >
-                <Gauge />
+                {k === 'deniz' ? (
+                  <symbols.ship />
+                ) : k === 'ucus' ? (
+                  <symbols.plane />
+                ) : (
+                  <symbols.car />
+                )}
                 {{ deniz: 'Deniz', ucus: 'Uçuş', surus: 'Sürüş' }[k]} HUD
               </button>
             ))}
@@ -335,7 +363,10 @@ export function useDesigner(
                   if (!e.detail) add(dial(m))
                 }}
               >
-                <Gauge />
+                {(() => {
+                  const Icon = symbols[instruments[m]]
+                  return <Icon />
+                })()}
                 <span>{meters[m]}</span>
               </button>
             ))}
@@ -376,7 +407,7 @@ export function useDesigner(
       </div>
       <div className="ui-layers">
         {[...widgets].reverse().map((w) => {
-          const Icon = icons[w.kind]
+          const Icon = w.symbol ? symbols[w.symbol] : icons[w.kind]
           return (
             <button
               key={w.id}

@@ -352,3 +352,53 @@
     transform: translateY(50px);
   }
 }
+@media (max-width: 620px) {
+  .pz-hud > div {
+    gap: 3px;
+  }
+  .pz-play .pz-hud button {
+    padding: 0 9px;
+  }
+  .pz-play .deck-switch button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 355px) {
+  .pz-play .pz-hud button {
+    padding: 0 6px;
+  }
+}
+@media (min-width: 541px) and (max-width: 760px) {
+  .pz-play .deck-switch button {
+    padding: 0 7px;
+  }
+  .pz-play:has(.deck-switch) .instruments output {
+    font-size: 10px;
+    padding: 7px;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  .pz-play:has(.deck-switch) .game-widgets .ui-gauge {
+    transform: scale(0.79);
+  }
+  .pz-play:has(.deck-switch) .game-widgets {
+    top: calc(124px + env(safe-area-inset-top));
+  }
+  .pz-play:has(.deck-switch) .instruments {
+    left: 10px;
+  }
+  .pz-play:has(.deck-switch) .instruments output {
+    padding: 6px;
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .pz-play:has(.deck-switch) .game-widgets {
+    inset: 104px 122px 108px;
+  }
+  .pz-play:has(.deck-switch) .pz-tip {
+    bottom: 6px;
+    padding: 4px 12px;
+    min-height: 30px;
+  }
+}

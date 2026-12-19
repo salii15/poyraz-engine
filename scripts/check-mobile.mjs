@@ -132,10 +132,19 @@ try {
     ['Dag-Surusu', 'D1'],
     ['Ucus-Okulu', 'TAS'],
     ['Acik-Deniz', 'Dümen'],
+    ['Fener-Bogazi', 'Makine'],
   ]) {
     await page.getByLabel('Oyun dosyası').setInputFiles('examples/' + file + '.poygame')
     await page.locator('.instruments').filter({ hasText: label }).waitFor()
     await page.waitForTimeout(780)
+    if (file === 'Fener-Bogazi') {
+      await page.getByLabel('Sesi aç').tap()
+      await page.getByRole('button', { name: 'Düdük' }).tap()
+      await page.getByRole('button', { name: 'Köprüüstü' }).tap()
+      await page.getByRole('button', { name: 'Rota tut' }).tap()
+      await page.setViewportSize({ width: 844, height: 390 })
+      await page.waitForTimeout(650)
+    }
     await page.screenshot({ path: 'tmp/mobile-' + file + '.png' })
     await page.getByRole('button', { name: 'Aracı sıfırla' }).tap()
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()

@@ -39,7 +39,7 @@ export function ocean(
     gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
    }`,
       fragmentShader: `varying vec3 v;uniform float time,density,swell;
-    uniform vec3 haze,glow,sun,zenith; uniform vec4 wake; uniform bool basin; uniform vec2 coastline; uniform float seaState;
+    uniform vec3 haze,glow,sun,zenith; uniform vec4 wake; uniform bool basin; uniform vec2 coastline; uniform float seaState,visibilityRange;
     varying float waterDepth,crestHeight;varying vec2 waveSlope;
     ${segments <= 64 ? noise.replace('i<5', 'i<3') : noise}
     float wave(vec2 p){
@@ -82,7 +82,7 @@ export function ocean(
         col=mix(col,haze*1.5,clamp(foam*trail*length(wake.zw)*smoothstep(.26,.82,a),0.,1.));
       }
       col=mix(haze,col,exp(-density*density*dist*dist));
-      if(basin)col=mix(col,haze,smoothstep(80.,158.,dist));
+      if(basin)col=mix(col,haze,smoothstep(visibilityRange*.6,visibilityRange,dist));
       gl_FragColor=vec4(col,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

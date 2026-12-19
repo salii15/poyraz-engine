@@ -4,6 +4,8 @@
   "type": "module",
   "private": true,
   "exports": {
+    "./sound": "./src/sound.ts",
+    "./soundscape": "./src/soundscape.ts",
     "./ocean": "./src/ocean.ts",
     "./layout": "./src/layout.ts",
     "./rigConfig": "./src/rigConfig.ts",

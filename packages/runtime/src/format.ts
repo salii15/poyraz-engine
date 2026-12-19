@@ -1,3 +1,4 @@
+import { audioSchema } from './sound.ts'
 import { rigSchema } from './rigConfig.ts'
 import { climateSchema } from './climate.ts'
 import { landSchema, landLimit } from './land.ts'
@@ -203,6 +204,7 @@ const level = z
     name: text,
     land: landSchema.optional(),
     climate: climateSchema.optional(),
+    audio: audioSchema.optional(),
     vehicle: rigSchema.optional(),
     widgets: widgetsSchema.optional(),
     hud: z
@@ -362,6 +364,7 @@ export function buildGame(p: Level) {
     game.parse({
       version: 1,
       runtime:
+        p.audio ||
         p.climate?.mode === 'storm' ||
         p.climate?.moon !== undefined ||
         p.climate?.lightning !== undefined ||

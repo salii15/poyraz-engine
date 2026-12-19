@@ -98,11 +98,13 @@ function Field({
   )
 }
 import { RigPanel, ClimatePanel } from './simPanel'
+import { SoundPanel } from './soundPanel'
 import { SkyLooks } from './workbench'
 import { LandPanel, type LandTools } from './landPanel'
 import { landSchema } from '@platform/runtime/land'
 import { Mountain } from 'lucide-react'
 type Props = {
+  playing: boolean
   terrain?: LandTools
   openLand: () => void
   instance: { current: import('@platform/runtime/world').World | null }
@@ -212,6 +214,7 @@ function Motion({ e, level, set, edit }: Pick<Props, 'e' | 'level' | 'set' | 'ed
   )
 }
 export function Inspector({
+  playing,
   instance,
   terrain,
   openLand,
@@ -327,6 +330,7 @@ export function Inspector({
             )}
           </section>
           {level.land && <RigPanel level={level} edit={edit} />}
+          {!playing && <SoundPanel level={level} edit={edit} />}
           <GraphicsPanel level={level} edit={edit} />
           <section>
             <h3>

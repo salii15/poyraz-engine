@@ -119,6 +119,7 @@ export class Weather {
       if (scene.fog instanceof T.Fog) scene.fog.far = Math.max(46, range * (1 - obscurity))
       else if (scene.fog instanceof T.FogExp2) scene.fog.density = baseFog + 0.024 * obscurity
     }
+    sky.visibilityRange.value = scene.fog instanceof T.Fog ? scene.fog.far : 158
     sky.density.value = baseFog + 0.024 * obscurity
     for (const key of ['rain', 'snow'] as const) {
       let fx = this[key]

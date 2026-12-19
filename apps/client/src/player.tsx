@@ -6,7 +6,17 @@ import { Engine } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
 import { highlands, preset, training } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
-import { Gem, FolderOpen, Pause, Play, RotateCcw, X, Gamepad2 } from 'lucide-react'
+import {
+  Volume2,
+  VolumeX,
+  Gem,
+  FolderOpen,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+  Gamepad2,
+} from 'lucide-react'
 import './player.css'
 import { GameWidgets } from './widgets'
 function cinematic(level: Level): Level {
@@ -16,6 +26,20 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   const screen = useRef<HTMLCanvasElement>(null)
   const active = useRef<{ game: World; engine: Engine } | null>(null)
   const ui = level.hud
+  const [sound, setSound] = useState(false)
+  const [unavailable, audioError] = useState(false)
+  async function toggleSound() {
+    const engine = active.current?.engine
+    if (!engine) return
+    try {
+      await engine.setSound(!sound)
+      setSound(!sound)
+      audioError(false)
+    } catch {
+      setSound(false)
+      audioError(true)
+    }
+  }
   const [hud, setHud] = useState<Hud>()
   const first = level.widgets?.find((w) => w.kind === 'menu' && w.menu?.start)
   const [pausedBy, menuFor] = useState(first)
@@ -78,6 +102,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
   }
   function again() {
     toggleFast(false)
+    setSound(false)
     setBridge(false)
     setHud(undefined)
     menuFor(undefined)
@@ -131,6 +156,14 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
           {hud?.score ?? 0} / {level.goal}
         </strong>
         <div>
+          <button
+            title={unavailable ? 'Ses aygıtına erişilemedi' : sound ? 'Sesi kapat' : 'Sesi aç'}
+            aria-label={sound ? 'Sesi kapat' : 'Sesi aç'}
+            aria-pressed={sound}
+            onClick={() => void toggleSound()}
+          >
+            {sound ? <Volume2 /> : <VolumeX />}
+          </button>
           <button title="Yeniden başlat" aria-label="Yeniden başlat" onClick={again}>
             <RotateCcw />
           </button>
@@ -152,7 +185,10 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
         <>
           {hud?.gauges && (
             <div className="instruments">
-              <output>{hud.gauges}</output>
+              <output>
+                {hud.shoal ? '⚠ Sığ su · ' : ''}
+                {hud.gauges}
+              </output>
               <button
                 title="Başlangıca dön · R"
                 aria-label="Aracı sıfırla"
@@ -164,6 +200,7 @@ export function Player({ level, close }: { level: Level; close: () => void }) {
           )}
           {level.vehicle?.kind === 'ship' && hud?.driving && (
             <div className="deck-switch">
+              {sound && <button onClick={() => active.current?.game.horn()}>Düdük</button>}
               <button
                 aria-pressed={hud.lock}
                 onClick={() => {

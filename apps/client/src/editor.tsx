@@ -633,6 +633,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         />
       ) : (
         <Inspector
+          playing={playing}
           instance={viewWorld}
           level={p}
           e={e}

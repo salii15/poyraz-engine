@@ -6,7 +6,9 @@ for (const [kind, file] of Object.entries({
   truck: 'Dag-Surusu',
   boat: 'Acik-Deniz',
   plane: 'Ucus-Okulu',
+  ship: 'Fener-Bogazi',
 })) {
+  if (process.argv[2] && kind !== process.argv[2]) continue
   const level = training(kind)
   await writeFile(
     'examples/' + file + '.poyproj',

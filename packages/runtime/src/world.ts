@@ -1,5 +1,7 @@
 import { courseGate, fleet } from './environment/fleet'
 import { spawnPose } from './rig'
+import { mixes } from './sound'
+import { Soundscape } from './soundscape'
 import { conditions } from './climate'
 import type { Meter } from './widgets'
 import { Weather } from './weather'
@@ -32,6 +34,7 @@ const palette = {
   night: ['#454f97', '#9dbeff', '#c4b9ff', 1.3],
 } as const
 export interface Hud {
+  shoal?: boolean
   lock?: boolean
   instruments?: Record<Meter, string>
   gauges?: string
@@ -54,6 +57,13 @@ export class World implements GameModule {
   bridge = false
   pitch = 0
   rudder = 0
+  private sound?: Soundscape
+  audio(ctx: AudioContext) {
+    this.sound = new Soundscape(ctx)
+  }
+  horn() {
+    this.sound?.horn()
+  }
   private weather?: Weather
   landscape?: Landscape
   private coast?: ReturnType<typeof createCoast>
@@ -539,6 +549,32 @@ export class World implements GameModule {
     if (a.held('jump') && !this.jumpHeld) r.jump()
     this.jumpHeld = a.held('jump')
     r.step(dt, x, z, this.sprint || a.held('sprint'))
+    if (this.sound) {
+      const sea = this.level.land?.sea
+      const depth = sea ? sea.height - elevation(this.level.land, r.x, r.z) : 0
+      const speed = rover?.driving ? rover.speed : 0
+      this.sound.update(
+        {
+          climate: this.level.climate,
+          night: this.level.light === 'night',
+          sea: sea
+            ? Math.max(0.01, sea.swell) * Math.max(0, 1 + Math.min(depth, 0) / 12)
+            : this.level.coast?.sea
+              ? 1
+              : 0,
+          depth,
+          motor: rover?.driving ? (rig?.config.kind ?? 'truck') : undefined,
+          power: rig?.throttle ?? speed / 90,
+          speed,
+          rpm: rig?.transmission.rpm ?? 800 + speed * 39,
+          inside: this.bridge && !!rig?.driving,
+          score: r.score,
+          health: r.health,
+        },
+        this.level.audio ?? mixes.balanced,
+        r.elapsed,
+      )
+    }
     const gauges = rig?.driving
       ? rig.config.kind === 'plane'
         ? 'TAS ' +
@@ -594,7 +630,21 @@ export class World implements GameModule {
           : '—',
       }
     }
+    let shoal = false
+    if (rig?.driving && rig.config.kind === 'ship' && this.level.land?.sea) {
+      const a = rig.heading,
+        sea = this.level.land.sea
+      for (const d of [0, 7, 15, 24]) {
+        const depth =
+          sea.height - elevation(this.level.land, r.x + Math.sin(a) * d, r.z - Math.cos(a) * d)
+        if (depth < 2.5) {
+          shoal = true
+          break
+        }
+      }
+    }
     const hud = {
+      shoal,
       lock: rig?.courseLock,
       instruments,
       gauges,
@@ -643,8 +693,8 @@ export class World implements GameModule {
         cam = this.perspective
       const x = this.editing ? this.view.x : hero.x,
         z = this.editing ? this.view.z : hero.z
-      land.climate(t, weather)
       land.update(x, z, this.radius())
+      land.climate(t, weather)
       land.sky.uniforms.time.value = t
       const rig = hero.physics.rig
       if (rig && !this.editing) this.fleet?.update(rig)
@@ -680,7 +730,9 @@ export class World implements GameModule {
         const plane = rig.config.kind === 'plane',
           boat = rig.config.kind === 'boat',
           ship = rig.config.kind === 'ship'
-        const dist = (ship ? 26 : plane ? 14 : boat ? 10 : 7.6) * Math.max(1, 0.84 / this.aspect)
+        const dist = ship
+          ? Math.min(34, 26 * Math.max(1, 0.64 / this.aspect))
+          : (plane ? 14 : boat ? 10 : 7.6) * Math.max(1, 0.84 / this.aspect)
         aft.y = plane ? aft.y * 0.75 : 0
         aft.normalize()
         cam.position.set(x, y + (ship ? 10 : plane ? 4 : 3.4), z).addScaledVector(aft, dist)
@@ -835,6 +887,7 @@ export class World implements GameModule {
     this.target = undefined
   }
   dispose() {
+    this.sound?.dispose()
     this.shaders.clear()
     this.cascades.dispose()
     this.landscape?.dispose()

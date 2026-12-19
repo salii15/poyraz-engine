@@ -37,7 +37,19 @@ export function SceneKit({
           </button>
         ))}
       </div>
-      <svg viewBox="-175 -84 350 168" aria-label="Üstten yerleşim önizlemesi">
+      <svg
+        viewBox="-175 -84 350 168"
+        aria-label="Üstten yerleşim önizlemesi"
+        onClick={(ev) => {
+          const svg = ev.currentTarget,
+            m = svg.getScreenCTM()
+          if (!m) return
+          const point = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse())
+          const round = (a: number) => (v.snap ? Math.round(a) : Math.round(10 * a) / 10)
+          patch({ x: round(v.x + (point.x * span) / 75), z: round(v.z + (point.y * span) / 75) })
+        }}
+      >
+        <title>Merkezi değiştirmek için tıkla</title>
         {Array.from({ length: 19 }, (_, i) => (
           <path
             key={i}
@@ -117,7 +129,7 @@ export function SceneKit({
         {error ||
           (occupied
             ? occupied + ' olası çakışma · Konumu veya aralığı değiştirin.'
-            : 'Gri noktalar mevcut nesneleri gösterir.')}
+            : 'Gri noktalar mevcut nesneler. Merkezi değiştirmek için haritaya dokun.')}
       </p>
       <button
         className="primary"
