@@ -225,4 +225,4 @@ export class Engine {
     this.renderer.dispose()
   }
 }
-export { releaseTree } from './resources'
+export { releaseTree, validateAssetUrl, sanitizeFilename, MAX_GLB_BYTES } from './resources.ts'

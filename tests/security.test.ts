@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { safeJsonParse, timingSafeEqualBytes } from '../packages/runtime/src/format.ts'
+import { sanitizeFilename, validateAssetUrl } from '../packages/engine/src/resources.ts'
 
 test('safeJsonParse rejects prototype pollution keys (__proto__, constructor, prototype)', () => {
   assert.throws(() => safeJsonParse('{"__proto__":{"polluted":true}}'))
@@ -24,4 +25,25 @@ test('timingSafeEqualBytes verifies identical and mismatched digests accurately'
   assert.equal(timingSafeEqualBytes(a, b), true)
   assert.equal(timingSafeEqualBytes(a, c), false)
   assert.equal(timingSafeEqualBytes(a, d), false)
+})
+
+test('validateAssetUrl allows safe URLs and blocks unsafe schemes and protocol-relative links', () => {
+  assert.equal(validateAssetUrl('./assets/island.glb'), './assets/island.glb')
+  assert.equal(validateAssetUrl('https://cdn.example.com/model.glb'), 'https://cdn.example.com/model.glb')
+  assert.equal(
+    validateAssetUrl('data:model/gltf-binary;base64,AAAA'),
+    'data:model/gltf-binary;base64,AAAA',
+  )
+  assert.throws(() => validateAssetUrl('javascript:alert(1)'))
+  assert.throws(() => validateAssetUrl('data:text/html;base64,PHNjcmlwdD4='))
+  assert.throws(() => validateAssetUrl('file:///etc/passwd'))
+  assert.throws(() => validateAssetUrl('//evil.example/a.glb'))
+  assert.throws(() => validateAssetUrl('   '))
+})
+
+test('sanitizeFilename strips path traversal and OS-reserved characters', () => {
+  assert.equal(sanitizeFilename('../../etc/passwd'), 'etc-passwd')
+  assert.equal(sanitizeFilename('My:Game*Name?<1>'), 'My-Game-Name-1')
+  assert.equal(sanitizeFilename('   ...   '), 'poyraz-project')
+  assert.equal(sanitizeFilename('Spatial XR Lab'), 'Spatial XR Lab')
 })
