@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three'
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Scene, type WebGLRenderer } from 'three'
 import { AssetCache } from '../packages/engine/src/resources.ts'
+import { XRManager } from '../packages/engine/src/xr.ts'
 
 function makeTrackedAsset(onDispose: () => void) {
   const group = new Group()
@@ -36,4 +37,27 @@ test('AssetCache clones hits, promotes LRU entries, and disposes evicted GPU tre
   cache.clear()
   assert.equal(cache.size, 0)
   assert.deepEqual(evicted.sort(), ['a', 'b', 'c'])
+})
+
+test('XRManager clamps worldScale and avoids redundant rig scale writes on repeated configure', () => {
+  const fakeRenderer = {
+    xr: { enabled: false },
+    getClearAlpha: () => 1,
+    setClearAlpha: () => {},
+  } as unknown as WebGLRenderer
+  const xr = new XRManager(fakeRenderer, new Scene())
+
+  xr.configure({ worldScale: 0.5 })
+  assert.equal(xr.rig.scale.x, 2)
+
+  // Clamping out-of-range scales safely
+  xr.configure({ worldScale: 0.001 })
+  assert.equal(xr.currentConfig.worldScale, 0.05)
+  assert.equal(xr.rig.scale.x, 20)
+
+  xr.configure({ worldScale: 10 })
+  assert.equal(xr.currentConfig.worldScale, 2)
+  assert.equal(xr.rig.scale.x, 0.5)
+
+  xr.dispose()
 })

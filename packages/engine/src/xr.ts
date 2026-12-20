@@ -169,9 +169,14 @@ export class XRManager {
   private readonly tempMatrix = new Matrix4()
   private readonly tempPos = new Vector3()
   private readonly tempDir = new Vector3()
+  private readonly tempForward = new Vector3()
+  private readonly tempRight = new Vector3()
+  private readonly tempHit = new Vector3()
   private readonly tempQuat = new Quaternion()
+  private readonly gamepadScratch: XRGamepadSample[] = []
   private readonly listeners = new Set<StateListener>()
   private readonly snapState = { snapArmed: true }
+  private lastRigScale = 1
 
   private config: XRRuntimeConfig = { ...defaultXRConfig }
   private session: XRSessionLike | null = null
@@ -249,7 +254,11 @@ export class XRManager {
     this.config = { ...this.config, ...next }
     const scale = Math.max(0.05, Math.min(2, this.config.worldScale))
     this.config.worldScale = scale
-    this.rig.scale.setScalar(1 / scale)
+    const invScale = 1 / scale
+    if (invScale !== this.lastRigScale) {
+      this.lastRigScale = invScale
+      this.rig.scale.setScalar(invScale)
+    }
   }
 
   setPreviewMode(previewMode: XRPreviewMode) {
@@ -413,9 +422,9 @@ export class XRManager {
       this.tempPos.setFromMatrixPosition(controller.matrixWorld)
       this.tempDir.set(0, 0, -1).applyMatrix4(this.tempMatrix).normalize()
       this.raycaster.set(this.tempPos, this.tempDir)
-      const hit = this.raycaster.ray.intersectPlane(this.groundPlane, new Vector3())
+      const hit = this.raycaster.ray.intersectPlane(this.groundPlane, this.tempHit)
       if (hit && hit.distanceTo(this.tempPos) <= 24) {
-        this.pendingTeleport = hit
+        this.pendingTeleport = hit.clone()
       }
     }
   }
@@ -438,7 +447,8 @@ export class XRManager {
       }
     }
 
-    const pads: XRGamepadSample[] = []
+    const pads = this.gamepadScratch
+    pads.length = 0
     if (this.session.inputSources) {
       for (const source of this.session.inputSources) {
         if (!source.gamepad) continue
@@ -460,12 +470,12 @@ export class XRManager {
     if (motion.moveX !== 0 || motion.moveZ !== 0) {
       const xrCam = this.renderer.xr.getCamera()
       xrCam.getWorldQuaternion(this.tempQuat)
-      const forward = new Vector3(0, 0, -1).applyQuaternion(this.tempQuat)
-      forward.y = 0
-      if (forward.lengthSq() > 1e-4) forward.normalize()
-      const right = new Vector3(-forward.z, 0, forward.x)
-      const worldX = right.x * motion.moveX - forward.x * motion.moveZ
-      const worldZ = right.z * motion.moveX - forward.z * motion.moveZ
+      this.tempForward.set(0, 0, -1).applyQuaternion(this.tempQuat)
+      this.tempForward.y = 0
+      if (this.tempForward.lengthSq() > 1e-4) this.tempForward.normalize()
+      this.tempRight.set(-this.tempForward.z, 0, this.tempForward.x)
+      const worldX = this.tempRight.x * motion.moveX - this.tempForward.x * motion.moveZ
+      const worldZ = this.tempRight.z * motion.moveX - this.tempForward.z * motion.moveZ
       motion.moveX = worldX
       motion.moveZ = worldZ
     }
