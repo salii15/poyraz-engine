@@ -1,6 +1,8 @@
 # Usage Examples & Recipes
 
-This guide provides practical code examples for building 3D worlds, WebXR (AR/VR) scenes, localized games, and portable `.poygame` packages with **Poyraz Engine**.
+[Open a sample in Studio](first-game.md) · [Browse every project and game](../examples/README.md) · [Share a game](share-a-game.md)
+
+The imports below resolve inside the client workspace. The engine and runtime use local workspace packages. To try a snippet, use a browser entry point in `apps/client/src` with a canvas on the page. The examples are independent.
 
 ---
 
@@ -41,7 +43,7 @@ export class OrbitalShowcase implements GameModule {
   }
 
   update(dt: number, input: Actions) {
-    const speed = input.held.has('boost') ? 2.4 : 0.7
+    const speed = input.held('boost') ? 2.4 : 0.7
     this.angle += dt * speed
     this.knot.rotation.set(this.angle * 0.6, this.angle, 0)
   }
@@ -49,6 +51,11 @@ export class OrbitalShowcase implements GameModule {
   render() {}
   dispose() {}
 }
+
+const canvas = document.querySelector<HTMLCanvasElement>('canvas')!
+const engine = new Engine(canvas, new OrbitalShowcase(), { stats: () => {}, error: console.error })
+await engine.start()
+// Call engine.dispose() when leaving the game.
 ```
 
 ---
@@ -117,4 +124,4 @@ The `examples/` directory ships with ready-to-open `.poyproj` (Studio source) an
 | `North-Ridge` | Visual UI designer, Blueprint interactions, hydraulic & thermal terrain erosion |
 | `Pine-Pass` | Chunked open-world terrain, PBR texture splatting, automatic foliage scatter |
 | `Mountain-Drive` / `Flight-School` / `Open-Sea` | 4×4 truck, aircraft flight aerodynamics, and multi-point buoyancy boat physics |
-| **Spatial XR Lab** (`/?xr`) | Pre-configured VR room-scale & AR tabletop passthrough showcase |
+| **Spatial XR Lab** (built-in route `/?xr`) | Pre-configured VR room-scale & AR tabletop passthrough showcase |

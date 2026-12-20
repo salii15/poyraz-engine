@@ -15,6 +15,11 @@
 - [ ] Documentation / Examples
 - [ ] Chore / CI / Refactor
 
+## Game and device testing
+
+<!-- For examples, link both files, the controls, a win condition, credits and licenses.
+For device work, list OS/browser, input and results. Label emulated runs and untested targets. -->
+
 ## Checklist
 
 - [ ] `pnpm check` passes with no TypeScript errors

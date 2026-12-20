@@ -12,8 +12,8 @@ We take security seriously — especially around `.poyproj` / `.poygame` file pa
 
 If you discover a security vulnerability in **Poyraz Engine**, please **do not** open a public GitHub issue. Instead:
 
-1. Use [GitHub Private Vulnerability Reporting](https://github.com/salii15/poyraz-engine/security/advisories/new) on this repository.
-2. Include a clear description of the vulnerability, reproduction steps, affected files/versions, and potential impact.
+1. Check [GitHub Private Vulnerability Reporting](https://github.com/salii15/poyraz-engine/security/advisories/new). If the option is unavailable, use the [contact request](https://github.com/salii15/poyraz-engine/issues/new?template=private_contact.yml) to ask for a private channel. Keep the request generic and omit all details about the finding.
+2. **Only in a private channel**, include a clear description of the vulnerability, reproduction steps, affected files/versions, and potential impact.
 
 ### Response Timeline
 

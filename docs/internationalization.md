@@ -6,14 +6,14 @@ Poyraz Engine is designed for global developers and players. **English (`en`) is
 
 | Code | Language | Native Name | Status |
 | --- | --- | --- | --- |
-| `en` | English | English | **Default** (Complete) |
-| `tr` | Turkish | Türkçe | Complete |
-| `es` | Spanish | Español | Complete |
+| `en` | English | English | Default · core UI and XR |
+| `tr` | Turkish | Türkçe | Core UI and XR |
+| `es` | Spanish | Español | Core UI and XR |
 | `de` | German | Deutsch | Core UI & XR |
 | `fr` | French | Français | Core UI & XR |
 | `ja` | Japanese | 日本語 | Core UI & XR |
 
-Missing keys in any locale automatically fall back to **English (`en`)**, guaranteeing there are never blank buttons or broken UI strings.
+Missing catalog entries fall back to English when an English translation exists. Some panels still use fixed labels. Saved project titles, user-authored text and example content keep their original language.
 
 ---
 

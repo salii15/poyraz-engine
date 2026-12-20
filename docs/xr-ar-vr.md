@@ -1,10 +1,14 @@
 # WebXR (AR & VR) Guide
 
-![WebXR Tabletop AR Passthrough & Immersive VR](assets/webxr-showcase.jpg)
+![Concept illustration of tabletop AR and immersive VR](assets/webxr-showcase.jpg)
+
+*Concept art. For device coverage and hardware checks, see the [platform matrix](platforms.md).*
 
 Poyraz Engine includes native **WebXR** support across the core engine (`@platform/engine/xr`), scene runtime (`@platform/runtime/xr`), **Poyraz Studio**, and **Poyraz Arcade**.
 
-## Supported XR Capabilities
+## XR capabilities in the engine
+
+Availability depends on the device, browser, permissions and requested reference space. This table describes the implementation. Hardware combinations need separate testing.
 
 | Feature | Immersive VR (`immersive-vr`) | Immersive AR (`immersive-ar`) |
 | --- | :---: | :---: |
@@ -42,7 +46,7 @@ Launch the spatial showcase directly at:
 http://localhost:5173/?xr
 ```
 
-Or open any XR-enabled `.poygame` package in **Poyraz Arcade** (`/?player`). On compatible devices:
+Or open any XR-enabled `.poygame` package in **Poyraz Arcade** (`/?player`). Examples of environments to test include the following. Check support for each session mode individually.
 - **Meta Quest 2 / 3 / Pro** (Meta Quest Browser)
 - **Apple Vision Pro** (Safari with WebXR enabled)
 - **Android XR / ARCore** (Chrome on Android)
@@ -84,7 +88,7 @@ const unsubscribe = engine.xr.subscribe((state) => {
 
 // Detect device support before enabling UI buttons
 const caps = await engine.xr.detectCapabilities()
-if (caps.vr) await engine.xr.enterVR()
+if (caps.vr) document.querySelector('#vr-btn')?.addEventListener('click', () => engine.xr.enterVR())
 ```
 
 ### Handling Custom XR Input in Your `GameModule`

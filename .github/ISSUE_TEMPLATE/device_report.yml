@@ -1,0 +1,58 @@
+name: Device compatibility report
+description: Share a working setup or a compatibility gap in Studio, Arcade or WebXR.
+title: "[Device] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the [reference playtest](https://github.com/salii15/poyraz-engine/blob/main/docs/platforms.md) or describe your own game.
+        Please omit serial numbers, credentials and private files. Use the [security policy](https://github.com/salii15/poyraz-engine/blob/main/SECURITY.md) for vulnerabilities.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Test environment
+      options:
+        - Physical desktop or laptop browser
+        - Physical phone or tablet browser
+        - Native Android build
+        - Native iOS or iPadOS build
+        - Physical WebXR device
+        - Emulated touch or XR session
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Device, OS and browser or app version
+      placeholder: Device model, OS version, browser name and version
+    validations:
+      required: true
+  - type: input
+    id: sample
+    attributes:
+      label: Game, revision and controls
+      placeholder: Crystal Valley, short commit ID, touch, automatic graphics
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Outcome
+      options:
+        - Passed the steps below
+        - Partially working
+        - Could not start
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Steps and observations
+      description: Describe what you tested, the expected result and the actual result. Mark skipped checks.
+      placeholder: |
+        Open the exported file and check the score.
+        Move, jump, pause and resume.
+        Rotate or enter XR when available.
+        Finish, exit, reload and reopen the installed copy.
+    validations:
+      required: true

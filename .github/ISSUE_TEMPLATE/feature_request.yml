@@ -14,6 +14,9 @@ body:
         - Visual Editor (Poyraz Studio)
         - Internationalization (New Language)
         - Ecosystem / Plugins / Templates
+        - Cross-device play and touch controls
+        - AI-assisted creation
+        - Community publishing and remixing
     validations:
       required: true
   - type: textarea

@@ -1,54 +1,44 @@
 <div align="center">
 
-![Poyraz Engine — Motor 3D y WebXR de Código Abierto](../assets/hero-banner.jpg)
+![Poyraz Engine, ilustración conceptual de un faro sobre una costa en 3D](../assets/poyraz-engine.jpg)
 
-# Poyraz Engine
+**Motor de juegos 3D de código abierto con editor visual y reproductor en el navegador.**
 
-**Motor de videojuegos 3D y WebXR (AR/VR) de código abierto, estudio visual y reproductor multiplataforma basado en Three.js y TypeScript.**
+[English](../../README.md) · [Türkçe](README.tr.md) · **Español**
 
-[English (Default)](../../README.md) · [Türkçe](README.tr.md) · **Español**
+[15 ejemplos](../../examples/README.md) · [Hoja de ruta](../../ROADMAP.md) · [Contribuir](../../CONTRIBUTING.md)
 
 </div>
 
----
+Con **Poyraz Studio** puedes construir un escenario, ajustar sus reglas y exportarlo para jugar en **Poyraz Arcade**. Conserva el proyecto editable para hacer nuevas versiones. El flujo local funciona sin cuenta ni servicios de IA.
 
-## Visión y Objetivos del Proyecto
+| Editar en Studio | Jugar en Arcade |
+|:---:|:---:|
+| ![Isla de Crystal Valley con sus objetos y herramientas](../assets/crystal-studio.jpg) | ![El mismo juego con controles táctiles emulados en el navegador](../assets/island-touch.jpg) |
+| [Proyecto de Crystal Valley](../../examples/Crystal-Valley.poyproj) | [Juego de Crystal Valley](../../examples/Crystal-Valley.poygame) |
 
-**Poyraz Engine** permite diseñar juegos 3D y experiencias espaciales (AR/VR) directamente en el navegador y ejecutarlos en **Web, iOS, Android y visores VR/AR** mediante un único paquete portátil (`.poygame`).
+## Inicio rápido
 
-Objetivos principales:
-1. **Creación Visual sin Fricción**: **Poyraz Studio** integra esculpido de terrenos, materiales PBR, Blueprints visuales, prefabs y simulador XR de escritorio.
-2. **WebXR (AR y VR) de Primera Clase**: Soporte nativo para `immersive-vr` (movimiento suave, teletransporte, giro cómodo de 30°) e `immersive-ar` (passthrough de cámara, detección de superficies hit-test y escala de sobremesa).
-3. **Paquetes Portátiles `.poygame`**: Validados con Zod y listos para ejecutarse sin conexión en **Poyraz Arcade**.
-4. **Internacionalización Integrada (`i18n`)**: **Inglés (`en`)** por defecto con soporte nativo para **Español (`es`)**, **Turco (`tr`)**, **Alemán (`de`)**, **Francés (`fr`)** y **Japonés (`ja`)**.
+Necesitas Node.js 24 o posterior, pnpm 10.4.1 y un navegador con WebGL 2.
 
----
-
-## Inicio Rápido
-
-```bash
+```sh
 git clone https://github.com/salii15/poyraz-engine.git
 cd poyraz-engine
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abre en tu navegador:
-- `http://localhost:5173/?lang=es` — **Poyraz Studio** (en español)
-- `http://localhost:5173/?player&lang=es` — **Poyraz Arcade**
-- `http://localhost:5173/?xr&lang=es` — **Laboratorio Espacial XR (AR / VR)**
+Abre [Studio](http://localhost:5173/?lang=es), [Arcade](http://localhost:5173/?player&lang=es) o el [laboratorio XR](http://localhost:5173/?xr&lang=es) en el puerto que indique Vite. Hay seis idiomas disponibles. Algunos controles aún están en inglés y varios ejemplos conservan nombres en turco.
 
----
+1. En Studio selecciona **Abrir proyecto** y abre `examples/Crystal-Valley.poyproj`. Confirma con **Open Project**.
+2. En **World & XR → Game Settings → Target score** cambia 5 por 2 y pulsa Intro.
+3. Guarda el proyecto editable. Selecciona **Exportar → Download Package** para descargar el archivo `.poygame`.
+4. En Arcade elige **Abrir paquete de juego**. Comprueba que el marcador empieza en **0 / 2**. Consigue dos puntos y alcanza el portal morado.
 
-## Documentación y Hoja de Ruta
+## Plataformas y comunidad
 
-- [README Principal (Inglés)](../../README.md)
-- [Guía de WebXR (AR y VR)](../xr-ar-vr.md)
-- [Guía de Internacionalización (i18n)](../internationalization.md)
-- [Ejemplos de Uso](../examples.md)
-- [Hoja de Ruta (Roadmap)](../../ROADMAP.md)
-- [Guía de Contribución](../../CONTRIBUTING.md)
+El motor usa Three.js y TypeScript e incluye herramientas para terrenos, físicas, vehículos, materiales y reglas visuales. Hay proyectos de Capacitor para Android e iOS. La disponibilidad de las sesiones WebXR depende del dispositivo y del navegador. Consulta la [matriz de pruebas](../platforms.md).
 
-## Licencia
+Hoy puedes [compartir un juego](../share-a-game.md) mediante archivos y GitHub. La [hoja de ruta](../../ROADMAP.md) propone crear juegos con ayuda opcional de IA, publicar versiones en una biblioteca comunitaria y adaptarlas con permiso de sus autores. Estas funciones están en fase de diseño.
 
-Distribuido bajo la [Licencia MIT](../../LICENSE).
+[Primer juego](../first-game.md) · [Guía WebXR](../xr-ar-vr.md) · [Idiomas](../internationalization.md) · [Ejemplos en TypeScript](../examples.md) · [Licencia MIT](../../LICENSE)

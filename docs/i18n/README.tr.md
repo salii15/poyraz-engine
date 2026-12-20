@@ -1,90 +1,66 @@
 <div align="center">
 
-![Poyraz Engine — Açık Kaynak 3B & WebXR Oyun Motoru](../assets/hero-banner.jpg)
+![Poyraz Engine kapak çizimi, tel kafesten yükselen kıyı ve deniz feneri](../assets/poyraz-engine.jpg)
 
-# Poyraz Engine
+**Tarayıcıda çalışan açık kaynaklı 3B oyun motoru, görsel editör ve oyun oynatıcı.**
 
-**Three.js ve TypeScript tabanlı açık kaynak 3B & WebXR (AR/VR) oyun motoru, görsel stüdyo ve çok platformlu oynatıcı.**
+[English](../../README.md) · **Türkçe** · [Español](README.es.md)
 
-[English (Default)](../../README.md) · **Türkçe** · [Español](README.es.md)
+[15 örnek oyun](../../examples/README.md) · [Yol haritası](ROADMAP.tr.md) · [Katkı rehberi](../../CONTRIBUTING.md) · [MIT lisansı](../../LICENSE)
 
 </div>
 
----
+Poyraz Studio’da bir sahne kurabilir, oyun kurallarını görsel olarak düzenleyebilir ve oyunu Poyraz Arcade’de açılabilen bir dosyaya dönüştürebilirsin. Düzenlenebilir kaynağı da paylaşırsan arkadaşın kendi sürümünü oluşturabilir. Bu işlemler için hesap veya yapay zekâ hizmeti gerekmiyor.
 
-## Proje Vizyonu ve Hedefleri
+| Studio’da düzenle | Arcade’de oyna |
+|:---:|:---:|
+| ![Çam Geçidi'nin arazi araçları ve orman yolu](../assets/pine-studio.jpg) | ![Çam Geçidi'nde dokunmatik kol ile ilerleyen gezgin](../assets/pine-touch.jpg) |
+| [Çam Geçidi projesi](../../examples/Pine-Pass.poyproj) | [Oynanabilir paket](../../examples/Pine-Pass.poygame) |
+| ![Poyraz 07 güverte editörü](../assets/ship-studio.jpg) | ![Dokunmatik kalkış düğmesi ve uçak gemisi](../assets/flight-touch.jpg) |
+| [Poyraz 07 projesi](../../examples/Poyraz-07.poyproj) | [Oynanabilir paket](../../examples/Poyraz-07.poygame) |
 
-**Poyraz Engine**, tarayıcı üzerinde sıfır kurulumla 3B ve uzamsal (AR/VR) oyunlar tasarlayıp tek bir taşınabilir paketle **Web, iOS, Android, VR ve AR başlıklarında** çalıştırmayı hedefleyen açık kaynaklı bir oyun motoru platformudur.
+*Kapak bir konsept çizimidir. Tablodaki görüntüler çalışan projeden alındı. Sağ sütunda tarayıcının dokunmatik ekran benzetimi kullanıldı.*
 
-Temel hedeflerimiz:
-1. **Tarayıcıda Tam Donanımlı Görsel Stüdyo**: **Poyraz Studio** ile arazi şekillendirme, PBR materyal düzenleme, görsel Blueprint olay akışları, prefab sınıfları ve canlı AR/VR önizleme.
-2. **Yerleşik WebXR (AR & VR) Desteği**: `immersive-vr` (oda ölçeği, ışınlanma, analog hareket, 30° konfor dönüşü) ve `immersive-ar` (kamera passthrough, yüzey hit-test yerleştirme, masaüstü AR ölçeği).
-3. **Taşınabilir `.poygame` Paketleri**: Zod şemasıyla doğrulanmış oyun paketleri **Poyraz Arcade** ile Web, iOS ve Android üzerinde çevrimdışı çalışır.
-4. **Çok Dilli Açık Kaynak Topluluğu**: Varsayılan dil **İngilizce (`en`)** olup **Türkçe (`tr`)**, **İspanyolca (`es`)**, **Almanca (`de`)**, **Fransızca (`fr`)** ve **Japonca (`ja`)** dil desteği yerleşiktir.
+## Kurulum
 
----
+Node.js 24 veya üzeri, pnpm 10.4.1 ve WebGL 2 destekli bir tarayıcı kullan.
 
-## Hızlı Başlangıç
-
-```bash
+```sh
 git clone https://github.com/salii15/poyraz-engine.git
 cd poyraz-engine
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Tarayıcıda açabileceğiniz adresler:
-- `http://localhost:5173/?lang=tr` — **Poyraz Studio** (Türkçe arayüzle)
-- `http://localhost:5173/?player&lang=tr` — **Poyraz Arcade** oynatıcı
-- `http://localhost:5173/?xr&lang=tr` — **Uzamsal XR Lab (AR / VR)** demosu
-- `http://localhost:5173/?carrier` — **Poyraz 07** uçak gemisi uçuş demosu
+[Studio](http://localhost:5173/?lang=tr) · [Arcade](http://localhost:5173/?player&lang=tr) · [Çam Geçidi](http://localhost:5173/?land&lang=tr) · [Sinematik Kıyı](http://localhost:5173/?cinema&lang=tr) · [Uçak gemisi](http://localhost:5173/?carrier) · [XR laboratuvarı](http://localhost:5173/?xr&lang=tr)
 
----
+Vite farklı bir port verirse bağlantılarda o portu kullan. Dil menüsünde altı seçenek var. Bazı panellerde İngilizce etiketler, örnek dosyalarında Türkçe adlar görebilirsin.
 
-## Örnek Kullanım
+## İlk oyunun · İki puanlık hazine avı
 
-### WebXR (AR / VR) Başlatma
+1. Studio’da **Proje aç** klasör simgesinden [Crystal-Valley.poyproj](../../examples/Crystal-Valley.poyproj) dosyasını seç ve **Open Project** ile onayla. Proje adı **Kristal Vadisi** olarak görünür.
+2. Sağ panelde **World & XR → Game Settings → Target score** alanını bul. Değeri 5’ten 2’ye indirip Enter’a bas. Oyunu başlat, W A S D ile ilerle, iki puan topla ve mor geçide ulaş.
+3. **Kaydet** ile düzenlenebilir `.poyproj` dosyasını sakla. **Dışa aktar → Download Package** ile `.poygame` dosyasını indir.
+4. Arcade’de **Oyun paketi aç** düğmesiyle kendi dosyanı seç. Sol üstte **0 / 2** görmelisin. Oyundan çıkıp sayfayı yenilediğinde yerel depolama açıksa paket kütüphaneden tekrar açılır.
 
-```ts
-import { Engine } from '@platform/engine'
-import { spatialLab } from '@platform/runtime/presets'
-import { World } from '@platform/runtime/world'
+![Hedefi iki puana indirilen Kristal Vadisi](../assets/score-touch.jpg)
 
-const world = new World(spatialLab(), false)
-const engine = new Engine(canvas, world, { stats: () => {}, error: console.error })
-await engine.start()
+Oyun dosyasını paylaşmak için karşı tarafa `.poygame` gönder. Düzenlemeye izin veriyorsan proje dosyasını ve kullanım koşullarını da ekle. Tarayıcı verileri silinebilir. Kaynağı ayrıca yedekle.
 
-const caps = await engine.xr.detectCapabilities()
-if (caps.vr) await engine.xr.enterVR()
-if (caps.ar) await engine.xr.enterAR()
-```
+## Bugün ve gelecek
 
-### Çoklu Dil (i18n) Kullanımı
+**Bugün** Three.js ve TypeScript tabanlı motorda arazi, fizik, hava, araçlar, materyaller, görsel Blueprint akışları, prefab’lar ve arayüz araçları var. Android ve iOS için Capacitor projeleri mevcut. WebXR oturumları cihaz ve tarayıcı desteğine bağlı. [Platform tablosu](../platforms.md) fiziksel test bekleyen alanları gösteriyor.
 
-```ts
-import { registerMessages, setLocale, t } from '@platform/engine/i18n'
+**Hedefimiz** bilgisayarda, telefonda, tablette ve uyumlu başlıklarda aynı oyunlara tek bir platformdan erişmek. İsteyen kullanıcı oyun fikrini yapay zekâya anlatabilecek, önerilen sahneyi düzenleyip test edecek ve kendi onayıyla toplulukta yayımlayabilecek. Lisans izin verdiğinde başkaları da kaynağı belirterek oyundan yeni bir sürüm üretebilecek. Bu özellikler [yol haritasında](ROADMAP.tr.md).
 
-registerMessages({
-  en: { 'ui.start': 'Start Adventure' },
-  tr: { 'ui.start': 'Maceraya Başla' },
-  es: { 'ui.start': 'Comenzar Aventura' },
-})
+## Türkçe teknik rehberler
 
-setLocale('tr')
-console.log(t('ui.start')) // "Maceraya Başla"
-```
+- [Studio ve kısayollar](../studio-guide.md) · [Panel düzenleri](../workspace-layouts.md) · [İçerik tarayıcısı](../content-browser.md)
+- [Oyun mekanikleri](../mechanics.md) · [Prefab sınıfları](../prefabs.md) · [Karakterler](../characters.md) · [Arayüz ve erozyon](../ui-and-erosion.md)
+- [Arazi](../terrain.md) · [Dünya tasarımı](../world-design.md) · [Materyaller ve ışık](../render.md) · [Grafik profilleri](../graphics.md)
+- [Hava ve araçlar](../weather-and-vehicles.md) · [Fener Boğazı](../lighthouse-strait.md) · [Poyraz 07](../poyraz-07.md)
+- [Motor ve mobil kurulum](../development.md) · [İngilizce WebXR rehberi](../xr-ar-vr.md) · [TypeScript örnekleri](../examples.md)
 
----
+## Nasıl katkı verebilirsin?
 
-## Dökümantasyon ve Yol Haritası
-
-- [Ana README (İngilizce)](../../README.md)
-- [WebXR (AR & VR) Rehberi](../xr-ar-vr.md)
-- [Çoklu Dil (i18n) Rehberi](../internationalization.md)
-- [Örnek Kullanımlar](../examples.md)
-- [Yol Haritası (Roadmap)](../../ROADMAP.md)
-- [Katkı Rehberi (Contributing)](../../CONTRIBUTING.md)
-
-## Lisans
-
-[MIT Lisansı](../../LICENSE) ile açık kaynak olarak sunulmaktadır.
+[Bir cihaz sonucu bildir](https://github.com/salii15/poyraz-engine/issues/new?template=device_report.yml), [oyun örneği ekle](../share-a-game.md), [çevirileri geliştir](../internationalization.md) veya [özellik öner](https://github.com/salii15/poyraz-engine/issues/new?template=feature_request.yml). Yerel kontroller için `pnpm test` ve `pnpm build` çalıştır. Güvenlik bulguları için [özel bildirim yolunu](../../SECURITY.md) kullan.
