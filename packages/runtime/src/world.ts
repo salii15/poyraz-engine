@@ -15,6 +15,7 @@ import {
   type XRManager,
 } from '@platform/engine'
 import { defaultXR } from './xr.ts'
+import { hudChanged } from './hudDiff.ts'
 import type { Entity, Level } from './format'
 import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
@@ -132,7 +133,7 @@ export class World implements GameModule {
   selected = ''
   editing: boolean
   dragBlocked = false
-  private last = ''
+  private last?: Hud
   round: Round
   level: Level
   stick = { x: 0, z: 0 }
@@ -672,10 +673,9 @@ export class World implements GameModule {
       status: r.status,
       boost: r.boosted > 0,
     }
-    const key = JSON.stringify(hud)
-    if (key !== this.last) {
+    if (hudChanged(this.last, hud)) {
       this.onHud?.(hud)
-      this.last = key
+      this.last = hud
     }
   }
   render(alpha: number) {

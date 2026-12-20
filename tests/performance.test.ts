@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ActionState } from '../packages/engine/src/input.ts'
 import { FrameMetrics } from '../packages/engine/src/metrics.ts'
+import { hudChanged, type HudLike } from '../packages/runtime/src/hudDiff.ts'
 
 test('ActionState performs O(1) reference-counted multi-key action lookups without drift', () => {
   const state = new ActionState({
@@ -52,4 +53,25 @@ test('FrameMetrics computes rolling avgMs, p95Ms, and over-budget counts with ri
 
   metrics.reset()
   assert.equal(metrics.snapshot().samples, 0)
+})
+
+test('hudChanged detects scalar, inventory, and instrument changes without JSON serialization', () => {
+  const base: HudLike = {
+    health: 100,
+    inventory: { key: 1 },
+    instruments: { speed: '42 km/h', heading: '090°' },
+    driving: false,
+    speed: 0,
+    nearby: false,
+    score: 2,
+    status: 'playing',
+    locked: false,
+    boost: false,
+    message: '',
+  }
+  assert.equal(hudChanged(undefined, base), true)
+  assert.equal(hudChanged(base, { ...base, inventory: { key: 1 }, instruments: { speed: '42 km/h', heading: '090°' } }), false)
+  assert.equal(hudChanged(base, { ...base, score: 3 }), true)
+  assert.equal(hudChanged(base, { ...base, inventory: { key: 2 } }), true)
+  assert.equal(hudChanged(base, { ...base, instruments: { speed: '45 km/h', heading: '090°' } }), true)
 })
