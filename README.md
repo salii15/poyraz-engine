@@ -242,6 +242,7 @@ poyraz-engine/
 | --- | --- |
 | [WebXR (AR & VR) Guide](docs/xr-ar-vr.md) | Room-scale VR, tabletop AR passthrough, hit-testing, locomotion, and desktop XR preview |
 | [Internationalization (i18n) Guide](docs/internationalization.md) | Default English setup, switching languages, adding new locales, and game localization API |
+| [Accessibility Guide (WCAG 2.1 AA)](docs/accessibility.md) | Keyboard navigation, focus rings, ARIA live regions, reduced motion, and XR comfort |
 | [Usage Examples & Recipes](docs/examples.md) | Runnable TypeScript patterns for games, XR, terrain, vehicles, and `.poygame` packaging |
 | [Project Roadmap](ROADMAP.md) | Detailed technical & community milestones from v0.2 to v1.0 |
 | [Contributing Guide](CONTRIBUTING.md) | Local dev setup, PR workflow, coding standards, and good first issues |

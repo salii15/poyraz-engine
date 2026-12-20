@@ -20,6 +20,7 @@ import {
   ScanEye,
 } from 'lucide-react'
 import { LanguagePicker, useI18n } from './i18n'
+import { LiveStatus } from './a11y'
 import './player.css'
 import './xr.css'
 import { GameWidgets } from './widgets'
@@ -155,6 +156,23 @@ function ScenePlayer({ level, close }: PlayProps) {
           if (game)
             game.target = game.ground(game.ray(e.currentTarget, e.clientX, e.clientY)) ?? undefined
         }}
+      />
+      <LiveStatus
+        politeness={error ? 'assertive' : 'polite'}
+        message={
+          error ||
+          (ended
+            ? hud?.status === 'won'
+              ? t('player.won')
+              : t('player.gameOver')
+            : pause
+              ? t('player.paused')
+              : xrState?.activeMode === 'vr'
+                ? t('xr.activeVR')
+                : xrState?.activeMode === 'ar'
+                  ? t('xr.activeAR')
+                  : hud?.message || '')
+        }
       />
       <div className="pz-hud" style={{ flexDirection: ui?.right ? 'row-reverse' : 'row' }}>
         <strong
