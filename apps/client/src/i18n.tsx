@@ -254,6 +254,15 @@ const uiCatalogs: Record<Locale, Messages> = {
     'xr.help':
       'Exported .poygame scenes automatically expose Enter VR and Enter AR buttons on compatible headsets (Meta Quest, Apple Vision Pro, Android XR, or desktop WebXR emulators).',
     'clear': 'Clear',
+    'a11y.skipToViewport': 'Skip to 3D viewport',
+    'quick.placeholder': 'Search commands, objects, or scenes',
+    'quick.search': 'Quick search',
+    'quick.close': 'Close',
+    'quick.results': 'Search results',
+    'quick.resultsCount': '{count} results available',
+    'quick.empty': 'No results found. Try an object name or action.',
+    'quick.navigate': 'Navigate',
+    'quick.select': 'Select',
   },
   tr: {
     'app.title.studio': 'Poyraz Studio',
@@ -490,6 +499,15 @@ const uiCatalogs: Record<Locale, Messages> = {
     'xr.help':
       'Dışa aktarılan .poygame sahneleri uyumlu başlıklarda (Meta Quest, Apple Vision Pro, Android XR veya WebXR emülatörleri) VR Başlat ve AR Başlat düğmelerini otomatik gösterir.',
     'clear': 'Temizle',
+    'a11y.skipToViewport': '3B sahne görünümüne atla',
+    'quick.placeholder': 'Komut, nesne veya sahne ara',
+    'quick.search': 'Hızlı ara',
+    'quick.close': 'Kapat',
+    'quick.results': 'Arama sonuçları',
+    'quick.resultsCount': '{count} sonuç bulundu',
+    'quick.empty': 'Sonuç bulunamadı. Nesne adını veya yapmak istediğin işlemi ara.',
+    'quick.navigate': 'Gezin',
+    'quick.select': 'Seç',
   },
   es: {
     'app.title.studio': 'Poyraz Studio',
@@ -726,6 +744,15 @@ const uiCatalogs: Record<Locale, Messages> = {
     'xr.help':
       'Las escenas .poygame exportadas muestran automáticamente los botones Entrar en VR y Entrar en AR en visores compatibles (Meta Quest, Vision Pro, Android XR o emuladores WebXR).',
     'clear': 'Limpiar',
+    'a11y.skipToViewport': 'Saltar a la vista 3D',
+    'quick.placeholder': 'Buscar comandos, objetos o escenas',
+    'quick.search': 'Búsqueda rápida',
+    'quick.close': 'Cerrar',
+    'quick.results': 'Resultados de búsqueda',
+    'quick.resultsCount': '{count} resultados disponibles',
+    'quick.empty': 'No se encontraron resultados. Prueba con un objeto o acción.',
+    'quick.navigate': 'Navegar',
+    'quick.select': 'Seleccionar',
   },
   de: {
     'app.title.studio': 'Poyraz Studio',
