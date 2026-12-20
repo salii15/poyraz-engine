@@ -2,6 +2,8 @@
 
 [Overview](README.md) · [Türkçe yol haritası](docs/i18n/ROADMAP.tr.md) · [Changelog](CHANGELOG.md) · [Suggest a change](https://github.com/salii15/poyraz-engine/issues/new?template=feature_request.yml)
 
+![Poyraz roadmap from browser editing to cross-device play, optional AI-assisted creation and community publishing](docs/assets/roadmap-en.jpg)
+
 **The goal** is to make a game on one device, hand it to someone on another, and let them build on it with permission. Studio and Arcade share a game format today. The longer-term plan brings optional AI creation, a community library and cross-device play into the same platform.
 
 Imagine a teacher describing a two-point treasure hunt on a tablet. A student moves the objects in Studio, checks the game on a phone and publishes a playable link. Another class forks the level with the original credits attached. The [two-point game](docs/first-game.md) already works with a manual edit and a file transfer. Prompting, public links and online remixing are future work.

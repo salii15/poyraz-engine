@@ -6,7 +6,7 @@
 
 [English](../../README.md) · **Türkçe** · [Español](README.es.md)
 
-[15 örnek oyun](../../examples/README.md) · [Yol haritası](ROADMAP.tr.md) · [Katkı rehberi](../../CONTRIBUTING.md) · [MIT lisansı](../../LICENSE)
+[15 örnek oyun](../../examples/README.md) · [Yol haritası](#bugün-ve-gelecek) · [Katkı rehberi](../../CONTRIBUTING.md) · [MIT lisansı](../../LICENSE)
 
 </div>
 
@@ -20,6 +20,16 @@ Poyraz Studio’da bir sahne kurabilir, oyun kurallarını görsel olarak düzen
 | [Poyraz 07 projesi](../../examples/Poyraz-07.poyproj) | [Oynanabilir paket](../../examples/Poyraz-07.poygame) |
 
 *Kapak bir konsept çizimidir. Tablodaki görüntüler çalışan projeden alındı. Sağ sütunda tarayıcının dokunmatik ekran benzetimi kullanıldı.*
+
+## Bugün ve gelecek
+
+![Poyraz Engine yol haritası. Bugün tarayıcıda oyun yapabilirsin. Sırada farklı cihazlarda oynama, ardından isteğe bağlı yapay zekâ desteğiyle oyun üretme ve toplulukla paylaşma var.](../assets/roadmap-tr.jpg)
+
+**Bugün** Studio’da oluşturduğun oyunu dosya olarak paylaşabilir, Arcade’de açıp oynayabilirsin. **Sıradaki adım** aynı oyunu bilgisayarda, telefonda, tablette ve uyumlu XR başlıklarında test etmek.
+
+**Hedefimiz** oyun üretimini ve toplulukta paylaşımı tek platformda birleştirmek. İstersen yapay zekâya fikrini anlatıp önerdiği sahneyi düzenleyebilecek, oyunu test edip bir bağlantıyla yayımlayabileceksin. Oyuncular kendi cihazlarında oyunu açabilecek, lisans izin veriyorsa kaynak göstererek yeni sürümler üretebilecek.
+
+[Ayrıntılı yol haritası](ROADMAP.tr.md) · [Cihaz testleri](../platforms.md) · [Yapay zekâ ve topluluk tasarımı](../creator-platform.md)
 
 ## Kurulum
 
@@ -47,13 +57,9 @@ Vite farklı bir port verirse bağlantılarda o portu kullan. Dil menüsünde al
 
 Oyun dosyasını paylaşmak için karşı tarafa `.poygame` gönder. Düzenlemeye izin veriyorsan proje dosyasını ve kullanım koşullarını da ekle. Tarayıcı verileri silinebilir. Kaynağı ayrıca yedekle.
 
-## Bugün ve gelecek
-
-**Bugün** Three.js ve TypeScript tabanlı motorda arazi, fizik, hava, araçlar, materyaller, görsel Blueprint akışları, prefab’lar ve arayüz araçları var. Android ve iOS için Capacitor projeleri mevcut. WebXR oturumları cihaz ve tarayıcı desteğine bağlı. [Platform tablosu](../platforms.md) fiziksel test bekleyen alanları gösteriyor.
-
-**Hedefimiz** bilgisayarda, telefonda, tablette ve uyumlu başlıklarda aynı oyunlara tek bir platformdan erişmek. İsteyen kullanıcı oyun fikrini yapay zekâya anlatabilecek, önerilen sahneyi düzenleyip test edecek ve kendi onayıyla toplulukta yayımlayabilecek. Lisans izin verdiğinde başkaları da kaynağı belirterek oyundan yeni bir sürüm üretebilecek. Bu özellikler [yol haritasında](ROADMAP.tr.md).
-
 ## Türkçe teknik rehberler
+
+Three.js ve TypeScript tabanlı motorda arazi, fizik, hava, araçlar, materyaller, görsel Blueprint akışları, prefab’lar ve arayüz araçları var. Android ve iOS için Capacitor projeleri mevcut. WebXR oturumları cihaz ve tarayıcı desteğine bağlı.
 
 - [Studio ve kısayollar](../studio-guide.md) · [Panel düzenleri](../workspace-layouts.md) · [İçerik tarayıcısı](../content-browser.md)
 - [Oyun mekanikleri](../mechanics.md) · [Prefab sınıfları](../prefabs.md) · [Karakterler](../characters.md) · [Arayüz ve erozyon](../ui-and-erosion.md)

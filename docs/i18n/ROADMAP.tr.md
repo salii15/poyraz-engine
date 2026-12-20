@@ -2,6 +2,8 @@
 
 [Türkçe ana sayfa](README.tr.md) · [English roadmap](../../ROADMAP.md) · [Sürüm geçmişi](../../CHANGELOG.md)
 
+![Poyraz yol haritası. Tarayıcıda düzenleme, cihazlar arası oyun, yapay zekâ desteği ve toplulukta paylaşım.](../assets/roadmap-tr.jpg)
+
 **Hedef** bir oyunu bilgisayarda tasarlayıp telefonda oynayabilmek, tablette geliştirebilmek ve uyumlu bir başlıkta deneyebilmek. Oyunun sahibi isterse yapay zekâdan yardım alabilmeli ve ürettiği oyunu aynı platformdan toplulukla paylaşabilmeli.
 
 Örneğin bir öğretmen “Bir adada iki kristal toplayıp mor kapıya ulaştığımız bir oyun yap” diyebilecek. Öğrencisi kristallerin yerini değiştirip oyunu telefonda deneyecek. Başka bir sınıf, izin verilen sürümden yararlanarak kendi bölümünü oluşturabilecek. Bugün [iki puanlık oyunu](README.tr.md) elle düzenleyip dosya olarak paylaşmak mümkün.

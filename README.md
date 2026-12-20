@@ -10,7 +10,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![Three.js](https://img.shields.io/badge/Three.js-r187-222222?logo=three.js)](https://threejs.org/)
 
-[Make your first game](docs/first-game.md) · [Explore 15 examples](examples/README.md) · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+[Make your first game](docs/first-game.md) · [Explore 15 examples](examples/README.md) · [Roadmap](#where-poyraz-is-going) · [Contribute](CONTRIBUTING.md)
 
 **English** · [Türkçe](docs/i18n/README.tr.md) · [Español](docs/i18n/README.es.md)
 
@@ -26,6 +26,16 @@ Build a forest trail, change the rules and send a friend a game they can open in
 | [Poyraz 07 project](examples/Poyraz-07.poyproj) | [Poyraz 07 game](examples/Poyraz-07.poygame) |
 
 *These are browser captures. The right column uses touch emulation. The illustrated cover is concept art.*
+
+## Where Poyraz is going
+
+![Poyraz Engine roadmap. Today, build a game in the browser. Next, play across devices. Optional AI assistance is planned. The goal is to share and remix games with the community.](docs/assets/roadmap-en.jpg)
+
+**Today** you can edit a game in Studio, export it and share the file with another Arcade player. **Next** we want to verify that the same game works on computers, phones, tablets and compatible XR headsets.
+
+**Our goal** is one platform where you can describe a game to an optional AI assistant, edit the result, playtest it and publish a versioned link in a community library. Other players could open the game on their own devices and remix it with credit when the license permits. AI authoring, hosted publishing and cross-device sync are **planned**.
+
+[Full roadmap and milestones](ROADMAP.md) · [Device testing](docs/platforms.md) · [AI and community proposal](docs/creator-platform.md)
 
 ## Quick start
 
@@ -73,16 +83,6 @@ console.log(game.name, game.goal) // Crystal Valley 2
 ```
 
 The [engine](packages/engine) owns the clock, rendering loop, input and XR sessions. The [runtime](packages/runtime) defines levels and game behavior. [Studio and Arcade](apps/client) share both packages. These imports resolve within the pnpm workspace. See [TypeScript recipes](docs/examples.md) for a custom game loop and XR controls.
-
-## Where Poyraz is going
-
-Our goal is one place to **make, publish, play and remix games** from a computer, phone, tablet or compatible headset. The browser is the starting point. Today you can share files and contribute examples through GitHub.
-
-1. **Reach more devices.** Test the same package on real phones, tablets and headsets. Keep the 3D game playable on a regular screen when immersive mode is unavailable.
-2. **Create with optional AI.** Describe a game, inspect an editable draft, adjust the rules and playtest it before deciding what to share.
-3. **Publish to a community library.** Share a versioned play link, credit the creators and allow remixes when the license permits.
-
-AI authoring, hosted publishing and cross-device sync are **planned**. The [open roadmap](ROADMAP.md) gives each milestone a test and links to work you can take on now.
 
 ## Documentation
 

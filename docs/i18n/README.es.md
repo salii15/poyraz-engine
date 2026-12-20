@@ -6,7 +6,7 @@
 
 [English](../../README.md) · [Türkçe](README.tr.md) · **Español**
 
-[15 ejemplos](../../examples/README.md) · [Hoja de ruta](../../ROADMAP.md) · [Contribuir](../../CONTRIBUTING.md)
+[15 ejemplos](../../examples/README.md) · [Hoja de ruta](#plataformas-y-comunidad) · [Contribuir](../../CONTRIBUTING.md)
 
 </div>
 
@@ -16,6 +16,14 @@ Con **Poyraz Studio** puedes construir un escenario, ajustar sus reglas y export
 |:---:|:---:|
 | ![Isla de Crystal Valley con sus objetos y herramientas](../assets/crystal-studio.jpg) | ![El mismo juego con controles táctiles emulados en el navegador](../assets/island-touch.jpg) |
 | [Proyecto de Crystal Valley](../../examples/Crystal-Valley.poyproj) | [Juego de Crystal Valley](../../examples/Crystal-Valley.poygame) |
+
+## Plataformas y comunidad
+
+![Hoja de ruta de Poyraz Engine. Hoy se crea en el navegador. Los próximos objetivos son jugar en varios dispositivos, crear con ayuda opcional de IA y compartir y adaptar juegos en comunidad.](../assets/roadmap-es.jpg)
+
+El motor usa Three.js y TypeScript e incluye herramientas para terrenos, físicas, vehículos, materiales y reglas visuales. Hay proyectos de Capacitor para Android e iOS. La disponibilidad de las sesiones WebXR depende del dispositivo y del navegador. Consulta la [matriz de pruebas](../platforms.md).
+
+Hoy puedes [compartir un juego](../share-a-game.md) mediante archivos y GitHub. La [hoja de ruta](../../ROADMAP.md) propone crear juegos con ayuda opcional de IA, publicar versiones en una biblioteca comunitaria y adaptarlas con permiso de sus autores. Estas funciones están en fase de diseño.
 
 ## Inicio rápido
 
@@ -34,11 +42,5 @@ Abre [Studio](http://localhost:5173/?lang=es), [Arcade](http://localhost:5173/?p
 2. En **World & XR → Game Settings → Target score** cambia 5 por 2 y pulsa Intro.
 3. Guarda el proyecto editable. Selecciona **Exportar → Download Package** para descargar el archivo `.poygame`.
 4. En Arcade elige **Abrir paquete de juego**. Comprueba que el marcador empieza en **0 / 2**. Consigue dos puntos y alcanza el portal morado.
-
-## Plataformas y comunidad
-
-El motor usa Three.js y TypeScript e incluye herramientas para terrenos, físicas, vehículos, materiales y reglas visuales. Hay proyectos de Capacitor para Android e iOS. La disponibilidad de las sesiones WebXR depende del dispositivo y del navegador. Consulta la [matriz de pruebas](../platforms.md).
-
-Hoy puedes [compartir un juego](../share-a-game.md) mediante archivos y GitHub. La [hoja de ruta](../../ROADMAP.md) propone crear juegos con ayuda opcional de IA, publicar versiones en una biblioteca comunitaria y adaptarlas con permiso de sus autores. Estas funciones están en fase de diseño.
 
 [Primer juego](../first-game.md) · [Guía WebXR](../xr-ar-vr.md) · [Idiomas](../internationalization.md) · [Ejemplos en TypeScript](../examples.md) · [Licencia MIT](../../LICENSE)
