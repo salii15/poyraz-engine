@@ -470,6 +470,38 @@ export function checkPlayable(p: Level) {
 }
 
 const limit = 24 * 1024 * 1024
+const MAX_JSON_DEPTH = 32
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+export function timingSafeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a[i]! ^ b[i]!
+  return diff === 0
+}
+
+function assertSafeObjectGraph(value: unknown, depth = 0): void {
+  if (depth > MAX_JSON_DEPTH) throw Error('Package structure exceeds maximum nesting depth.')
+  if (value === null || typeof value !== 'object') return
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) assertSafeObjectGraph(value[i], depth + 1)
+    return
+  }
+  for (const key of Object.keys(value)) {
+    if (FORBIDDEN_KEYS.has(key)) throw Error('Package contains forbidden object key.')
+    assertSafeObjectGraph((value as Record<string, unknown>)[key], depth + 1)
+  }
+}
+
+export function safeJsonParse(raw: string): unknown {
+  const parsed = JSON.parse(raw, (key, value: unknown) => {
+    if (FORBIDDEN_KEYS.has(key)) throw Error('Package contains forbidden object key.')
+    return value
+  }) as unknown
+  assertSafeObjectGraph(parsed)
+  return parsed
+}
+
 async function pack(magic: string, data: unknown) {
   const body = new TextEncoder().encode(JSON.stringify(data))
   if (body.length + 36 > limit) throw Error('Paket boyutu 24 MiB sınırını aşıyor.')
@@ -556,9 +588,9 @@ async function read(file: Blob, magic: string) {
     )
   const body = bytes.slice(36)
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', body))
-  if (sum.some((v, i) => bytes[i + 4] !== v)) throw Error('Paket bozuk veya eksik.')
+  if (!timingSafeEqualBytes(sum, bytes.subarray(4, 36))) throw Error('Paket bozuk veya eksik.')
   try {
-    return JSON.parse(decode.decode(body)) as unknown
+    return safeJsonParse(decode.decode(body))
   } catch {
     throw Error('Paket içeriği geçersiz.')
   }
