@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./i18n": "./src/i18n.ts",
+    "./metrics": "./src/metrics.ts",
     "./xr": "./src/xr.ts"
   },
   "peerDependencies": {

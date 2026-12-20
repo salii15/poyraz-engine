@@ -3,14 +3,18 @@ import { FixedClock } from './clock'
 import { Input, type Actions } from './input'
 import { releaseTree, loadGLB } from './resources'
 import { t } from './i18n.ts'
+import { FrameMetrics } from './metrics.ts'
 import { XRManager, type XRLocomotionFrame } from './xr.ts'
 
 export type { Actions }
 export * from './i18n.ts'
+export * from './metrics.ts'
 export * from './xr.ts'
 export type Quality = 'low' | 'auto' | 'high'
 export interface FrameStats {
   fps: number
+  frameMs?: number
+  p95Ms?: number
   width: number
   height: number
   calls: number
@@ -46,6 +50,7 @@ type Hooks = {
 }
 export class Engine {
   private readonly clock = new FixedClock()
+  private readonly metrics = new FrameMetrics()
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
   readonly xr: XRManager
@@ -148,6 +153,7 @@ export class Engine {
     if (next === this.running) return
     this.running = next
     this.clock.reset()
+    this.metrics.reset()
     this.input.reset()
     this.frames = 0
     this.lastSample = performance.now()
@@ -180,6 +186,7 @@ export class Engine {
   private frame = (now: number, xrFrame?: XRFrame) => {
     if (!this.running) return
     try {
+      this.metrics.record(now)
       const alpha = this.clock.advance(now, (dt) => {
         const motion = this.xr.updateFrame(dt, xrFrame)
         if (motion) this.game.onXRInput?.(motion, dt)
@@ -191,8 +198,11 @@ export class Engine {
       if (now - this.lastSample >= 600) {
         const { calls, triangles } = this.renderer.info.render
         const { width, height } = this.canvas
+        const timing = this.metrics.snapshot()
         this.hooks.stats({
           fps: Math.round(((this.frames - 1) * 1000) / (now - this.lastSample)),
+          frameMs: timing.avgMs,
+          p95Ms: timing.p95Ms,
           width,
           height,
           calls,

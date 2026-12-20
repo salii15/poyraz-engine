@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ActionState } from '../packages/engine/src/input.ts'
+import { FrameMetrics } from '../packages/engine/src/metrics.ts'
 
 test('ActionState performs O(1) reference-counted multi-key action lookups without drift', () => {
   const state = new ActionState({
@@ -29,4 +30,26 @@ test('ActionState performs O(1) reference-counted multi-key action lookups witho
   assert.equal(state.held('up'), true)
   state.reset()
   assert.equal(state.held('up'), false)
+})
+
+test('FrameMetrics computes rolling avgMs, p95Ms, and over-budget counts with ring-buffer wraparound', () => {
+  const metrics = new FrameMetrics(20, 16.67)
+  let t = 1000
+  metrics.record(t)
+  // 19 normal 16ms frames + 1 spike of 40ms
+  for (let i = 0; i < 19; i++) {
+    t += 16
+    metrics.record(t)
+  }
+  t += 40
+  metrics.record(t)
+
+  const snap = metrics.snapshot()
+  assert.equal(snap.samples, 20)
+  assert.equal(snap.overBudget, 1)
+  assert.equal(snap.p95Ms, 40)
+  assert.ok(snap.avgMs > 16 && snap.avgMs < 18)
+
+  metrics.reset()
+  assert.equal(metrics.snapshot().samples, 0)
 })
