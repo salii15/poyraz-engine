@@ -84,3 +84,54 @@ export async function loadGLB(url: string, signal: AbortSignal, maxBytes = MAX_G
   }
   return scene
 }
+
+/**
+ * Bounded LRU cache for parsed 3D object templates with automatic GPU eviction.
+ * Callers receive cloned instances so shared templates avoid redundant network/parse overhead.
+ */
+export class AssetCache<T extends Object3D = Object3D> {
+  private readonly maxEntries: number
+  private readonly store = new Map<string, T>()
+
+  constructor(maxEntries = 16) {
+    this.maxEntries = Math.max(1, maxEntries)
+  }
+
+  get size(): number {
+    return this.store.size
+  }
+
+  has(key: string): boolean {
+    return this.store.has(key)
+  }
+
+  get(key: string): T | undefined {
+    const existing = this.store.get(key)
+    if (!existing) return undefined
+    // Promote to most-recently-used
+    this.store.delete(key)
+    this.store.set(key, existing)
+    return existing.clone(true) as T
+  }
+
+  set(key: string, asset: T) {
+    if (this.store.has(key)) {
+      const prev = this.store.get(key)!
+      this.store.delete(key)
+      if (prev !== asset) releaseTree(prev)
+    } else if (this.store.size >= this.maxEntries) {
+      const oldestKey = this.store.keys().next().value
+      if (oldestKey !== undefined) {
+        const evicted = this.store.get(oldestKey)!
+        this.store.delete(oldestKey)
+        releaseTree(evicted)
+      }
+    }
+    this.store.set(key, asset)
+  }
+
+  clear() {
+    for (const asset of this.store.values()) releaseTree(asset)
+    this.store.clear()
+  }
+}
