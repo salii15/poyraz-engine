@@ -34,7 +34,7 @@ test('training entry, missed hook, gear up and excessive sink', () => {
   s.finalApproach(false)
   s.hook = false
   run(s, 13)
-  assert.equal(s.notice, 'Pas geçiş')
+  assert.equal(s.notice, 'Go-around')
   assert.equal(s.phase, 'flight')
   s.finalApproach(false)
   s.gear = false
@@ -48,7 +48,7 @@ test('training entry, missed hook, gear up and excessive sink', () => {
   hard.y = hard.surface + 0.01
   hard.climb = -0.3
   hard.step(0.01)
-  assert.equal(hard.notice, 'Sert iniş')
+  assert.equal(hard.notice, 'Hard landing')
   assert.equal(cableCrossing(99, 95, -7), 1)
   assert.equal(cableCrossing(99, 95, 6), 0)
 })

@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Activity,
+  AlertTriangle,
+  Anchor,
   Camera,
   CloudRain,
   Volume2,
   VolumeX,
   RotateCcw,
   PlaneTakeoff,
+  PlaneLanding,
   Pause,
   Play,
   X,
   Navigation,
   Compass,
+  Settings2,
 } from 'lucide-react'
 import { theatre, views, fronts } from '@platform/runtime/carrier'
 import { Sortie } from '@platform/runtime/flight'
@@ -26,15 +31,15 @@ function spawn(c: CarrierConfig) {
 }
 const mobile =
   matchMedia('(pointer:coarse)').matches || new URLSearchParams(location.search).has('eco')
-const label = ['Sağanak', 'Fırtına', 'Açık']
-const phase = {
-  ready: 'Kalkışa hazır',
-  launch: 'Kalkış',
-  flight: 'Serbest uçuş',
-  rollout: 'Teker koydu',
-  arrest: 'Tel yakalandı',
-  parked: 'İniş tamamlandı',
-  lost: 'Uçuş sona erdi',
+const weatherLabels = ['Squall', 'Storm', 'Clear']
+const phaseLabels = {
+  ready: 'Ready for launch',
+  launch: 'Catapult launch',
+  flight: 'Free flight · 6-DOF',
+  rollout: 'Touchdown',
+  arrest: 'Wire arrested',
+  parked: 'Landing complete',
+  lost: 'Sortie ended',
 }
 function state(s: Sortie) {
   return {
@@ -54,6 +59,7 @@ function state(s: Sortie) {
     power: Math.round(s.power * 100),
     range: Math.round(Math.hypot(s.x, s.z)),
     bearing: Math.atan2(-s.x, s.z) - s.heading,
+    sixDof: s.sixDof,
   }
 }
 export function Carrier({
@@ -74,6 +80,7 @@ export function Carrier({
     weather: config.weather,
     pause: false,
     hide: false,
+    telemetry: !mobile,
   })
   const [options, set] = useState(settings.current)
   function update(change: Partial<typeof options>) {
@@ -103,6 +110,7 @@ export function Carrier({
     const o = settings.current
     if (code === 'KeyP' || code === 'Escape') togglePause()
     if (code === 'KeyH') update({ hide: !o.hide })
+    if (code === 'KeyI') update({ telemetry: !o.telemetry })
     if (code === 'KeyC') update({ camera: (o.camera + 1) % views.length })
     if (code === 'KeyV') update({ weather: (o.weather + 1) % fronts.length })
     if (code === 'KeyR') {
@@ -169,6 +177,7 @@ export function Carrier({
             k('KeyD') - k('KeyA') || k('ArrowRight') - k('ArrowLeft'),
             k('ArrowUp') - k('ArrowDown'),
             k('KeyW') - k('KeyS'),
+            k('KeyE') - k('KeyQ'),
           )
           dt -= step
         }
@@ -221,6 +230,7 @@ export function Carrier({
   const flight = hud.phase === 'flight',
     lost = hud.phase === 'lost',
     landed = hud.phase === 'parked'
+  const dof = hud.sixDof
   function pad(key: string, name: string) {
     return (
       <button
@@ -239,7 +249,7 @@ export function Carrier({
     <main className="sortie" data-phase={hud.phase} data-profile={low ? 'eco' : 'full'}>
       <canvas
         ref={canvas}
-        aria-label="Poyraz 07 uçuş güvertesi"
+        aria-label="Poyraz 07 flight deck"
         onClick={() => {
           if (options.hide) update({ hide: false })
         }}
@@ -259,50 +269,107 @@ export function Carrier({
               <small>
                 {hud.returning
                   ? hud.final
-                    ? 'Son yaklaşma'
-                    : 'Gemiye dönüş'
+                    ? 'Final approach'
+                    : 'Returning to carrier'
                   : hud.circuit
-                    ? 'Otomatik tur'
-                    : hud.notice || phase[hud.phase]}
+                    ? 'Autopilot orbit'
+                    : hud.notice || phaseLabels[hud.phase]}
               </small>
             </section>
             <nav>
-              <button aria-label="Kamera" onClick={() => action('KeyC')}>
-                <Camera />
+              <button aria-label="Camera" onClick={() => action('KeyC')}>
+                <Camera aria-hidden="true" />
                 {views[options.camera]}
               </button>
-              <button aria-label="Hava" onClick={() => action('KeyV')}>
-                <CloudRain />
-                <span>{label[options.weather]}</span>
-              </button>
-              <button aria-label="Ses" onClick={toggleAudio}>
-                {sound ? <Volume2 /> : <VolumeX />}
-              </button>
-              <button aria-label="Yeniden başlat" onClick={() => action('KeyR')}>
-                <RotateCcw />
-              </button>
-              <button aria-label="Duraklat" onClick={togglePause}>
-                {options.pause ? <Play /> : <Pause />}
+              <button aria-label="Weather" onClick={() => action('KeyV')}>
+                <CloudRain aria-hidden="true" />
+                <span>{weatherLabels[options.weather]}</span>
               </button>
               <button
-                aria-label={close ? 'Oyundan çık' : "Arcade'e dön"}
+                aria-label="6-DOF Telemetry"
+                title="Toggle 6-Axis Telemetry (I)"
+                aria-pressed={options.telemetry}
+                onClick={() => action('KeyI')}
+              >
+                <Activity aria-hidden="true" />
+                <span>6-DOF</span>
+              </button>
+              <button aria-label="Audio" onClick={toggleAudio}>
+                {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+              </button>
+              <button aria-label="Restart" onClick={() => action('KeyR')}>
+                <RotateCcw aria-hidden="true" />
+              </button>
+              <button aria-label="Pause" onClick={togglePause}>
+                {options.pause ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+              </button>
+              <button
+                aria-label={close ? 'Exit game' : 'Back to Arcade'}
                 onClick={close ?? (() => (location.search = '?player'))}
               >
-                <X />
+                <X aria-hidden="true" />
               </button>
             </nav>
           </header>
           {options.camera === 2 && <div className="sight">─ ⊕ ─</div>}
+          {options.telemetry && (
+            <aside className="sixdof-hud" aria-label="6-DOF flight telemetry">
+              <div className="sixdof-title">
+                <Activity size={13} aria-hidden="true" />
+                <span>6-DOF TELEMETRY</span>
+                {dof.stall && (
+                  <b className="warn">
+                    <AlertTriangle size={12} aria-hidden="true" /> STALL
+                  </b>
+                )}
+                {dof.overspeed && <b className="warn">OVERSPEED</b>}
+              </div>
+              <div className="sixdof-grid">
+                <span>MACH</span>
+                <b>{dof.mach.toFixed(2)}</b>
+                <span>G-LOAD</span>
+                <b>{dof.gLoad.toFixed(1)} G</b>
+                <span>AoA α</span>
+                <b>{dof.alphaDeg.toFixed(1)}°</b>
+                <span>SLIP β</span>
+                <b>{dof.betaDeg.toFixed(1)}°</b>
+                <span>V/S</span>
+                <b>{dof.verticalSpeedFpm} fpm</b>
+                <span>GE</span>
+                <b>{Math.round(dof.groundEffect * 100)}%</b>
+              </div>
+              <div className="sixdof-axes">
+                <div>
+                  <small>ROTATION (R / P / Y)</small>
+                  <code>
+                    {dof.rollDeg.toFixed(0)}° · {dof.pitchDeg.toFixed(0)}° · {dof.yawDeg}°
+                  </code>
+                  <code>
+                    p:{dof.rollRateDegS.toFixed(0)} q:{dof.pitchRateDegS.toFixed(0)} r:{dof.yawRateDegS.toFixed(0)} °/s
+                  </code>
+                </div>
+                <div>
+                  <small>ACCEL (SURGE / SWAY / HEAVE)</small>
+                  <code>
+                    ax:{dof.ax.toFixed(1)} ay:{dof.ay.toFixed(1)} az:{dof.az.toFixed(1)} m/s²
+                  </code>
+                </div>
+              </div>
+            </aside>
+          )}
           {flight && (
             <div className="landing">
               <button aria-pressed={hud.returning} onClick={() => action('KeyL')}>
-                {hud.returning ? 'Yardımı bırak' : 'İniş yardımı'}
+                <PlaneLanding size={14} aria-hidden="true" />
+                {hud.returning ? 'Cancel assist' : 'Landing assist'}
               </button>
               <button aria-pressed={hud.gear} onClick={() => action('KeyG')}>
-                Takım
+                <Settings2 size={14} aria-hidden="true" />
+                Gear
               </button>
               <button aria-pressed={hud.hook} onClick={() => action('KeyK')}>
-                Kanca
+                <Anchor size={14} aria-hidden="true" />
+                Hook
               </button>
             </div>
           )}
@@ -310,25 +377,26 @@ export function Carrier({
             <div className="home">
               <Navigation style={{ transform: 'rotate(' + (hud.bearing - Math.PI / 4) + 'rad)' }} />{' '}
               {hud.gear && hud.range < 850
-                ? 'Hat ' + hud.cross + ' m · Süzülüş ' + hud.error + ' m'
+                ? 'Lineup ' + hud.cross + ' m · Glide ' + hud.error + ' m'
                 : 'CV 07 · ' + hud.range + ' m'}
             </div>
           )}
           {hud.phase === 'ready' && (
             <button className="train" onClick={() => action('KeyT')}>
-              İniş eğitimi
+              <PlaneLanding size={15} aria-hidden="true" />
+              Landing training
             </button>
           )}
           {landed && (
             <div className="caught">
-              <strong>İniş tamamlandı · Tel {hud.wire}</strong>
-              <button onClick={() => action('KeyR')}>Yeni uçuş</button>
+              <strong>Landing complete · Wire {hud.wire}</strong>
+              <button onClick={() => action('KeyR')}>New sortie</button>
             </div>
           )}
           <footer>
             <div className="tapes">
               {[
-                [hud.speed, 'KT'],
+                [dof.iasKnots || hud.speed, 'KT'],
                 [hud.alt, 'M'],
                 [String(hud.hdg).padStart(3, '0'), '°'],
                 [hud.power, '%'],
@@ -341,20 +409,20 @@ export function Carrier({
             </div>
             {!options.pause && hud.phase === 'ready' && (
               <button className="launch" onClick={() => action('Space')}>
-                <PlaneTakeoff />
-                Kalkış <kbd>BOŞLUK</kbd>
+                <PlaneTakeoff aria-hidden="true" />
+                Launch <kbd>SPACE</kbd>
               </button>
             )}
             {flight && (
               <button className="orbit" aria-pressed={hud.circuit} onClick={() => action('KeyO')}>
-                <Compass />
-                {hud.circuit ? 'Elle uç' : 'Gemi turu'}
+                <Compass aria-hidden="true" />
+                {hud.circuit ? 'Manual flight' : 'Carrier orbit'}
               </button>
             )}
             <aside>
               {flight
-                ? 'A D Yatış · ↑ ↓ Tırman / dal · L İniş'
-                : 'C  Kamera  ·  V  Hava  ·  H  Arayüz'}
+                ? 'A/D Roll · ↑/↓ Pitch · Q/E Yaw · W/S Throttle · L Land · I 6-DOF'
+                : 'C Camera · V Weather · I 6-DOF · H Hide HUD'}
             </aside>
           </footer>
           {flight && low && (
@@ -366,16 +434,16 @@ export function Carrier({
                 {pad('ArrowDown', '▼')}
               </div>
               <section>
-                {pad('KeyW', 'Gaz +')}
-                {pad('KeyS', 'Gaz −')}
+                {pad('KeyW', 'Thr +')}
+                {pad('KeyS', 'Thr −')}
               </section>
             </div>
           )}
           {(lost || options.pause) && (
             <div className="hold">
-              <h2>{options.pause ? 'Duraklatıldı' : hud.notice || 'Uçuş sona erdi'}</h2>
+              <h2>{options.pause ? 'Paused' : hud.notice || 'Sortie ended'}</h2>
               <button onClick={() => action(options.pause ? 'KeyP' : 'KeyR')}>
-                {options.pause ? 'Devam et' : 'Güverteye dön'}
+                {options.pause ? 'Resume' : 'Return to deck'}
               </button>
             </div>
           )}

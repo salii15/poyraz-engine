@@ -11,6 +11,7 @@
     "./carrierCrew": "./src/carrier/crew.ts",
     "./carrier": "./src/carrier/scene.ts",
     "./flight": "./src/carrier/flight.ts",
+    "./flight6dof": "./src/flight6dof.ts",
     "./sound": "./src/sound.ts",
     "./soundscape": "./src/soundscape.ts",
     "./ocean": "./src/ocean.ts",

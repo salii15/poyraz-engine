@@ -1,5 +1,10 @@
 import { inbound, follow, cableCrossing, runway, slope, type Leg } from './recovery.ts'
 import { harmonics, waveHeight, waters } from '../ocean.ts'
+import {
+  groundEffectFactor,
+  isaAtmosphere,
+  type SixDofTelemetry,
+} from '../flight6dof.ts'
 export const bands = harmonics({ ...waters.ocean, length: 82, direction: 217 })
 export const deckHeight = 18
 export const shipSpeed = 8
@@ -42,7 +47,81 @@ export class Sortie {
   legs: Leg[] = []
   remaining = 0
   notice = ''
+  slip = 0
+  sixDof: SixDofTelemetry = {
+    iasKnots: 0,
+    tasKnots: 0,
+    mach: 0,
+    altitudeMeters: deckHeight,
+    verticalSpeedFpm: 0,
+    alphaDeg: 0,
+    betaDeg: 0,
+    gLoad: 1,
+    rollDeg: 0,
+    pitchDeg: 0,
+    yawDeg: 0,
+    rollRateDegS: 0,
+    pitchRateDegS: 0,
+    yawRateDegS: 0,
+    ax: 0,
+    ay: 0,
+    az: 9.81,
+    groundEffect: 0.48,
+    airDensity: 1.225,
+    stall: false,
+    overspeed: false,
+  }
   private stopRate = 0
+  private updateTelemetry(
+    dt: number,
+    prevSpeed: number,
+    prevBank: number,
+    prevClimb: number,
+    prevHeading: number,
+    loadFactor: number,
+    stallFactor: number,
+  ) {
+    const safeDt = Math.max(1e-4, dt)
+    const atm = isaAtmosphere(this.y)
+    const hAgl = Math.max(0, this.y - (Math.abs(this.x) < 40 && Math.abs(this.z) < 160 ? this.surface : 0))
+    const ge = groundEffectFactor(hAgl, 11.4)
+    const radToDeg = 180 / Math.PI
+    const pRate = (this.bank - prevBank) / safeDt
+    const qRate = (this.climb - prevClimb) / safeDt
+    const rRate = angle(this.heading - prevHeading) / safeDt
+    const surgeAccel = (this.speed - prevSpeed) / safeDt
+    const swayAccel = -this.slip * Math.max(12, this.speed) * 0.65
+    const heaveAccel = loadFactor * 9.80665
+    const mach = this.speed / atm.speedOfSound
+    const alphaRad =
+      this.phase === 'flight'
+        ? clamp(0.045 + (loadFactor - 1) * 0.085 + stallFactor * 0.24 + (this.gear ? 0.035 : 0), -0.25, 0.55)
+        : 0
+    const climbRate = this.speed * Math.sin(this.climb)
+    this.sixDof = {
+      iasKnots: Math.round(this.speed * Math.sqrt(atm.density / 1.225) * 1.94384449),
+      tasKnots: Math.round(this.speed * 1.94384449),
+      mach: Math.round(mach * 100) / 100,
+      altitudeMeters: Math.round(this.y),
+      verticalSpeedFpm: Math.round(climbRate * 196.8504),
+      alphaDeg: Math.round(alphaRad * radToDeg * 10) / 10,
+      betaDeg: Math.round(this.slip * radToDeg * 10) / 10,
+      gLoad: Math.round(loadFactor * 10) / 10,
+      rollDeg: Math.round(this.bank * radToDeg * 10) / 10,
+      pitchDeg: Math.round((this.climb + alphaRad * 0.35) * radToDeg * 10) / 10,
+      yawDeg: Math.round(((this.heading * radToDeg) % 360 + 360) % 360),
+      rollRateDegS: Math.round(pRate * radToDeg * 10) / 10,
+      pitchRateDegS: Math.round(qRate * radToDeg * 10) / 10,
+      yawRateDegS: Math.round(rRate * radToDeg * 10) / 10,
+      ax: Math.round(surgeAccel * 100) / 100,
+      ay: Math.round(swayAccel * 100) / 100,
+      az: Math.round(heaveAccel * 100) / 100,
+      groundEffect: Math.round(ge * 100) / 100,
+      airDensity: Math.round(atm.density * 1000) / 1000,
+      stall: stallFactor > 0.15 && this.phase === 'flight',
+      overspeed: mach > 0.92,
+    }
+  }
   get surface() {
     const m = deckMotion(this.time, this.waveGain)
     return deckHeight + m.heave + this.x * Math.tan(m.roll) - this.z * Math.tan(m.pitch)
@@ -88,7 +167,7 @@ export class Sortie {
   private goAround() {
     this.release()
     this.phase = 'flight'
-    this.notice = 'Pas geçiş'
+    this.notice = 'Go-around'
     this.airborne = 1
     this.power = 1
     this.climb = 0.16
@@ -117,7 +196,7 @@ export class Sortie {
   private contact(previous: number, dt: number) {
     if (this.y <= 1) {
       this.phase = 'lost'
-      this.notice = 'Suya temas'
+      this.notice = 'Water impact'
       return
     }
     if (Math.abs(this.x) > 34 || Math.abs(this.z) > 150) return
@@ -137,10 +216,10 @@ export class Sortie {
     ) {
       this.phase = 'lost'
       this.notice = !this.gear
-        ? 'İniş takımı kapalı'
+        ? 'Landing gear retracted'
         : sink > 7.5
-          ? 'Sert iniş'
-          : 'Güverte dışı veya dengesiz temas'
+          ? 'Hard landing'
+          : 'Off-deck or unstable touchdown'
       return
     }
     this.release()
@@ -181,14 +260,22 @@ export class Sortie {
     this.phase = 'launch'
     this.power = 1
   }
-  step(dt: number, roll = 0, pitch = 0, throttle = 0) {
+  step(dt: number, roll = 0, pitch = 0, throttle = 0, yaw = 0) {
     if (this.phase === 'lost' || dt <= 0) return
+    const prevSpeed = this.speed
+    const prevBank = this.bank
+    const prevClimb = this.climb
+    const prevHeading = this.heading
     const previous =
       this.y - (Math.abs(this.z) < 200 && Math.abs(this.x) < 50 ? this.surface : deckHeight)
     this.time += dt
-    if (this.phase === 'ready' || this.phase === 'parked') return
+    if (this.phase === 'ready' || this.phase === 'parked') {
+      this.updateTelemetry(dt, prevSpeed, prevBank, prevClimb, prevHeading, 1, 0)
+      return
+    }
     if (this.phase === 'rollout' || this.phase === 'arrest') {
       this.rollout(dt)
+      this.updateTelemetry(dt, prevSpeed, prevBank, prevClimb, prevHeading, 1, 0)
       return
     }
     if (this.phase === 'launch') {
@@ -201,19 +288,23 @@ export class Sortie {
         this.speed += shipSpeed
         this.y = this.surface + 0.65
       }
+      this.updateTelemetry(dt, prevSpeed, prevBank, prevClimb, prevHeading, 1, 0)
       return
     }
     this.airborne += dt
     this.gearTravel = clamp(this.gearTravel + (this.gear ? 1 : -1) * dt, 0, 1)
     if (this.recovering) {
-      if (Math.abs(roll) + Math.abs(pitch) + Math.abs(throttle) > 0.08) this.release()
+      if (Math.abs(roll) + Math.abs(pitch) + Math.abs(throttle) + Math.abs(yaw) > 0.08)
+        this.release()
       else {
         this.guide(dt)
+        this.updateTelemetry(dt, prevSpeed, prevBank, prevClimb, prevHeading, 1 / Math.max(0.25, Math.cos(this.bank)), 0)
         this.contact(previous, dt)
         return
       }
     }
-    if (Math.abs(roll) + Math.abs(pitch) + Math.abs(throttle) > 0.08) this.circuit = false
+    if (Math.abs(roll) + Math.abs(pitch) + Math.abs(throttle) + Math.abs(yaw) > 0.08)
+      this.circuit = false
     if (this.circuit) {
       // Clockwise orbit about the moving carrier. Blend toward the tangent near 730 m.
       const radius = Math.hypot(this.x, this.z)
@@ -228,8 +319,14 @@ export class Sortie {
       this.power = clamp(0.42 + (99 - this.speed) * 0.045, 0, 1)
     } else this.power = clamp(this.power + throttle * dt * 0.42, 0.05, 1)
     this.bank += (roll * 1.18 - this.bank) * (1 - Math.exp(-dt * 3.1))
-    // Simplified coordinated turn with lift loss below minimum manoeuvring speed.
-    const load = 1 / Math.cos(this.bank)
+    // 6-DOF aerodynamic model: coordinated turn, rudder sideslip, ISA density & ground effect
+    const atm = isaAtmosphere(this.y)
+    const densityRatio = atm.density / 1.225
+    const ge = groundEffectFactor(
+      Math.max(0, this.y - (Math.abs(this.x) < 40 && Math.abs(this.z) < 160 ? this.surface : 0)),
+      11.4,
+    )
+    const load = 1 / Math.max(0.22, Math.cos(this.bank))
     const stall = clamp(1 - (this.speed / 58) ** 2 / load, 0)
     const trim = this.airborne < 4 ? 0.16 : this.gear ? -0.055 : 0
     const target = clamp(
@@ -238,21 +335,30 @@ export class Sortie {
       0.55,
     )
     this.climb += (target - this.climb) * (1 - Math.exp(-dt * 1.65))
+    this.slip += (clamp(yaw * 0.22, -0.25, 0.25) - this.slip) * (1 - Math.exp(-dt * 4.5))
+    const inducedDrag = 1.5 * load * (1 - ge * 0.35)
+    const slipDrag = Math.abs(this.slip) * 4.2
     this.speed = clamp(
       this.speed +
         dt *
-          (this.power * 18 - 0.00042 * this.speed ** 2 - 1.5 * load - 9.81 * Math.sin(this.climb)),
+          (this.power * 18 * Math.pow(densityRatio, 0.6) -
+            0.00042 * densityRatio * this.speed ** 2 -
+            inducedDrag -
+            slipDrag -
+            9.81 * Math.sin(this.climb)),
       34,
       225,
     )
     this.heading = angle(
-      this.heading + ((dt * 9.81 * Math.tan(this.bank)) / this.speed) * (1 - stall),
+      this.heading +
+        (((dt * 9.81 * Math.tan(this.bank)) / this.speed) * (1 - stall) + yaw * 0.38 * dt),
     )
     const step = this.speed * dt * Math.cos(this.climb)
-    this.x += step * Math.sin(this.heading)
-    this.z += shipSpeed * dt - step * Math.cos(this.heading)
+    this.x += step * Math.sin(this.heading + this.slip * 0.5)
+    this.z += shipSpeed * dt - step * Math.cos(this.heading + this.slip * 0.5)
     this.y += this.speed * dt * Math.sin(this.climb)
     this.distance += step
+    this.updateTelemetry(dt, prevSpeed, prevBank, prevClimb, prevHeading, load, stall)
     if (this.airborne > 1) this.contact(previous, dt)
   }
 }
