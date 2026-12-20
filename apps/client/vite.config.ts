@@ -17,14 +17,21 @@ export default defineConfig({
   build: {
     target: ['es2022', 'safari16'],
     assetsInlineLimit: 0,
+    cssCodeSplit: true,
+    sourcemap: false,
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'blueprint-flow', test: /[\\/]node_modules[\\/]@xyflow[\\/]/ },
+            { name: 'icons', test: /[\\/]node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'schema', test: /[\\/]node_modules[\\/]zod[\\/]/ },
             { name: 'physics', test: /cannon-es[\\/]/ },
             { name: 'three-core', test: /three\.core\.js$/ },
             { name: 'three-webgl', test: /three\.module\.js$/ },
+            { name: 'three-loaders', test: /three[\\/]examples[\\/]jsm[\\/]loaders[\\/]/ },
+            { name: 'three-addons', test: /three[\\/]examples[\\/]jsm[\\/]/ },
           ],
         },
       },
