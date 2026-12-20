@@ -1,5 +1,7 @@
 # WebXR (AR & VR) Guide
 
+![WebXR Tabletop AR Passthrough & Immersive VR](assets/webxr-showcase.jpg)
+
 Poyraz Engine includes native **WebXR** support across the core engine (`@platform/engine/xr`), scene runtime (`@platform/runtime/xr`), **Poyraz Studio**, and **Poyraz Arcade**.
 
 ## Supported XR Capabilities

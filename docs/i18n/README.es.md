@@ -1,5 +1,7 @@
 <div align="center">
 
+![Poyraz Engine — Motor 3D y WebXR de Código Abierto](../assets/hero-banner.jpg)
+
 # Poyraz Engine
 
 **Motor de videojuegos 3D y WebXR (AR/VR) de código abierto, estudio visual y reproductor multiplataforma basado en Three.js y TypeScript.**

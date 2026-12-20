@@ -1,5 +1,7 @@
 <div align="center">
 
+![Poyraz Engine — Açık Kaynak 3B & WebXR Oyun Motoru](../assets/hero-banner.jpg)
+
 # Poyraz Engine
 
 **Three.js ve TypeScript tabanlı açık kaynak 3B & WebXR (AR/VR) oyun motoru, görsel stüdyo ve çok platformlu oynatıcı.**

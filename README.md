@@ -1,5 +1,7 @@
 <div align="center">
 
+![Poyraz Engine — Open-Source 3D & WebXR Game Engine](docs/assets/hero-banner.jpg)
+
 # Poyraz Engine
 
 **Open-source 3D & WebXR (AR/VR) game engine, visual studio, and cross-platform arcade player built on Three.js and TypeScript.**
@@ -32,6 +34,10 @@ Our core goals:
 ---
 
 ## Visual Showcase
+
+| WebXR · Tabletop AR Passthrough & Immersive VR | Build Once · Web, iOS, Android & Spatial Headsets |
+| :---: | :---: |
+| ![WebXR AR & VR Showcase](docs/assets/webxr-showcase.jpg) | ![Cross-Platform Architecture](docs/assets/cross-platform-showcase.jpg) |
 
 | Poyraz Studio · Visual Editor & Dockable Workspaces | Poyraz 07 · Carrier Flight & Dynamic Weather |
 | :---: | :---: |
