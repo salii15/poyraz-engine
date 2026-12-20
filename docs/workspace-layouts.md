@@ -2,7 +2,7 @@
 
 Studio’nun masaüstü görünümünde panel başlıklarını sürükleyebilirsin. Oyun projesi ve yerleşim birbirinden bağımsızdır. Projeyi dışa aktardığında panel düzeni oyuncuya gitmez.
 
-![Sağa sabitleme önizlemesi](studio-sabitleme.jpg)
+![Sağa sabitleme önizlemesi](studio-docking.jpg)
 
 ## Panelleri yerleştir
 
@@ -16,7 +16,7 @@ Sürüklemeyi **Esc** ile iptal edebilirsin. Panel başlığındaki **…** men�
 
 ## Düzenlerini sakla
 
-![Kayıtlı düzenlerin önizlemesi](studio-duzenler.jpg)
+![Kayıtlı düzenlerin önizlemesi](studio-layouts.jpg)
 
 - Sağ üstte **Düzenler** düğmesine tıkla veya **Ctrl + K** ile “Çalışma düzenleri” komutunu bul.
 - Düzenine bir ad ver ve **Kaydet** düğmesine bas. Kayıtlı düzenine üst çubuktaki listeden veya düzen yöneticisinden dön.
@@ -27,4 +27,4 @@ Ayarlar bu tarayıcı profilindeki site verilerinde saklanır. Tarayıcı verile
 
 Sahne ve arayüz tasarım modları aynı dört paneli paylaşır. Uçak gemisi projesinde güverte görünümü ve uçuş ayarları için ayrı bir düzen listesi bulunur.
 
-![Uçuş ayarlarının sola taşındığı güverte düzeni](studio-ucus-duzeni.jpg)
+![Uçuş ayarlarının sola taşındığı güverte düzeni](studio-flight-layout.jpg)

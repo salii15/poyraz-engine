@@ -66,7 +66,7 @@ for (const [i, w] of level.widgets.entries()) {
   }
 }
 await writeFile(
-  'examples/Kuzey-Sirti.poyproj',
+  'examples/North-Ridge.poyproj',
   await saveProject({ level, selected: level.entities[0].id, version: 1 }),
 )
-await writeFile('examples/Kuzey-Sirti.poygame', await buildGame(level))
+await writeFile('examples/North-Ridge.poygame', await buildGame(level))

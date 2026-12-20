@@ -35,7 +35,7 @@ test('lighting invalidation ignores player motion and tracks static caster chang
 })
 test('PBR sample shares texture data and ships with an up-to-date ground map', async () => {
   const file = async (extension: string) =>
-    new Blob([new Uint8Array(await readFile('examples/Celik-Vadisi.' + extension))])
+    new Blob([new Uint8Array(await readFile('examples/Steel-Valley.' + extension))])
   const project = await openProject(await file('poyproj'))
   const level = await openGame(await file('poygame'))
   assert.deepEqual(project.level, level)

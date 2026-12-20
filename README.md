@@ -35,15 +35,15 @@ Our core goals:
 
 | Poyraz Studio · Visual Editor & Dockable Workspaces | Poyraz 07 · Carrier Flight & Dynamic Weather |
 | :---: | :---: |
-| ![Poyraz Studio](docs/guverte-studio.jpg) | ![Carrier Flight Deck](docs/poyraz07-guverte.jpg) |
+| ![Poyraz Studio](docs/deck-studio.jpg) | ![Carrier Flight Deck](docs/poyraz07-deck.jpg) |
 
 | Open-World Terrain, Rivers & Erosion | Dynamic Weather, PBR Shaders & Vehicles |
 | :---: | :---: |
-| ![River Valley](docs/nehir-vadisi.png) | ![Rainy Mountain Drive](docs/yagmurlu-surus.png) |
+| ![River Valley](docs/river-valley.png) | ![Rainy Mountain Drive](docs/rainy-drive.png) |
 
 | Visual Blueprint Graph & Prefab Classes | Cinematic Coast · HDRI, SSAO, SSR & CSM |
 | :---: | :---: |
-| ![Blueprint Flow](docs/blueprint.png) | ![Cinematic Coast](docs/sinematik-kiyi.png) |
+| ![Blueprint Flow](docs/blueprint.png) | ![Cinematic Coast](docs/cinematic-coast.png) |
 
 ---
 
@@ -251,12 +251,12 @@ poyraz-engine/
 <details>
 <summary><strong>Deep-Dive Technical Guides (Original Turkish Engineering Archives)</strong></summary>
 
-- [Engine Core & Development Setup](docs/gelistirme.md)
-- [Studio Guide & Shortcuts](docs/studio-kullanim.md) · [Workspace Layouts](docs/calisma-duzenleri.md) · [Content Browser](docs/icerik-tarayicisi.md)
-- [Prefabs & Blueprint Classes](docs/prefablar.md) · [Visual Mechanics](docs/mekanikler.md) · [UI & Terrain Erosion](docs/ui-ve-erozyon.md)
-- [PBR Rendering, LOD & Lightmaps](docs/render.md) · [HDRI, SSAO, SSR, CSM & Mobile Profiles](docs/grafikler.md)
-- [Open-World Terrain](docs/arazi.md) · [Heightmaps, Splines & Caves](docs/dunya-tasarimi.md)
-- [Dynamic Weather & Vehicles](docs/hava-ve-araclar.md) · [Lighthouse Strait](docs/fener-bogazi.md) · [Poyraz 07 Aircraft Carrier](docs/poyraz-07.md)
+- [Engine Core & Development Setup](docs/development.md)
+- [Studio Guide & Shortcuts](docs/studio-guide.md) · [Workspace Layouts](docs/workspace-layouts.md) · [Content Browser](docs/content-browser.md)
+- [Prefabs & Blueprint Classes](docs/prefabs.md) · [Visual Mechanics](docs/mechanics.md) · [UI & Terrain Erosion](docs/ui-and-erosion.md)
+- [PBR Rendering, LOD & Lightmaps](docs/render.md) · [HDRI, SSAO, SSR, CSM & Mobile Profiles](docs/graphics.md)
+- [Open-World Terrain](docs/terrain.md) · [Heightmaps, Splines & Caves](docs/world-design.md)
+- [Dynamic Weather & Vehicles](docs/weather-and-vehicles.md) · [Lighthouse Strait](docs/lighthouse-strait.md) · [Poyraz 07 Aircraft Carrier](docs/poyraz-07.md)
 
 </details>
 

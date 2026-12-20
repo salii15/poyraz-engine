@@ -99,7 +99,7 @@ import { readFile } from 'node:fs/promises'
 import { trail } from '../packages/runtime/src/land.ts'
 test('ridge kit starts injured, requires a crystal to heal, then still wins', async () => {
   const game = await openGame(
-    new Blob([new Uint8Array(await readFile('examples/Kuzey-Sirti.poygame'))]),
+    new Blob([new Uint8Array(await readFile('examples/North-Ridge.poygame'))]),
   )
   const id = game.widgets!.find((w) => w.kind === 'button')!.id
   const r = new Round(game)

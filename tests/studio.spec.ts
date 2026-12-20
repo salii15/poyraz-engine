@@ -58,7 +58,7 @@ test('modes, spline and HUD data survive editing and export', async ({ page }) =
   await click('Nehir Vadisi')
   await click('Projeyi aç')
   await page.waitForTimeout(1300)
-  await page.screenshot({ path: test.info().outputPath('nehir-vadisi.png') })
+  await page.screenshot({ path: test.info().outputPath('river-valley.png') })
   await page.locator('.spline-panel summary').click()
   await page.locator('.spline-panel button').filter({ hasText: 'Mağara' }).click()
   const canvas = page.getByLabel('Sahne görünümü')

@@ -106,7 +106,7 @@ test('cascades follow camera, preserve global shader chunks and fall back to one
 
 test('cinema example exposes the same settings in Studio and Arcade', async () => {
   const sample = async (suffix: string) =>
-    new Blob([new Uint8Array(await readFile('examples/Sinematik-Kiyi.' + suffix))])
+    new Blob([new Uint8Array(await readFile('examples/Cinematic-Coast.' + suffix))])
   const source = await openProject(await sample('poyproj'))
   const game = await openGame(await sample('poygame'))
   assert.deepEqual(source.level.graphics, graphicsSchema.parse(film))

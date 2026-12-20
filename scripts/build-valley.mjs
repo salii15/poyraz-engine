@@ -29,7 +29,7 @@ level.hud = {
   hint: 'Yolu takip et ve üç kristali topla',
 }
 await writeFile(
-  'examples/Kaya-Vadisi.poyproj',
+  'examples/Rock-Valley.poyproj',
   await saveProject({ version: 1, level, selected: hero.id }),
 )
-await writeFile('examples/Kaya-Vadisi.poygame', await buildGame(level))
+await writeFile('examples/Rock-Valley.poygame', await buildGame(level))

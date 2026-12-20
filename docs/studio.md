@@ -1,10 +1,10 @@
 # Poyraz Studio ve Poyraz Arcade
 
-[Arazi atölyesi ve Çam Geçidi](arazi.md) · [Grafik ayarları, mobil kalite ve Sinematik Kıyı](grafikler.md)
+[Arazi atölyesi ve Çam Geçidi](terrain.md) · [Grafik ayarları, mobil kalite ve Sinematik Kıyı](graphics.md)
 
 ![Kristal Vadisi editörde](studio.png)
 
-[Yeni mekanikler ve örnek proje](mekanikler.md) · [Görsel olay akışları](blueprint.png)
+[Yeni mekanikler ve örnek proje](mechanics.md) · [Görsel olay akışları](blueprint.png)
 
 ## Kodsuz ilk oyun
 
@@ -52,6 +52,6 @@ Bu sürüm tek sahne, tek oyuncu, en fazla 120 nesne ve üstten görünümlü to
 | `pnpm test:e2e` | Web derlemesinden sonra çalıştırılır |
 | `node scripts/check-mobile.mjs` | Mobil eşitlemeden sonra çalıştırılır. Her iki kabuğa kopyalanan web kaynaklarını karşılaştırır, Chromium ile paket açmayı ve tekrar yüklemeyi sınar. |
 
-[Telefon boyutunda oynatıcı](player.png) · [Örnek dosyalar](../examples) · [İlk teknik demo ve cihaz hazırlığı](gelistirme.md)
+[Telefon boyutunda oynatıcı](player.png) · [Örnek dosyalar](../examples) · [İlk teknik demo ve cihaz hazırlığı](development.md)
 
 Mobil ekran görüntüsü ve otomasyon sonuçları Chromium emülasyonudur. Gerçek cihaz FPS ölçümü, APK/IPA derlemesi, mağaza incelemesi ve native dosya seçicileri ayrıca doğrulanmalıdır.

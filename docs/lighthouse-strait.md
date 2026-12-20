@@ -1,6 +1,6 @@
 # Fener Boğazı · Motor 10
 
-[Studio projesini indir](../examples/Fener-Bogazi.poyproj) · [Arcade paketini indir](../examples/Fener-Bogazi.poygame)
+[Studio projesini indir](../examples/Lighthouse-Strait.poyproj) · [Arcade paketini indir](../examples/Lighthouse-Strait.poygame)
 
 **Hazır sahneler → Fener Boğazı → Projeyi aç** yoluyla başlayın. **Oyna** ile dümene geçin. Yerel sunucuda `/?vehicle=ship` aynı parkuru doğrudan açar. Üç turuncu şamandıra çiftinin arasından sırayla geçin, ardından yeşil çifte ulaşın.
 
@@ -32,7 +32,7 @@ Deniz tabanı, arazi fırçası ve yükseklik haritasıyla şekillenir. Sığlı
 
 Fırtına dalgaları ve rüzgârı güçlendirir. Şimşek ile gök gürültüsü aynı olaydan türetilir. Gök gürültüsü sanal mesafeye göre gecikir. Hareketi azaltma tercihi açıkken parlama bastırılır. Işık ve ses ayrı kapatılabilir.
 
-![Fırtına ve ses önizlemesi](ses-studyosu.png)
+![Fırtına ve ses önizlemesi](sound-studio.png)
 
 **Dünya → Ses stüdyosu** içinde Dengeli, Kabin veya Doğa karışımını seçin. Dinleme menüsü Başlangıç, Seyir ve Kabin içi koşullarını önizler. **Sesi önizle** ile değişiklikleri dinleyin. Ana ses, rüzgâr, yağış, gök gürültüsü, kıyı, doğa, motor ve bildirimlerin seviyeleri projeyle kaydedilir. Sesler Web Audio ile üretilir. Oynatıcı sesi kullanıcı dokunuşuyla başlatır, duraklatınca ve sekme gizlenince askıya alır. Önizleme kendi saatiyle başlar ve oyun açılınca kapanır.
 
@@ -40,13 +40,13 @@ Fırtına dalgaları ve rüzgârı güçlendirir. Şimşek ile gök gürültüs�
 
 **Kurucu** ile nesne dizisi, çember, ızgara, koruluk, depo veya parkur ekleyin. Haritaya tıklayıp merkezi değiştirin. Adet, yön, metre aralığı ve suya hizalamayı ayarlayın. Gri noktalar var olan nesnelerdir. Yakınlık uyarısı yaklaşık konumlara dayanır. Harita sınırını aşan yerleşimler engellenir. Tüm grup tek işlemle geri alınabilir. Parkur kipi hedef puanı yeni kristal sayısına ayarlar.
 
-![Önizlemeli toplu yerleşim](sahne-kurucu.png)
+![Önizlemeli toplu yerleşim](scene-builder.png)
 
 **Oyun arayüzü → İkonlar** sekmesinde 40 simge arasından arayın. Tuvale sürükleyin veya dokunun. Mevcut bir butonu seçip **İkon seç** bölümünden görünümünü değiştirin. Butonun Blueprint bağlantısı korunur. Tek başına ikon görsel bir katmandır.
 
 **HUD** sekmesindeki Deniz, Uçuş veya Sürüş takımı dört bileşen ekler. Tekil bir göstergeyi de sürükleyebilirsiniz. **Veri kaynağı** menüsünde hız, deniz hızı, yön, irtifa, saat, rüzgâr, gaz ve derinlik vardır. Tasarım ekranında örnek değerler, oynatıcıda simülasyon verileri görünür.
 
-![Gösterge kütüphanesi](gosterge-kutuphanesi.png)
+![Gösterge kütüphanesi](gauge-library.png)
 
 ## Tekrar üretme ve denetim
 

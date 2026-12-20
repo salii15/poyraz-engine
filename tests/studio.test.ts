@@ -120,7 +120,7 @@ import { readFile } from 'node:fs/promises'
 import { openProject } from '../packages/runtime/src/format.ts'
 test('valley project and package agree on HUD, cave trigger and playable route', async () => {
   const file = async (ext: string) =>
-    new Blob([new Uint8Array(await readFile('examples/Kaya-Vadisi.' + ext))])
+    new Blob([new Uint8Array(await readFile('examples/Rock-Valley.' + ext))])
   const project = await openProject(await file('poyproj'))
   const game = await openGame(await file('poygame'))
   assert.deepEqual(game.hud, project.level.hud)

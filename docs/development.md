@@ -4,9 +4,9 @@
 
 Fener Adası, farklı cihazlarda aynı oyun modülünü sınamak için hazırlanmış bir teknik demodur. Poyraz ve `dev.poyraz.lab` geçici isimlerdir. Mağaza kaydı, imzalama ve canlı servis yoktur.
 
-![Fener Adası, masaüstü tarayıcı](masaustu.png)
+![Fener Adası, masaüstü tarayıcı](desktop.png)
 
-[Telefon görünümü](telefon.png) · [Yatay görünüm](yatay.png) · [Ürün planı](../README.md)
+[Telefon görünümü](phone.png) · [Yatay görünüm](landscape.png) · [Ürün planı](../README.md)
 
 ## Yerelde çalıştırma
 

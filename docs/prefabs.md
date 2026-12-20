@@ -2,7 +2,7 @@
 
 Prefab, nesnenin ortak bileşenlerini saklayan bir sınıftır. Sınıfa bir Blueprint eklersen aynı davranışı her bağlı nesne kullanır. Her sahne ayrı bir Poyraz projesidir.
 
-![Sınıf varsayılanları ve üç boyutlu önizleme](prefab-sinifi.jpg)
+![Sınıf varsayılanları ve üç boyutlu önizleme](prefab-class.jpg)
 
 ## Örnek bir ödül kasası
 
@@ -15,7 +15,7 @@ Prefab, nesnenin ortak bileşenlerini saklayan bir sınıftır. Sınıfa bir Blu
 
 ## Tek bir kopyayı özelleştirme
 
-![İki bağlı kasa ve kopyaya özel ölçek](prefab-kopya.jpg)
+![İki bağlı kasa ve kopyaya özel ölçek](prefab-instance.jpg)
 
 - Konum, yön, ad ve görünürlük her nesneye özeldir. Sınıf değiştiğinde korunur.
 - Ölçek, renk, materyal, fizik gövdesi, animasyon ayarları, Blueprint, basit kural, puan, dönme, LOD ve gölge ayarları sınıftan gelir. Modelin kendisi ve nesne türü sınıf oluşturulduğunda belirlenir.

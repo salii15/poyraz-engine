@@ -5,9 +5,9 @@ import assert from 'node:assert/strict'
 
 await mkdir('examples', { recursive: true })
 for (const [theme, name] of [
-  ['forest', 'Kristal-Vadisi'],
-  ['snow', 'Karli-Zirveler'],
-  ['desert', 'Kanyon-Kosusu'],
+  ['forest', 'Crystal-Valley'],
+  ['snow', 'Snowy-Peaks'],
+  ['desert', 'Canyon-Run'],
 ]) {
   const level = preset(theme)
   const source = { level, selected: level.entities[0].id, version: 1 }

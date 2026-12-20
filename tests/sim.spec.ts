@@ -36,8 +36,8 @@ test.describe('mobile flight and marine', () => {
     const touch = await page.context().newCDPSession(page)
     await page.goto('/?player')
     for (const [file, gauge] of [
-      ['Ucus-Okulu', 'TAS'],
-      ['Acik-Deniz', 'Dümen'],
+      ['Flight-School', 'TAS'],
+      ['Open-Sea', 'Dümen'],
     ] as const) {
       await page.getByLabel('Oyun dosyası').setInputFiles('examples/' + file + '.poygame')
       await expect(page.locator('.instruments')).toContainText(gauge, { timeout: 35000 })

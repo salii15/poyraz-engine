@@ -3,10 +3,10 @@ import { saveProject, buildGame } from '../packages/runtime/src/format.ts'
 import { writeFile } from 'node:fs/promises'
 
 for (const [kind, file] of Object.entries({
-  truck: 'Dag-Surusu',
-  boat: 'Acik-Deniz',
-  plane: 'Ucus-Okulu',
-  ship: 'Fener-Bogazi',
+  truck: 'Mountain-Drive',
+  boat: 'Open-Sea',
+  plane: 'Flight-School',
+  ship: 'Lighthouse-Strait',
 })) {
   if (process.argv[2] && kind !== process.argv[2]) continue
   const level = training(kind)

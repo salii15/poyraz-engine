@@ -2,13 +2,13 @@
 
 Poyraz Arcade’de **Poyraz 07 · Güverte uçuşu** seçeneğini açın. Geliştirme sunucusunda [doğrudan uçuşa](http://localhost:5173/?carrier) veya [düşük maliyetli görünüme](http://localhost:5173/?carrier&eco) geçebilirsiniz. Bu sahneyi Studio ile özelleştirebilir ve Arcade için paketleyebilirsiniz. Harici varlık indirme gerektirmez.
 
-![Güverte kamerası](poyraz07-guverte.jpg)
+![Güverte kamerası](poyraz07-deck.jpg)
 
 ## Studio’da güverte projesi
 
 **Hazır sahneler → Poyraz 07 · Uçak gemisi → Projeyi aç** yolunu izleyin. Alternatif olarak [örnek projeyi](../examples/Poyraz-07.poyproj) Studio’da, [oyun paketini](../examples/Poyraz-07.poygame) Arcade’de açabilirsiniz. Proje ve oyun dosyaları Motor 11 ile çalışır. Eski sürümlerde oluşturulan normal sahneler de açılabilir.
 
-![Studio önizlemesi ve egzoz denemesi](guverte-studio.jpg)
+![Studio önizlemesi ve egzoz denemesi](deck-studio.jpg)
 
 1. Güverte, İniş okulu, Fırtınada iniş veya Mobil ayarından başlayın.
 2. Başlangıç kamerasını önizlemenin üstünden seçin. Damlaları görmek için Kokpit ile Fırtına’yı birlikte seçin. Egzozu dene düğmesi yerde tam güç görünümünü gösterir.
@@ -28,9 +28,9 @@ Poyraz Arcade’de **Poyraz 07 · Güverte uçuşu** seçeneğini açın. Geliş
 
 Elle inişte ekrandaki hat ve süzülüş farkını sıfıra yaklaştırın. Pozitif değerler pistin sağında veya hedef yüksekliğin üzerinde olduğunuzu gösterir. Uçuş kumandası, takım ya da kanca değişikliği otomatik yardımı keser. Takım açıkken jet varsayılan olarak hafif alçalır. Tel kaçırılırsa jet pas geçer. Takım kapalıysa veya temas çok sertse deneme sona erer.
 
-![Dokunmatik iniş eğitimi](guverte-inis.png)
+![Dokunmatik iniş eğitimi](deck-landing.png)
 
-![Kokpitte yağmur damlaları](guverte-yagmur.jpg)
+![Kokpitte yağmur damlaları](deck-rain.jpg)
 
 ## Motor bileşenleri
 
@@ -59,7 +59,7 @@ Elle inişte ekrandaki hat ve süzülüş farkını sıfıra yaklaştırın. Poz
 
 Ses için hoparlör düğmesine dokunun. Motor sesi güçle, ortam sesi yağışla değişir. Kokpite geçmek dış sesleri filtreler. Telefonda yatay kullanım daha geniş görüş sağlar. Hız knot, irtifa metre, yön derece cinsindendir. Kalkış öncesi hız güverteye göredir.
 
-![Kokpit ve yağış](poyraz07-kokpit.jpg)
+![Kokpit ve yağış](poyraz07-cockpit.jpg)
 
 ## Görsel hedef ve motorun durumu
 
@@ -71,9 +71,9 @@ Ses için hoparlör düğmesine dokunun. Motor sesi güçle, ortam sesi yağış
 | Güverte hizasında sinematik ışık | Su gökyüzü rengini örnekliyordu. Bulutlar yüzeyseldi. | İki düzlemsel yansıma, çok ölçekli pürüzlülük, güverte izleri, gölgeler ve hacim içinde 14 adımlı bulut örneklemesi | Metal aşınması işlemsel. Yakın planda sanatçı üretimi PBR kaplamalar, daha ayrıntılı yüzey birleşimleri ve devamlı su spreyi gerekli. |
 | Kokpit ve kalkış | Genel takip kamerası ve küçük pervaneli uçuş eğitimi | 3B çerçeve, canlı panel, çift egzoz, ışık parlamaları, toplanan iniş takımı ve güverte kalkışı | Tam kokpit sistemleri, pilot ve hareket yakalamalı güverte ekibi yok. |
 
-![Filo görünümü](poyraz07-filo.jpg)
+![Filo görünümü](poyraz07-fleet.jpg)
 
-![Gemi çevresinde uçuş](poyraz07-ucus.jpg)
+![Gemi çevresinde uçuş](poyraz07-flight.jpg)
 
 ## Fizik ve sınırlar
 
@@ -93,7 +93,7 @@ Ses için hoparlör düğmesine dokunun. Motor sesi güçle, ortam sesi yağış
 | Bulutlar | Hacimsel | Katmanlı gürültü |
 | Yansıma | Yakında güverte 768² ve su 512² | Gökyüzü ve yüzey parlaması |
 
-![Dokunmatik kumandalarla uçuş](poyraz07-mobil.jpg)
+![Dokunmatik kumandalarla uçuş](poyraz07-mobile.jpg)
 
 Yansıma hedefleri desteklenen WebGL2 cihazlarda açılır. Park uçakları aynı geometriyi paylaşır. Kamera uzaklaştığında ayrıntılar devreden çıkar. Bu sınırlar kare hızı ölçümü değildir.
 

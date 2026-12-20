@@ -29,7 +29,7 @@ test('sculpt, undo, paint, scatter, stream and play an exported landscape', asyn
   const x = p.x + p.width * 0.66,
     y = p.y + p.height * 0.59
   await page.mouse.move(x, y)
-  await page.screenshot({ path: test.info().outputPath('arazi.png') })
+  await page.screenshot({ path: test.info().outputPath('terrain.png') })
   await page.mouse.down()
   await page.mouse.move(x + 66, y, { steps: 5 })
   await page.mouse.up()
@@ -74,7 +74,7 @@ test.describe('touch terrain', () => {
   test('open the packaged project, tap a brush and undo on a phone', async ({ page }) => {
     test.setTimeout(90000)
     await page.goto('/')
-    await page.getByLabel('Proje dosyası').setInputFiles('examples/Cam-Gecidi.poyproj')
+    await page.getByLabel('Proje dosyası').setInputFiles('examples/Pine-Pass.poyproj')
     await page.getByRole('button', { name: 'Projeyi aç', exact: true }).tap()
     await expect(page.locator('.project')).toHaveText('Çam Geçidi')
     await expect(page.locator('.scene-status')).toHaveText(/\d+ FPS/, { timeout: 25000 })

@@ -95,8 +95,8 @@ try {
   const bytes = await readFile(await (await dl).path())
   const doc = await openProject(new Blob([bytes]))
   if (!doc.level.bake) throw Error('Missing lightmap')
-  await writeFile('examples/Celik-Vadisi.poyproj', bytes)
-  await writeFile('examples/Celik-Vadisi.poygame', await buildGame(doc.level))
+  await writeFile('examples/Steel-Valley.poyproj', bytes)
+  await writeFile('examples/Steel-Valley.poygame', await buildGame(doc.level))
   console.log(doc.level.name, doc.level.textures.length, doc.level.bake.count, bytes.length)
 } finally {
   await browser.close()

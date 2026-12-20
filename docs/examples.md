@@ -112,9 +112,9 @@ The `examples/` directory ships with ready-to-open `.poyproj` (Studio source) an
 | Example | Highlights |
 | --- | --- |
 | `Poyraz-07` | Aircraft carrier deck, catapult launch, arresting cable recovery, cockpit HUD |
-| `Fener-Bogazi` | Open-ocean ship navigation, wave spectrum, dynamic storm & spatial soundscape |
-| `Sinematik-Kiyi` | HDRI sky, SSAO, SSR reflections, cascaded shadows (CSM), volumetric mist |
-| `Kuzey-Sirti` | Visual UI designer, Blueprint interactions, hydraulic & thermal terrain erosion |
-| `Cam-Gecidi` | Chunked open-world terrain, PBR texture splatting, automatic foliage scatter |
-| `Dag-Surusu` / `Ucus-Okulu` / `Acik-Deniz` | 4×4 truck, aircraft flight aerodynamics, and multi-point buoyancy boat physics |
+| `Lighthouse-Strait` | Open-ocean ship navigation, wave spectrum, dynamic storm & spatial soundscape |
+| `Cinematic-Coast` | HDRI sky, SSAO, SSR reflections, cascaded shadows (CSM), volumetric mist |
+| `North-Ridge` | Visual UI designer, Blueprint interactions, hydraulic & thermal terrain erosion |
+| `Pine-Pass` | Chunked open-world terrain, PBR texture splatting, automatic foliage scatter |
+| `Mountain-Drive` / `Flight-School` / `Open-Sea` | 4×4 truck, aircraft flight aerodynamics, and multi-point buoyancy boat physics |
 | **Spatial XR Lab** (`/?xr`) | Pre-configured VR room-scale & AR tabletop passthrough showcase |

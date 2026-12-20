@@ -4,14 +4,14 @@ Studio’da **Hazır sahneler** bölümünden bir parkur açıp **Oyna** düğme
 
 | Sahne | Düzenleme | Oynatma | Yerel adres |
 | --- | --- | --- | --- |
-| Dağ Sürüşü | [Proje](../examples/Dag-Surusu.poyproj) | [Paket](../examples/Dag-Surusu.poygame) | `/?vehicle=truck` |
-| Uçuş Okulu | [Proje](../examples/Ucus-Okulu.poyproj) | [Paket](../examples/Ucus-Okulu.poygame) | `/?vehicle=plane` |
-| Açık Deniz | [Proje](../examples/Acik-Deniz.poyproj) | [Paket](../examples/Acik-Deniz.poygame) | `/?vehicle=boat` |
+| Dağ Sürüşü | [Proje](../examples/Mountain-Drive.poyproj) | [Paket](../examples/Mountain-Drive.poygame) | `/?vehicle=truck` |
+| Uçuş Okulu | [Proje](../examples/Flight-School.poyproj) | [Paket](../examples/Flight-School.poygame) | `/?vehicle=plane` |
+| Açık Deniz | [Proje](../examples/Open-Sea.poyproj) | [Paket](../examples/Open-Sea.poygame) | `/?vehicle=boat` |
 
 <p>
-  <img src="mobil-surus.png" width="30%" alt="Dağ Sürüşü, vites ve devir göstergesi"/>
-  <img src="mobil-ucus.png" width="30%" alt="Uçuş Okulu, çift kumanda ve uçuş göstergeleri"/>
-  <img src="mobil-deniz.png" width="30%" alt="Açık Deniz, dümen ve hız göstergesi"/>
+  <img src="mobile-drive.png" width="30%" alt="Dağ Sürüşü, vites ve devir göstergesi"/>
+  <img src="mobile-flight.png" width="30%" alt="Uçuş Okulu, çift kumanda ve uçuş göstergeleri"/>
+  <img src="mobile-sea.png" width="30%" alt="Açık Deniz, dümen ve hız göstergesi"/>
 </p>
 
 ## Hava ve zaman

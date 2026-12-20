@@ -69,7 +69,7 @@ try {
     assert.deepEqual(errors, [])
     console.log('Mobile Poyraz 07 package verified: cockpit, recovery, launch and orbit.')
   } else {
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Karli-Zirveler.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Snowy-Peaks.poygame')
     await page.getByText('0 / 4').waitFor()
     await page.waitForTimeout(1100)
     await page.screenshot({ path: 'tmp/mobile-player.png' })
@@ -78,7 +78,7 @@ try {
     await page.getByRole('button', { name: 'Karlı Zirveler', exact: true }).tap()
     await page.getByText('0 / 4').waitFor()
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Sicrama-Vadisi.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Jump-Valley.poygame')
     await page.getByText('0 / 3').waitFor()
     await page.getByText(/Üç mavi taşı/).waitFor()
     await page.getByRole('button', { name: 'Zıpla' }).tap()
@@ -97,13 +97,13 @@ try {
     await page.getByRole('button', { name: 'Zıpla' }).waitFor()
     assert.equal(await page.locator('.pz-scrim').count(), 0)
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Celik-Vadisi.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Steel-Valley.poygame')
     await page.getByText('0 / 5').waitFor()
     await page.waitForTimeout(900)
     await page.screenshot({ path: 'tmp/mobile-pbr.png' })
     assert.equal(await page.locator('.pz-scrim').count(), 0)
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Sinematik-Kiyi.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Cinematic-Coast.poygame')
     await board.waitFor()
     await page.waitForTimeout(1000)
     await page.screenshot({ path: 'tmp/mobile-cinema.png' })
@@ -118,7 +118,7 @@ try {
     await page.waitForTimeout(750)
     assert.equal(await page.locator('.pz-scrim').count(), 0)
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Cam-Gecidi.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Pine-Pass.poygame')
     await page.getByText('0 / 3').waitFor()
     await page.waitForTimeout(950)
     await page.screenshot({ path: 'tmp/mobile-land.png' })
@@ -127,7 +127,7 @@ try {
     await page.waitForTimeout(750)
     assert.equal(await page.locator('.pz-scrim').count(), 0)
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Kaya-Vadisi.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Rock-Valley.poygame')
     await page.getByText('Yolu takip et ve üç kristali topla').waitFor()
     assert.equal(
       await page.locator('.pz-hud').evaluate((el) => getComputedStyle(el).flexDirection),
@@ -138,7 +138,7 @@ try {
     await page.getByRole('button', { name: 'Zıpla' }).tap()
     assert.equal(await page.locator('.pz-scrim').count(), 0)
     await page.getByRole('button', { name: 'Oyundan çık' }).tap()
-    await page.getByLabel('Oyun dosyası').setInputFiles('examples/Kuzey-Sirti.poygame')
+    await page.getByLabel('Oyun dosyası').setInputFiles('examples/North-Ridge.poygame')
     await page.getByRole('button', { name: 'Yola çık' }).waitFor()
     await page.screenshot({ path: 'tmp/intro-ridge.png' })
     await page.getByRole('button', { name: 'Yola çık' }).tap()
@@ -150,15 +150,15 @@ try {
     await page.getByRole('button', { name: 'Ayrıl' }).waitFor()
     await page.getByRole('button', { name: 'Ayrıl' }).tap()
     for (const [file, label] of [
-      ['Dag-Surusu', 'D1'],
-      ['Ucus-Okulu', 'TAS'],
-      ['Acik-Deniz', 'Dümen'],
-      ['Fener-Bogazi', 'Makine'],
+      ['Mountain-Drive', 'D1'],
+      ['Flight-School', 'TAS'],
+      ['Open-Sea', 'Dümen'],
+      ['Lighthouse-Strait', 'Makine'],
     ]) {
       await page.getByLabel('Oyun dosyası').setInputFiles('examples/' + file + '.poygame')
       await page.locator('.instruments').filter({ hasText: label }).waitFor()
       await page.waitForTimeout(780)
-      if (file === 'Fener-Bogazi') {
+      if (file === 'Lighthouse-Strait') {
         await page.getByLabel('Sesi aç').tap()
         await page.getByRole('button', { name: 'Düdük' }).tap()
         await page.getByRole('button', { name: 'Köprüüstü' }).tap()

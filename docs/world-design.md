@@ -1,8 +1,8 @@
 # Poyraz Studio · Dünya tasarımı
 
-[Örnek proje](../examples/Kaya-Vadisi.poyproj) · [Oyun paketi](../examples/Kaya-Vadisi.poygame)
+[Örnek proje](../examples/Rock-Valley.poyproj) · [Oyun paketi](../examples/Rock-Valley.poygame)
 
-[Mobil oynatıcı ekranı](kaya-vadisi-mobil.png) · [Masaüstü editör ekranı](nehir-vadisi.png)
+[Mobil oynatıcı ekranı](rock-valley-mobile.png) · [Masaüstü editör ekranı](river-valley.png)
 
 ## İlk rota
 

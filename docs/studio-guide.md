@@ -1,10 +1,10 @@
 # Poyraz Studio’da sahne düzenleme
 
-![Kütüphane ve sahne düzeni](studio-sahneler.jpg)
+![Kütüphane ve sahne düzeni](studio-scenes.jpg)
 
-[Panel yerleşimi ve çalışma düzenlerini yönetme](calisma-duzenleri.md)
+[Panel yerleşimi ve çalışma düzenlerini yönetme](workspace-layouts.md)
 
-[İçerik tarayıcısı ve Blueprint ile materyal sekmeleri](icerik-tarayicisi.md)
+[İçerik tarayıcısı ve Blueprint ile materyal sekmeleri](content-browser.md)
 
 ## Hızlı erişim
 
@@ -37,4 +37,4 @@ Mıknatıs düğmesi adımlı düzenlemeyi açık tutar. Bu seçenek dokunmatik 
 
 **Uçak gemisi** panelinin üstünde geçerli profil ve sahnede gösterilen jet ve personel sayıları yer alır. Kamera ve uçuş ayarları bir hazır profille eşleşmediğinde **Özel ayarlar** görünür. **Sahneler** düğmesi şablon seçimini açar.
 
-![Dar ekranda güverte paneli](studio-guverte-dar.jpg)
+![Dar ekranda güverte paneli](studio-deck-narrow.jpg)

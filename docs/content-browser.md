@@ -2,7 +2,7 @@
 
 Alt panelden **İçerik** sekmesini aç. Telefonda önce **Nesneler**’e, sonra klasör simgesine dokun.
 
-![Proje klasörleri, varlık kartları ve seçili Blueprint](icerik-tarayicisi.jpg)
+![Proje klasörleri, varlık kartları ve seçili Blueprint](content-browser.jpg)
 
 ## İlk klasörünü oluştur
 
@@ -22,7 +22,7 @@ Bir kartı çift tıklayarak veya **Önizle** ile büyüt. 3B önizlemeyi sürü
 | Doku | Nesnenin veya satırının üzerine, albedo olarak | Hedefi seç, **Seçime uygula** |
 | Kayıtlı varlık | Sol ağaçtaki klasör | **Klasöre taşı** menüsü |
 
-Ortak bir ana nesneye bağlanmak için [Prefab ve Blueprint sınıflarını](prefablar.md) kullan. Standart nesne, materyal ve Blueprint kartları bağımsız kopyalar oluşturur. Kütüphanedeki materyali değiştirirsen önceki kopyalar aynı kalır. Sahneye yeni sürümü vermek için tekrar uygula. Animasyon kullanan bir Blueprint için hedefte ilgili klip bulunmalıdır.
+Ortak bir ana nesneye bağlanmak için [Prefab ve Blueprint sınıflarını](prefabs.md) kullan. Standart nesne, materyal ve Blueprint kartları bağımsız kopyalar oluşturur. Kütüphanedeki materyali değiştirirsen önceki kopyalar aynı kalır. Sahneye yeni sürümü vermek için tekrar uygula. Animasyon kullanan bir Blueprint için hedefte ilgili klip bulunmalıdır.
 
 ## Projeler arasında taşı
 
@@ -32,7 +32,7 @@ Ortak bir ana nesneye bağlanmak için [Prefab ve Blueprint sınıflarını](pre
 
 ## Sekmelerle çalış
 
-![Kasa ve Kristal için bağımsız editör sekmeleri ve PBR önizlemesi](icerik-sekmeler.jpg)
+![Kasa ve Kristal için bağımsız editör sekmeleri ve PBR önizlemesi](content-tabs.jpg)
 
 Sahnedeki nesneyi seçip **Blueprint** veya denetçideki **Materyal editörü** düğmesine bas. Diğer editörü üst çubuktan aç. Kayıtlı bir Blueprint veya materyalin kendi kopyasını değiştirmek için kartını seçip **Sekmede düzenle**’yi kullan.
 

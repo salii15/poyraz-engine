@@ -7,7 +7,7 @@ import { block } from '../packages/runtime/src/graph.ts'
 import { Round } from '../packages/runtime/src/simulation.ts'
 test('coast scenario roundtrip and checkpoint beyond normal scene bounds', async () => {
   const file = async (ext: string) =>
-    new Blob([new Uint8Array(await readFile('examples/Kiyi-Tatbikati.' + ext))])
+    new Blob([new Uint8Array(await readFile('examples/Coastal-Drill.' + ext))])
   const level = await openGame(await file('poygame'))
   assert.deepEqual(level, (await openProject(await file('poyproj'))).level)
   const round = new Round(level)
@@ -33,7 +33,7 @@ test('coast scenario roundtrip and checkpoint beyond normal scene bounds', async
 })
 test('exit obstruction, Blueprint vehicle events, steering and reverse', async () => {
   const level = await openGame(
-    new Blob([new Uint8Array(await readFile('examples/Kiyi-Tatbikati.poygame'))]),
+    new Blob([new Uint8Array(await readFile('examples/Coastal-Drill.poygame'))]),
   )
   const nodes = [
     block('board', 0, 0),

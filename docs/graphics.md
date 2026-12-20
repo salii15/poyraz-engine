@@ -1,16 +1,16 @@
 # Poyraz Studio ile sahne ışığı ve görüntü ayarları
 
-[Projeyi indir](../examples/Sinematik-Kiyi.poyproj) · [Oyun paketini indir](../examples/Sinematik-Kiyi.poygame) · [Dikey telefon önizlemesi](sinematik-mobil.png)
+[Projeyi indir](../examples/Cinematic-Coast.poyproj) · [Oyun paketini indir](../examples/Cinematic-Coast.poygame) · [Dikey telefon önizlemesi](cinematic-mobile.png)
 
-![Sinematik Kıyı](sinematik-kiyi.png)
+![Sinematik Kıyı](cinematic-coast.png)
 
 ## İlk deneme
 
 1. Yerel sunucuyu `pnpm dev` ile başlatın. [Sinematik Kıyı](http://127.0.0.1:5173/?cinema) ve [orijinal sahne](http://127.0.0.1:5173/?coast) aynı kamera ve oyun kurallarını kullanır. Yolun parlak kısımlarını, aracın yere temasını ve uzaktaki kapıları karşılaştırın.
-2. [Studio](http://127.0.0.1:5173/) içinde klasör simgesinden `Sinematik-Kiyi.poyproj` açın. Kendi sahnenizde **Dünya → Grafikler → Sinematik görünüm** düğmesiyle aynı efektleri etkinleştirebilirsiniz. **Kalite** işlem bütçesini belirler. **Sıfırla** kalite tercihini ve yüklenmiş HDR dosyasını koruyarak sahnenin ilk görünümüne döner.
+2. [Studio](http://127.0.0.1:5173/) içinde klasör simgesinden `Cinematic-Coast.poyproj` açın. Kendi sahnenizde **Dünya → Grafikler → Sinematik görünüm** düğmesiyle aynı efektleri etkinleştirebilirsiniz. **Kalite** işlem bütçesini belirler. **Sıfırla** kalite tercihini ve yüklenmiş HDR dosyasını koruyarak sahnenin ilk görünümüne döner.
 3. **Kaydet** düzenlenebilir projeyi üretir. **Dışa aktar** ile oluşturduğunuz `.poygame` dosyasını [Poyraz Arcade](http://127.0.0.1:5173/?player) içinde açın. Duraklatma menüsündeki kalite seçimi mevcut oyuna anında uygulanır. Proje dosyası ve kayıtlı paket değişmez.
 
-[Studio'da kademeli gölge ayarlarını görüntüle](sinematik-studio.png). Bu ekran görüntüsündeki FPS, Chromium'un SwiftShader yazılım işleyicisi ile alınmıştır.
+[Studio'da kademeli gölge ayarlarını görüntüle](cinematic-studio.png). Bu ekran görüntüsündeki FPS, Chromium'un SwiftShader yazılım işleyicisi ile alınmıştır.
 
 ## Efektleri ayarlama
 
@@ -23,7 +23,7 @@
 | Volumetrik sis | Renk, yoğunluk, yükseklik ve türbülansı ayarlayın. Örnekler kamera ışını boyunca ilk yüzeye veya en fazla 115 birime kadar toplanır. Saçılım güneş yönünü izler. Hacim içinde gölge haritası örneklenmez. Kıyı sahnesinin uzaklık sisi ayrıca çalışır. |
 | Post-processing | ACES Filmic, AgX veya Neutral ton eşleme, kenar yumuşatma, eşikli bloom ve renk düzenleme mevcuttur. Kontrast, doygunluk, sıcaklık, köşe karartma ve film grenini renk düzenleme altında ayarlayın. |
 
-HDR dosyası 2:1 oranında, 64 × 32 ile 4096 × 2048 arasında ve en fazla 12 MiB olmalıdır. Standart `-Y … +X …` yönü desteklenir. Proje ve oyun paketlerinin boyut sınırı 24 MiB'dir. Gömülü dosyalar Base64 ile büyüdüğü için diğer modeller ve dokulara da yer ayırın. Proje kaynak HDR dosyasını tutar. Oyun paketine yalnızca etkin özel HDR eklenir. Motor 6, sürüm 1–5 oyunlarını da açar. [Açık arazi](arazi.md) paketleri motor 6 gerektirir. Efekt ayarları bulunmayan projelerde yeni ekran efektleri kapalıdır.
+HDR dosyası 2:1 oranında, 64 × 32 ile 4096 × 2048 arasında ve en fazla 12 MiB olmalıdır. Standart `-Y … +X …` yönü desteklenir. Proje ve oyun paketlerinin boyut sınırı 24 MiB'dir. Gömülü dosyalar Base64 ile büyüdüğü için diğer modeller ve dokulara da yer ayırın. Proje kaynak HDR dosyasını tutar. Oyun paketine yalnızca etkin özel HDR eklenir. Motor 6, sürüm 1–5 oyunlarını da açar. [Açık arazi](terrain.md) paketleri motor 6 gerektirir. Efekt ayarları bulunmayan projelerde yeni ekran efektleri kapalıdır.
 
 ## Profil sınırları
 

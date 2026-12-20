@@ -1,14 +1,14 @@
 # Poyraz Studio · Arayüz tasarımı ve arazi üretimi
 
-[Kuzey Sırtı projesi](../examples/Kuzey-Sirti.poyproj) · [Oyun paketi](../examples/Kuzey-Sirti.poygame)
+[Kuzey Sırtı projesi](../examples/North-Ridge.poyproj) · [Oyun paketi](../examples/North-Ridge.poygame)
 
 **Hazır sahneler → Kuzey Sırtı → Projeyi aç** adımlarını izleyin. **Oyna → Yola çık** ile başlayın. Bir kristal toplayın ve **İlk yardım** düğmesine basın. Canınız 75'ten 100'e çıkar. Envanterden bir kristal harcanır. Görev puanı korunur. Kalan iki kristali alıp geçide ulaşın.
 
-[Telefonda açılış menüsü](kuzey-menu.png) · [Oyun içi görünüm](kuzey-mobil.png)
+[Telefonda açılış menüsü](north-menu.png) · [Oyun içi görünüm](north-mobile.png)
 
 ## Tuvalde çalışmak
 
-![Arayüz tasarımcısı](kuzey-tasarim.png)
+![Arayüz tasarımcısı](north-design.png)
 
 1. **Oyun arayüzü** modunu seçin. Bileşenleri alt raftan kesikli alanın içine sürükleyin. Tıklayarak da ekleyebilirsiniz. Telefonda **Bileşenler** panelinden dokunarak ekleyin. Panel kapandıktan sonra parmağınızla taşıyın.
 2. Bir bileşeni seçin. Sağ alt köşesinden boyutlandırın. **8 px** düğmesiyle ızgaraya yakalamayı açıp kapatın. Konumu denetçiden de girebilirsiniz. Yüzdeler, bileşenin kendi boyutu çıkarıldıktan sonra kalan hareket alanını gösterir. X ve Y değerleri 100 ise bileşen sağ alt kenara hizalanır.
@@ -32,7 +32,7 @@ Menü bileşeni bir açılış veya duraklatma ekranını yönetir. Çok sayfal�
 
 ## Kodsuz bağlantı
 
-![Kristalle iyileş akışı](kuzey-akis.png)
+![Kristalle iyileş akışı](north-flow.png)
 
 **Katmanlar → İlk yardım → Bileşen Blueprint’i** yolunu izleyin. **Kristalle iyileş** şablonunda düğmeye basılınca **Eşya yeterli mi?** koşulu çalışır. Evet kolu bir kristal tüketip 25 can ekler. Hayır kolu kullanıcıya bilgi verir. Yeni bağlantı için çıkıştan girişe sürükleyin ve **Uygula** düğmesine basın.
 

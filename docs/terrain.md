@@ -1,8 +1,8 @@
 # Arazi atölyesi
 
-[Çam Geçidi projesi](../examples/Cam-Gecidi.poyproj) · [Oyun paketi](../examples/Cam-Gecidi.poygame) · [Mobil önizleme](arazi-mobil.png)
+[Çam Geçidi projesi](../examples/Pine-Pass.poyproj) · [Oyun paketi](../examples/Pine-Pass.poygame) · [Mobil önizleme](terrain-mobile.png)
 
-![Poyraz Studio açık arazi düzenleme araçları](arazi.png)
+![Poyraz Studio açık arazi düzenleme araçları](terrain.png)
 
 ## İlk patikanızı oluşturun
 

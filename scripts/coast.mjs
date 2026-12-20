@@ -41,8 +41,8 @@ const level = {
   models: [model],
   entities: [hero, ...markers, gate],
 }
-await writeFile('examples/Kiyi-Tatbikati.poygame', await buildGame(level))
+await writeFile('examples/Coastal-Drill.poygame', await buildGame(level))
 await writeFile(
-  'examples/Kiyi-Tatbikati.poyproj',
+  'examples/Coastal-Drill.poyproj',
   await saveProject({ version: 1, selected: hero.id, level }),
 )

@@ -1,8 +1,8 @@
 # PBR, LOD ve ışık haritaları
 
-[Çelik Vadisi projesini](../examples/Celik-Vadisi.poyproj) Studio'da aç. İlk çelik kasada **Nesneye odaklan** düğmesine bas. **Görünüm → Materyal** bölümünde iki kasanın paylaştığı üç PNG'yi incele. Kayalarda bazalt, geçitte beton, çitlerde fırçalı çelik kullanılıyor. [Oynanabilir sürüm](../examples/Celik-Vadisi.poygame) aynı dosya verilerini ve 22 sabit nesnenin zemin haritasını içerir. [Mobil web önizlemesinde](celik-telefon.png) çelik yüzeylerin ve gölgelerin nasıl göründüğünü inceleyebilirsin.
+[Çelik Vadisi projesini](../examples/Steel-Valley.poyproj) Studio'da aç. İlk çelik kasada **Nesneye odaklan** düğmesine bas. **Görünüm → Materyal** bölümünde iki kasanın paylaştığı üç PNG'yi incele. Kayalarda bazalt, geçitte beton, çitlerde fırçalı çelik kullanılıyor. [Oynanabilir sürüm](../examples/Steel-Valley.poygame) aynı dosya verilerini ve 22 sabit nesnenin zemin haritasını içerir. [Mobil web önizlemesinde](steel-mobile.png) çelik yüzeylerin ve gölgelerin nasıl göründüğünü inceleyebilirsin.
 
-![Kıyı sahnesindeki ıslak asfalt ve bazalt](kiyi-pbr.png)
+![Kıyı sahnesindeki ıslak asfalt ve bazalt](coast-pbr.png)
 
 ## Materyal oluşturma
 
@@ -18,7 +18,7 @@
 
 Kanal düzeni [Three.js MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) ve [Texture](https://threejs.org/docs/pages/Texture.html) üzerine kurulu. Modelin tüm standart yüzeylerine birlikte uygulanır. UV'si olmayan model için basit bir düzlemsel izdüşüm üretilir. Harici ışık haritası için çakışmayan UV adalarını modelleme yazılımında hazırlamak gerekir.
 
-Doku eklemek için ilgili yuvaya tıkla. PNG, JPG veya WebP seç. Girdi en fazla 12 MiB ve 2048 × 2048 piksel olmalı. PNG olarak kodlanmış tek doku 6 MiB, doku sayısı 64 ile sınırlı. Proje ve oyun dosyasının üst sınırı 24 MiB. Aynı doku verisi proje içinde bir defa saklanır. Materyali sıfırla ile modelin kaynak haritalarına dönebilirsin. Motor 5, 1–4 sürümlerinin oyun paketlerini de açar. [Grafik ayarları](grafikler.md) ile HDRI ışığını ve efektleri düzenleyebilirsin.
+Doku eklemek için ilgili yuvaya tıkla. PNG, JPG veya WebP seç. Girdi en fazla 12 MiB ve 2048 × 2048 piksel olmalı. PNG olarak kodlanmış tek doku 6 MiB, doku sayısı 64 ile sınırlı. Proje ve oyun dosyasının üst sınırı 24 MiB. Aynı doku verisi proje içinde bir defa saklanır. Materyali sıfırla ile modelin kaynak haritalarına dönebilirsin. Motor 5, 1–4 sürümlerinin oyun paketlerini de açar. [Grafik ayarları](graphics.md) ile HDRI ışığını ve efektleri düzenleyebilirsin.
 
 ## Performansı karşılaştırma
 
