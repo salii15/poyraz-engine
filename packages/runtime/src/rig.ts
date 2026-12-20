@@ -8,6 +8,11 @@ import { marine } from './marine.ts'
 import { Transmission, suspension } from './powertrain.ts'
 
 const cap = (v: number) => Math.min(1, Math.max(-1, v))
+/** Smooth exponential response curve: finer precision near center, full authority at extremes. */
+export function expoCurve(v: number, expo = 0.35): number {
+  const c = cap(v)
+  return c * (1 - expo + expo * c * c)
+}
 export function spawnPose(l: Land, c: RigConfig, hero: { x: number; z: number }) {
   const angle = (c.yaw * Math.PI) / 180,
     d = c.seated ? 0 : 2.8
@@ -50,6 +55,9 @@ export class Rig {
   stall = false
   airspeed = 0
   time = 0
+  private smoothPitch = 0
+  private smoothRudder = 0
+  private propSpool = 0
   private bands?: ReturnType<typeof harmonics>
   private engineOrder = 0
   private pose: ReturnType<typeof spawnPose>
@@ -97,7 +105,15 @@ export class Rig {
     b.torque.setZero()
     b.aabbNeedsUpdate = true
     this.transmission = new Transmission()
-    this.engineOrder = this.throttle = this.steer = this.pitch = this.rudder = 0
+    this.engineOrder =
+      this.throttle =
+      this.steer =
+      this.pitch =
+      this.rudder =
+      this.smoothPitch =
+      this.smoothRudder =
+      this.propSpool =
+        0
     this.courseLock = false
     this.track = undefined
     this.stall = false
@@ -175,23 +191,43 @@ export class Rig {
           Math.atan2(Math.sin(err), Math.cos(err)) * 3.6 - cross * 0.044 + b.angularVelocity.y * 4.2
       } else this.track = undefined
     }
-    this.steer +=
-      ((this.driving ? -cap(x) : 0) - this.steer) * Math.min(1, dt * (c.kind === 'ship' ? 1.25 : 6))
+    const rawSteer = this.driving ? -cap(x) : 0
+    const shapedSteer = c.kind === 'ship' ? rawSteer : expoCurve(rawSteer, c.kind === 'plane' ? 0.32 : 0.25)
+    // Faster natural caster self-centering when steering input is released on wheeled vehicles
+    const centering = Math.abs(rawSteer) < 0.05
+    const speedMps = Math.hypot(b.velocity.x, b.velocity.z)
+    const steerRate =
+      c.kind === 'ship'
+        ? 1.25
+        : c.kind === 'plane'
+          ? 7.5
+          : c.kind === 'boat'
+            ? 4.2
+            : centering
+              ? 8.5 + speedMps * 0.14
+              : Math.max(3.6, 6.8 - speedMps * 0.08)
+    this.steer += (shapedSteer - this.steer) * Math.min(1, dt * steerRate)
     gas = this.driving ? cap(gas) : 0
     const brake = this.brake || !this.driving
     const wind = new Vec3(s?.windX ?? 0, 0, s?.windZ ?? 0)
     if (c.kind === 'plane') {
       this.throttle = Math.max(0, Math.min(1, this.throttle + gas * dt * 0.48))
+      // Engine spool-up & control-surface hydraulic actuator inertia
+      this.propSpool += (this.throttle - this.propSpool) * Math.min(1, dt * 4.2)
+      const targetPitch = this.driving ? expoCurve(this.pitch, 0.28) : 0
+      const targetRudder = this.driving ? expoCurve(this.rudder, 0.25) : 0
+      this.smoothPitch += (targetPitch - this.smoothPitch) * Math.min(1, dt * 8.5)
+      this.smoothRudder += (targetRudder - this.smoothRudder) * Math.min(1, dt * 7.0)
       const air = b.vectorToLocalFrame(b.velocity.vsub(wind))
       const data = flight(
         b,
         this.car!,
         c,
         air,
-        this.throttle,
+        this.propSpool,
         -this.steer,
-        this.driving ? cap(this.pitch) : 0,
-        this.driving ? cap(this.rudder) : 0,
+        this.smoothPitch,
+        this.smoothRudder,
         brake,
       )
       this.airspeed = data.airspeed
@@ -217,7 +253,8 @@ export class Rig {
           seaState(wind.length(), s?.storm ?? 0),
         )
     } else {
-      this.throttle += (gas - this.throttle) * Math.min(1, dt * 9)
+      const pedalRate = gas ? 7.8 : 11
+      this.throttle += (gas - this.throttle) * Math.min(1, dt * pedalRate)
       if (!gas && Math.abs(this.throttle) < 0.01) this.throttle = 0
       const traction = 1 - 0.31 * (s?.rain ?? 0) - 0.61 * (s?.snow ?? 0)
       this.transmission.update(
@@ -228,6 +265,7 @@ export class Rig {
         this.steer,
         brake,
         traction,
+        dt,
       )
     }
     const { x: px, y, z } = b.position

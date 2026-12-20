@@ -48,6 +48,10 @@ export class Sortie {
   remaining = 0
   notice = ''
   slip = 0
+  spool = 0.18
+  private stickRoll = 0
+  private stickPitch = 0
+  private stickYaw = 0
   sixDof: SixDofTelemetry = {
     iasKnots: 0,
     tasKnots: 0,
@@ -141,7 +145,8 @@ export class Sortie {
     this.y = deckHeight + slope(this.z)
     this.gear = this.hook = true
     this.gearTravel = 1
-    this.power = 0.19
+    this.power = this.spool = 0.19
+    this.stickRoll = this.stickPitch = this.stickYaw = 0
     this.circuit = false
     this.legs = []
     this.remaining = 0
@@ -258,7 +263,7 @@ export class Sortie {
   launch() {
     if (this.phase !== 'ready') return
     this.phase = 'launch'
-    this.power = 1
+    this.power = this.spool = 1
   }
   step(dt: number, roll = 0, pitch = 0, throttle = 0, yaw = 0) {
     if (this.phase === 'lost' || dt <= 0) return
@@ -318,7 +323,19 @@ export class Sortie {
       pitch = clamp((165 - this.y) / 115)
       this.power = clamp(0.42 + (99 - this.speed) * 0.045, 0, 1)
     } else this.power = clamp(this.power + throttle * dt * 0.42, 0.05, 1)
-    this.bank += (roll * 1.18 - this.bank) * (1 - Math.exp(-dt * 3.1))
+    // Realistic jet turbine spool lag & non-linear fly-by-wire stick shaping
+    this.spool += (this.power - this.spool) * (1 - Math.exp(-dt * 2.4))
+    const shape = (v: number) => {
+      const c = clamp(v)
+      return c * (0.72 + 0.28 * c * c)
+    }
+    const targetRoll = this.circuit ? roll : shape(roll)
+    const targetPitch = this.circuit ? pitch : shape(pitch)
+    const targetYaw = shape(yaw)
+    this.stickRoll += (targetRoll - this.stickRoll) * (1 - Math.exp(-dt * 9.5))
+    this.stickPitch += (targetPitch - this.stickPitch) * (1 - Math.exp(-dt * 8.0))
+    this.stickYaw += (targetYaw - this.stickYaw) * (1 - Math.exp(-dt * 7.5))
+    this.bank += (this.stickRoll * 1.18 - this.bank) * (1 - Math.exp(-dt * 3.1))
     // 6-DOF aerodynamic model: coordinated turn, rudder sideslip, ISA density & ground effect
     const atm = isaAtmosphere(this.y)
     const densityRatio = atm.density / 1.225
@@ -330,18 +347,23 @@ export class Sortie {
     const stall = clamp(1 - (this.speed / 58) ** 2 / load, 0)
     const trim = this.airborne < 4 ? 0.16 : this.gear ? -0.055 : 0
     const target = clamp(
-      (this.gear ? trim + pitch * 0.134 : pitch ? pitch * 0.53 : trim) - stall * 0.72,
+      (this.gear
+        ? trim + this.stickPitch * 0.134
+        : this.stickPitch
+          ? this.stickPitch * 0.53
+          : trim) -
+        stall * 0.72,
       -0.9,
       0.55,
     )
     this.climb += (target - this.climb) * (1 - Math.exp(-dt * 1.65))
-    this.slip += (clamp(yaw * 0.22, -0.25, 0.25) - this.slip) * (1 - Math.exp(-dt * 4.5))
+    this.slip += (clamp(this.stickYaw * 0.22, -0.25, 0.25) - this.slip) * (1 - Math.exp(-dt * 4.5))
     const inducedDrag = 1.5 * load * (1 - ge * 0.35)
     const slipDrag = Math.abs(this.slip) * 4.2
     this.speed = clamp(
       this.speed +
         dt *
-          (this.power * 18 * Math.pow(densityRatio, 0.6) -
+          (this.spool * 18 * Math.pow(densityRatio, 0.6) -
             0.00042 * densityRatio * this.speed ** 2 -
             inducedDrag -
             slipDrag -
@@ -351,7 +373,7 @@ export class Sortie {
     )
     this.heading = angle(
       this.heading +
-        (((dt * 9.81 * Math.tan(this.bank)) / this.speed) * (1 - stall) + yaw * 0.38 * dt),
+        (((dt * 9.81 * Math.tan(this.bank)) / this.speed) * (1 - stall) + this.stickYaw * 0.38 * dt),
     )
     const step = this.speed * dt * Math.cos(this.climb)
     this.x += step * Math.sin(this.heading + this.slip * 0.5)

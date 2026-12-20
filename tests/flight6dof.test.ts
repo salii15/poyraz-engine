@@ -83,3 +83,43 @@ test('Sortie exposes live 6-DOF telemetry across launch, banked turn G-load, and
   assert.ok(Math.abs(s.sixDof.rollDeg) > 30)
   assert.ok(Number.isFinite(s.sixDof.ax) && Number.isFinite(s.sixDof.az))
 })
+
+import { ackermannAngles } from '../packages/runtime/src/powertrain.ts'
+import { expoCurve } from '../packages/runtime/src/rig.ts'
+import { readFile } from 'node:fs/promises'
+
+test('ackermannAngles turns inner wheel sharper than outer wheel symmetrically', () => {
+  const [leftL, rightL] = ackermannAngles(0.35)
+  assert.ok(leftL > rightL && rightL > 0)
+  const [leftR, rightR] = ackermannAngles(-0.35)
+  assert.ok(Math.abs(leftR + rightL) < 1e-6)
+  assert.ok(Math.abs(rightR + leftL) < 1e-6)
+  assert.deepEqual(ackermannAngles(0), [0, 0])
+})
+
+test('expoCurve gives finer center precision while preserving exact endpoints and odd symmetry', () => {
+  assert.equal(expoCurve(0), 0)
+  assert.equal(expoCurve(1), 1)
+  assert.equal(expoCurve(-1), -1)
+  assert.ok(expoCurve(0.5, 0.35) < 0.5)
+  assert.equal(expoCurve(-0.5, 0.35), -expoCurve(0.5, 0.35))
+})
+
+test('Sortie jet turbine spool smoothly lags throttle reductions in flight', () => {
+  const s = new Sortie()
+  s.launch()
+  for (let i = 0; i < 180; i++) s.step(1 / 60)
+  assert.equal(s.phase, 'flight')
+  const beforeSpool = s.spool
+  for (let i = 0; i < 30; i++) s.step(1 / 60, 0, 0, -1)
+  assert.ok(s.power < beforeSpool)
+  assert.ok(s.spool > s.power && s.spool < beforeSpool)
+})
+
+test('ocean shader includes Gerstner displacement, Schlick Fresnel, SSS crest glow, and SSR hook', async () => {
+  const src = await readFile(new URL('../packages/runtime/src/environment/sea.ts', import.meta.url), 'utf8')
+  assert.match(src, /Trochoidal Gerstner/)
+  assert.match(src, /Schlick Fresnel/)
+  assert.match(src, /Subsurface scattering/)
+  assert.match(src, /gl_FragColor=vec4\(col,1\.\);/)
+})

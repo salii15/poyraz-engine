@@ -1,4 +1,5 @@
 import { Body, Box, RaycastVehicle, Vec3, type World } from 'cannon-es'
+import { ackermannAngles } from './powertrain.ts'
 
 export const parking = { x: 1, y: 0.83, z: 3.1 }
 export const axles = [
@@ -26,6 +27,8 @@ export class Rover {
   driving = false
   brake = false
   steer = 0
+  private throttle = 0
+  private brakePressure = 0
   constructor(world: World) {
     for (const [x, z] of axles)
       this.car.addWheel({
@@ -82,14 +85,22 @@ export class Rover {
   }
   input(dt: number, steer: number, gas: number) {
     const cap = (v: number) => Math.max(-1, Math.min(1, v))
-    this.steer +=
-      ((this.driving ? (-cap(steer) * 0.48) / (1 + this.speed * 0.024) : 0) - this.steer) *
-      Math.min(1, dt * 8)
+    const raw = this.driving ? -cap(steer) : 0
+    const shaped = raw * (0.75 + 0.25 * raw * raw)
+    const targetSteer = (shaped * 0.48) / (1 + this.speed * 0.024)
+    const rate = Math.abs(raw) < 0.05 ? 9.5 + this.speed * 0.08 : 7.2
+    this.steer += (targetSteer - this.steer) * Math.min(1, dt * rate)
+
+    const stop = this.brake || !this.driving
+    const targetGas = stop || this.speed > 76 ? 0 : cap(gas)
+    this.throttle += (targetGas - this.throttle) * Math.min(1, dt * (targetGas ? 7.5 : 10))
+    this.brakePressure += ((stop ? 1 : 0) - this.brakePressure) * Math.min(1, dt * 14)
+
+    const [leftSteer, rightSteer] = ackermannAngles(this.steer)
     for (let i = 0; i < 4; i++) {
-      const stop = this.brake || !this.driving
-      this.car.setSteeringValue(i < 2 ? this.steer : 0, i)
-      this.car.applyEngineForce(stop || this.speed > 76 ? 0 : cap(gas) * 1950, i)
-      this.car.setBrake(stop ? 68 : gas === 0 ? 1.8 : 0, i)
+      this.car.setSteeringValue(i === 0 ? leftSteer : i === 1 ? rightSteer : 0, i)
+      this.car.applyEngineForce(this.throttle * 1950, i)
+      this.car.setBrake(stop ? 68 * this.brakePressure : targetGas === 0 ? 1.8 : 0, i)
     }
   }
 }

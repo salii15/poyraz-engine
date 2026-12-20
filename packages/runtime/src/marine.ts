@@ -103,9 +103,15 @@ export function marine(
   const drag = new Vec3(-v.x * (990 + 480 * Math.abs(v.x)), 0, -v.z * (90 + 29 * Math.abs(v.z)))
   body.applyLocalForce(drag.scale(immersed))
   const rates = body.vectorToLocalFrame(body.angularVelocity)
+  // Realistic inward turn heel + roll/yaw hydrodynamic damping on planing boats
+  const turnHeel = steer * Math.min(1, Math.abs(v.z) / 14) * c.mass * 1.45 * immersed
   body.applyTorque(
     body.vectorToWorldFrame(
-      new Vec3(0, -rates.y * c.mass * (1.8 + Math.abs(v.z) * 0.4) * immersed, 0),
+      new Vec3(
+        -rates.x * c.mass * 0.65 * immersed,
+        -rates.y * c.mass * (1.8 + Math.abs(v.z) * 0.4) * immersed,
+        turnHeel - rates.z * c.mass * 1.15 * immersed,
+      ),
     ),
   )
   body.applyForce(wind.scale(3 * wind.length()))
