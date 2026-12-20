@@ -195,7 +195,12 @@ export function Viewport(props: Props) {
     w.dragBlocked = false
   }
   return (
-    <section className={'viewport' + (props.expanded ? ' expanded' : '')}>
+    <section
+      id="main-viewport"
+      tabIndex={-1}
+      aria-label={t('viewport.aria')}
+      className={'viewport' + (props.expanded ? ' expanded' : '')}
+    >
       {props.previewHud}
       {props.xrPreview && props.xrPreview !== 'off' && (
         <div className={'xr-overlay ' + props.xrPreview} aria-hidden="true">

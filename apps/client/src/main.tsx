@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import '@fontsource-variable/manrope'
 import './i18n'
+import './a11y.css'
 import { createRoot } from 'react-dom/client'
 import { t } from '@platform/engine/i18n'
 import { Launcher } from './player'

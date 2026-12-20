@@ -703,6 +703,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       data-layout={layout.layout}
       data-gallery={!p.carrier && !interfaceMode && large}
     >
+      <a className="skip-link" href="#main-viewport">
+        {t('a11y.skipToViewport', undefined, 'Skip to 3D viewport')}
+      </a>
       {editors.UI}
       <header className="topbar">
         <div className="group">
