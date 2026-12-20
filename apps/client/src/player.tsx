@@ -7,17 +7,31 @@ import { type Level, openGame } from '@platform/runtime/format'
 import { highlands, preset, spatialLab, training } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import {
+  Anchor,
+  ArrowUp,
+  Car,
+  Compass,
+  Film,
   Volume2,
   VolumeX,
   Gem,
   FolderOpen,
+  LogOut,
+  OctagonX,
   Pause,
+  Plane,
+  PlaneTakeoff,
   Play,
   RotateCcw,
+  Ship,
+  Trees,
+  Truck,
+  Waves,
   X,
   Gamepad2,
   Glasses,
   ScanEye,
+  Zap,
 } from 'lucide-react'
 import { LanguagePicker, useI18n } from './i18n'
 import { LiveStatus } from './a11y'
@@ -280,7 +294,9 @@ function ScenePlayer({ level, close }: PlayProps) {
           {level.vehicle?.kind === 'ship' && hud?.driving && (
             <div className="deck-switch">
               {sound && (
-                <button onClick={() => active.current?.game.horn()}>{t('player.horn')}</button>
+                <button onClick={() => active.current?.game.horn()}>
+                  <Volume2 size={14} aria-hidden="true" /> {t('player.horn')}
+                </button>
               )}
               <button
                 aria-pressed={hud.lock}
@@ -289,7 +305,7 @@ function ScenePlayer({ level, close }: PlayProps) {
                   if (rig) rig.courseLock = !rig.courseLock
                 }}
               >
-                {t('player.courseLock')}
+                <Compass size={14} aria-hidden="true" /> {t('player.courseLock')}
               </button>
               <button
                 aria-pressed={bridge}
@@ -301,7 +317,7 @@ function ScenePlayer({ level, close }: PlayProps) {
                   }
                 }}
               >
-                {t('player.bridge')}
+                <Ship size={14} aria-hidden="true" /> {t('player.bridge')}
               </button>
             </div>
           )}
@@ -360,6 +376,7 @@ function ScenePlayer({ level, close }: PlayProps) {
               disabled={hud.driving && hud.speed > 3}
               onClick={() => active.current?.game.round.toggleVehicle()}
             >
+              {hud.driving ? <LogOut size={15} aria-hidden="true" /> : <Car size={15} aria-hidden="true" />}{' '}
               {hud.driving ? t('player.dismount') : t('player.board')}
               {!window.matchMedia('(pointer: coarse)').matches && ' · E'}
             </button>
@@ -375,6 +392,7 @@ function ScenePlayer({ level, close }: PlayProps) {
                 if (active.current) active.current.game.brake = false
               }}
             >
+              <OctagonX size={15} aria-hidden="true" />{' '}
               {level.vehicle?.kind === 'ship' || level.vehicle?.kind === 'boat'
                 ? t('player.reverseThrust')
                 : t('player.brake')}
@@ -390,14 +408,14 @@ function ScenePlayer({ level, close }: PlayProps) {
                   toggleFast(!fast)
                 }}
               >
-                {t('player.sprint')}
+                <Zap size={15} aria-hidden="true" /> {t('player.sprint')}
               </button>
               <button
                 className="jump"
                 aria-label={t('player.jump')}
                 onPointerDown={() => active.current?.game.round.jump()}
               >
-                ↑ {t('player.jump')}
+                <ArrowUp size={15} aria-hidden="true" /> {t('player.jump')}
               </button>
             </>
           )}
@@ -495,9 +513,15 @@ function ScenePlayer({ level, close }: PlayProps) {
               </button>
             )}
             {menu?.restart && !error && (
-              <button onClick={again}>{t('player.restartFromBeginning')}</button>
+              <button onClick={again}>
+                <RotateCcw size={16} aria-hidden="true" />
+                {t('player.restartFromBeginning')}
+              </button>
             )}
-            <button onClick={close}>{menu?.exit || t('player.quit')}</button>
+            <button onClick={close}>
+              <LogOut size={16} aria-hidden="true" />
+              {menu?.exit || t('player.quit')}
+            </button>
           </div>
         </div>
       )}
@@ -566,7 +590,7 @@ export function Launcher() {
         }}
       />
       <button onClick={() => setGame(spatialLab())}>
-        <Glasses size={17} /> {t('tpl.xr')}
+        <Glasses size={17} aria-hidden="true" /> {t('tpl.xr')}
       </button>
       <button
         onClick={() =>
@@ -575,7 +599,7 @@ export function Launcher() {
             .catch((e) => setError(String(e)))
         }
       >
-        <Play size={17} />
+        <Waves size={17} aria-hidden="true" />
         {t('tpl.coast')}
       </button>
       <button
@@ -585,28 +609,28 @@ export function Launcher() {
             .catch((e) => setError(String(e)))
         }
       >
-        <Play size={17} /> {t('tpl.cinemaCoast')}
+        <Film size={17} aria-hidden="true" /> {t('tpl.cinemaCoast')}
       </button>
       <button onClick={() => (location.search = '?carrier')}>
-        <Play size={17} /> {t('tpl.carrier')}
+        <PlaneTakeoff size={17} aria-hidden="true" /> {t('tpl.carrier')}
       </button>
       <button onClick={() => setGame(highlands())}>
-        <Play size={17} /> {t('tpl.land')}
+        <Trees size={17} aria-hidden="true" /> {t('tpl.land')}
       </button>
       {(
         [
-          ['truck', 'tpl.truck'],
-          ['plane', 'tpl.plane'],
-          ['boat', 'tpl.boat'],
-          ['ship', 'tpl.ship'],
+          ['truck', 'tpl.truck', Truck],
+          ['plane', 'tpl.plane', Plane],
+          ['boat', 'tpl.boat', Anchor],
+          ['ship', 'tpl.ship', Ship],
         ] as const
-      ).map(([kind, titleKey]) => (
+      ).map(([kind, titleKey, Icon]) => (
         <button key={kind} onClick={() => setGame(training(kind))}>
-          <Play size={17} /> {t(titleKey)}
+          <Icon size={17} aria-hidden="true" /> {t(titleKey)}
         </button>
       ))}
       <button onClick={() => setGame(preset())}>
-        <Play size={17} />
+        <Gem size={17} aria-hidden="true" />
         {t('tpl.forest')}
       </button>
       {library.length > 0 && (

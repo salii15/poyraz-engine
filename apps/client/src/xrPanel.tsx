@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Glasses, ScanEye, Sparkles } from 'lucide-react'
+import {
+  Camera,
+  Compass,
+  Crosshair,
+  Footprints,
+  Glasses,
+  Hand,
+  RotateCw,
+  ScanEye,
+  Sparkles,
+} from 'lucide-react'
 import { defaultXR, arTabletopXR, vrRoomScaleXR, type XRSettings } from '@platform/runtime/xr'
 import type { Level } from '@platform/runtime/format'
 import type { XRCapabilities, XRPreviewMode } from '@platform/engine/xr'
@@ -103,7 +113,9 @@ export function XRPanel({
             />
           </label>
           <label className="prop">
-            <span>{t('xr.referenceSpace')}</span>
+            <span>
+              <Compass size={14} aria-hidden="true" /> {t('xr.referenceSpace')}
+            </span>
             <select
               value={xr.referenceSpace}
               onChange={(e) =>
@@ -116,7 +128,9 @@ export function XRPanel({
             </select>
           </label>
           <label className="prop">
-            <span>{t('xr.locomotion')}</span>
+            <span>
+              <Footprints size={14} aria-hidden="true" /> {t('xr.locomotion')}
+            </span>
             <select
               value={xr.locomotion}
               onChange={(e) =>
@@ -153,7 +167,9 @@ export function XRPanel({
             />
           </label>
           <label className="prop">
-            <span>{t('xr.passthrough')}</span>
+            <span>
+              <Camera size={14} aria-hidden="true" /> {t('xr.passthrough')}
+            </span>
             <input
               type="checkbox"
               className="switch"
@@ -162,7 +178,9 @@ export function XRPanel({
             />
           </label>
           <label className="prop">
-            <span>{t('xr.hitTest')}</span>
+            <span>
+              <Crosshair size={14} aria-hidden="true" /> {t('xr.hitTest')}
+            </span>
             <input
               type="checkbox"
               className="switch"
@@ -171,7 +189,9 @@ export function XRPanel({
             />
           </label>
           <label className="prop">
-            <span>{t('xr.handTracking')}</span>
+            <span>
+              <Hand size={14} aria-hidden="true" /> {t('xr.handTracking')}
+            </span>
             <input
               type="checkbox"
               className="switch"
@@ -180,7 +200,9 @@ export function XRPanel({
             />
           </label>
           <label className="prop">
-            <span>{t('xr.comfortTurn')}</span>
+            <span>
+              <RotateCw size={14} aria-hidden="true" /> {t('xr.comfortTurn')}
+            </span>
             <input
               type="checkbox"
               className="switch"

@@ -1,3 +1,4 @@
+import { Car, CloudSun, CloudRain, RotateCcw } from 'lucide-react'
 import { skies, climateDefault, modes, type Climate } from '@platform/runtime/climate'
 import type { Level } from '@platform/runtime/format'
 import './sim.css'
@@ -45,7 +46,7 @@ export function ClimatePanel({ level, edit }: Panel) {
           checked={!!c}
           onChange={(e) => (e.target.checked ? set({}) : edit({ ...level, climate: undefined }))}
         />{' '}
-        Dinamik hava ve zaman
+        <CloudSun size={14} aria-hidden="true" /> Dinamik hava ve zaman
       </label>
       {c && (
         <>
@@ -104,7 +105,9 @@ export function ClimatePanel({ level, edit }: Panel) {
             on={(strength) => set({ strength })}
           />
           <details>
-            <summary>Gökyüzü ve atmosfer</summary>
+            <summary>
+              <CloudRain size={14} aria-hidden="true" /> Gökyüzü ve atmosfer
+            </summary>
             <Range
               title="Ay evresi"
               value={c.moon ?? 1}
@@ -186,7 +189,9 @@ export function RigPanel({ level, edit }: Panel) {
   }
   return (
     <section>
-      <h3>Araç simülasyonu</h3>
+      <h3>
+        <Car size={16} aria-hidden="true" /> Araç simülasyonu
+      </h3>
       <div className="sim-panel">
         <label>
           Araç tipi
@@ -266,7 +271,9 @@ export function RigPanel({ level, edit }: Panel) {
                 on={(beam) => set({ beam })}
               />
             )}
-            <button onClick={() => choose(c.kind)}>Fabrika ayarlarına dön</button>
+            <button onClick={() => choose(c.kind)}>
+              <RotateCcw size={14} aria-hidden="true" /> Fabrika ayarlarına dön
+            </button>
           </>
         )}
       </div>

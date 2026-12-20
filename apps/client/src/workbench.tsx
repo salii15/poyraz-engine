@@ -4,8 +4,14 @@ import {
   Workflow,
   PanelsTopLeft,
   SunMedium,
+  Sun,
+  Sunset,
+  Moon,
   PanelLeft,
   LayoutDashboard,
+  LayoutTemplate,
+  Minimize2,
+  Contrast,
   Check,
   TimerReset,
   Gem,
@@ -128,15 +134,20 @@ export function HudPanel({
         <p>{t('hud.desc')}</p>
         <h4>{t('hud.presets')}</h4>
         <div className="hud-presets">
-          <button onClick={() => patch(defaults)}>{t('hud.classic')}</button>
+          <button onClick={() => patch(defaults)}>
+            <LayoutTemplate size={14} aria-hidden="true" />
+            {t('hud.classic')}
+          </button>
           <button
             onClick={() =>
               patch({ ...defaults, accent: '#58efcb', right: true, scale: 0.88, tips: false })
             }
           >
+            <Minimize2 size={14} aria-hidden="true" />
             {t('hud.minimal')}
           </button>
           <button onClick={() => patch({ ...defaults, accent: '#ff8a56', scale: 1.15 })}>
+            <Contrast size={14} aria-hidden="true" />
             {t('hud.contrast')}
           </button>
         </div>
@@ -240,11 +251,11 @@ export function SkyLooks({ level, edit }: { level: Level; edit: (l: Level) => vo
     <div className="sky-looks">
       {(
         [
-          ['day', t('sky.day')],
-          ['sunset', t('sky.sunset')],
-          ['night', t('sky.night')],
+          ['day', t('sky.day'), Sun],
+          ['sunset', t('sky.sunset'), Sunset],
+          ['night', t('sky.night'), Moon],
         ] as const
-      ).map(([light, label]) => (
+      ).map(([light, label, Icon]) => (
         <button
           key={light}
           className={light}
@@ -259,6 +270,7 @@ export function SkyLooks({ level, edit }: { level: Level; edit: (l: Level) => vo
             })
           }
         >
+          <Icon size={14} aria-hidden="true" />
           {label}
         </button>
       ))}

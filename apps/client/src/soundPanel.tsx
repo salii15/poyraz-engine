@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Headphones, Square, Volume2 } from 'lucide-react'
+import { Headphones, Home, SlidersHorizontal, Square, Trees, Volume2 } from 'lucide-react'
 import { channels, mixes, soundState, type Mix, type Listening } from '@platform/runtime/sound'
 import { Soundscape } from '@platform/runtime/soundscape'
 import type { Level } from '@platform/runtime/format'
@@ -83,12 +83,13 @@ export function SoundPanel({ level, edit }: { level: Level; edit: (l: Level) => 
         <div className="sky-presets">
           {(
             [
-              ['balanced', 'Dengeli'],
-              ['cabin', 'Kabin'],
-              ['wild', 'Doğa'],
+              ['balanced', 'Balanced', SlidersHorizontal],
+              ['cabin', 'Cabin', Home],
+              ['wild', 'Nature', Trees],
             ] as const
-          ).map(([k, label]) => (
+          ).map(([k, label, Icon]) => (
             <button key={k} onClick={() => apply(mixes[k])}>
+              <Icon size={14} aria-hidden="true" />
               {label}
             </button>
           ))}

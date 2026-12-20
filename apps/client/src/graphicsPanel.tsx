@@ -1,5 +1,16 @@
 import { useState, useRef } from 'react'
-import { Aperture, Upload } from 'lucide-react'
+import {
+  Aperture,
+  CloudFog,
+  Contrast,
+  Layers,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Sun,
+  Trash2,
+  Upload,
+} from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
 import {
   defaultGraphics,
@@ -74,18 +85,18 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </p>
       <div className="look-actions">
         <button className="flow-btn" onClick={() => patch(film)}>
-          Sinematik görünüm
+          <Sparkles size={14} aria-hidden="true" /> Sinematik görünüm
         </button>
         <button
           className="restore"
           onClick={() => patch({ ...defaultGraphics, profile: g.profile })}
         >
-          Sıfırla
+          <RotateCcw size={14} aria-hidden="true" /> Sıfırla
         </button>
       </div>
       <details>
         <summary>
-          HDRI <small>{environments[g.environment]}</small>
+          <Sun size={14} aria-hidden="true" /> HDRI <small>{environments[g.environment]}</small>
         </summary>
         <label className="prop">
           Ortam
@@ -137,7 +148,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
                 edit({ ...level, panorama: undefined, graphics: { ...g, environment: 'scene' } })
               }
             >
-              HDRI dosyasını kaldır
+              <Trash2 size={14} aria-hidden="true" /> HDRI dosyasını kaldır
             </button>
           </>
         ) : (
@@ -154,7 +165,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
-          Kademeli gölgeler{' '}
+          <Layers size={14} aria-hidden="true" /> Kademeli gölgeler{' '}
           <small>
             {effective.cascades ? effective.cascades + ' × ' + effective.shadowSize : 'Tek harita'}
           </small>
@@ -185,7 +196,8 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
-          SSAO <small>{g.ao ? effective.aoSamples + ' örnek' : 'Kapalı'}</small>
+          <Contrast size={14} aria-hidden="true" /> SSAO{' '}
+          <small>{g.ao ? effective.aoSamples + ' örnek' : 'Kapalı'}</small>
         </summary>
         {toggle('ao', 'Temas gölgeleri')}
         {range('aoRadius', 'Örnekleme yarıçapı', 0.1, 4)}
@@ -193,7 +205,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
-          SSR{' '}
+          <Sparkles size={14} aria-hidden="true" /> SSR{' '}
           <small>
             {effective.reflectionSteps
               ? effective.reflectionSteps + ' adım'
@@ -211,7 +223,8 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
-          Volumetrik sis <small>{g.volume ? effective.fogSteps + ' adım' : 'Kapalı'}</small>
+          <CloudFog size={14} aria-hidden="true" /> Volumetrik sis{' '}
+          <small>{g.volume ? effective.fogSteps + ' adım' : 'Kapalı'}</small>
         </summary>
         {toggle('volume', 'Hacimsel ışık saçılımı')}
         <label className="prop">
@@ -224,7 +237,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       </details>
       <details>
         <summary>
-          Post-processing{' '}
+          <Sliders size={14} aria-hidden="true" /> Post-processing{' '}
           <small>{[g.grading, g.bloom, g.smoothing].filter(Boolean).length} etkin</small>
         </summary>
         <label className="prop">

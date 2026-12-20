@@ -1,3 +1,14 @@
+.xr-panel .prop > span,
+.render-tools summary,
+.sim-panel summary,
+.sim-panel > label,
+.deck-switch button,
+.pz-play .jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .xr-panel .xr-status-row {
   display: flex;
   flex-direction: column;
