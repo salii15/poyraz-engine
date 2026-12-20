@@ -5,7 +5,9 @@ import { test } from 'node:test'
 import { buildGame, openGame, openProject } from '../packages/runtime/src/format.ts'
 
 const directory = new URL('../examples/', import.meta.url)
-const files = readdirSync(directory).sort()
+const files = readdirSync(directory)
+  .filter((name) => !name.startsWith('.'))
+  .sort()
 const stems = (suffix: string) =>
   files.filter((name) => name.endsWith(suffix)).map((name) => name.slice(0, -suffix.length))
 const projects = stems('.poyproj')
