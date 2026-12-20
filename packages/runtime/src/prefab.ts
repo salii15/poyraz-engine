@@ -27,17 +27,17 @@ export function findClass(content: Content | undefined, id?: string) {
 // Position, label and visibility always belong to the level. Everything else is
 // inherited until the instance diverges from the previous class default.
 export const componentNames = {
-  scale: 'Ölçek',
-  color: 'Renk',
-  material: 'Materyal',
-  body: 'Fizik',
-  motion: 'Animasyon',
+  scale: 'Scale',
+  color: 'Color',
+  material: 'Material',
+  body: 'Physics',
+  motion: 'Animation',
   graph: 'Blueprint',
-  rule: 'Kural',
-  points: 'Puan',
-  spin: 'Dönme',
+  rule: 'Rule',
+  points: 'Points',
+  spin: 'Spin',
   lod: 'LOD',
-  shadow: 'Gölge',
+  shadow: 'Shadow',
 } as const
 export type Component = keyof typeof componentNames
 const components = Object.keys(componentNames) as Component[]
@@ -60,7 +60,7 @@ export function detach(e: Entity) {
   return copy
 }
 export function createClass(e: Entity, name: string, id: string = crypto.randomUUID()): ClassData {
-  if (e.kind === 'hero') throw Error('Oyuncu sınıfa dönüştürülemez.')
+  if (e.kind === 'hero') throw Error('Player cannot be converted into a class.')
   return {
     type: 'object',
     prefab: { id, revision: 1 },
@@ -81,7 +81,7 @@ export function restore(e: Entity, defaults: Entity, fields: Component[] = compo
 export function revise(item: ClassItem, changes: Entity): ClassItem {
   const old = item.payload
   if (changes.kind !== old.entity.kind || changes.model !== old.entity.model)
-    throw Error('Sınıfın model türü değiştirilemez.')
+    throw Error('Cannot change the model type of a class.')
   return {
     ...item,
     payload: {
@@ -95,13 +95,13 @@ export function revise(item: ClassItem, changes: Entity): ClassItem {
 // together so missing dependencies or a full project cannot cause partial updates.
 export function upgrade(doc: Source, asset: AssetBundle): Source {
   const data = asset.payload
-  if (data.type !== 'object' || !data.prefab) throw Error('Prefab bekleniyor.')
+  if (data.type !== 'object' || !data.prefab) throw Error('Expected a prefab asset.')
   const { id, revision } = data.prefab
   const old = findClass(doc.content, id)
   if (!old || !doc.content || revision <= old.payload.prefab.revision) return doc
   const base = old.payload.entity
   if (base.kind !== data.entity.kind || base.model !== data.entity.model)
-    throw Error('Sınıfın modeli uyuşmuyor.')
+    throw Error('Class model does not match.')
   const content = {
     ...doc.content,
     items: doc.content.items.map((i) => (i.id === old.id ? { ...old, payload: data } : i)),
@@ -117,6 +117,6 @@ export function upgrade(doc: Source, asset: AssetBundle): Source {
   })
   const trimmed = pruneTextures({ ...doc.level, entities }, content)
   const level = addDependencies(trimmed, asset)
-  if (!validLinks(level, content)) throw Error('Prefab bağlantıları geçersiz.')
+  if (!validLinks(level, content)) throw Error('Invalid prefab references.')
   return { ...doc, content, level }
 }

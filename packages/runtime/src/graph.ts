@@ -1,41 +1,41 @@
 import { z } from 'zod'
 export const blocks = {
-  press: 'Bileşene basıldığında',
-  heal: 'Can yenile',
-  damage: 'Hasar ver',
-  giveItem: 'Envantere ekle',
-  takeItem: 'Envanterden çıkar',
-  start: 'Oyun başladığında',
-  roadEnter: 'Yola girildiğinde',
-  waterEnter: 'Suya girildiğinde',
-  caveEnter: 'Mağaraya girildiğinde',
-  caveExit: 'Mağaradan çıkıldığında',
-  waterExit: 'Sudan çıkıldığında',
-  roadExit: 'Yoldan çıkıldığında',
-  enter: 'Temas başladığında',
-  exit: 'Temas bittiğinde',
-  timer: 'Belirli aralıklarla',
-  board: 'Araca binildiğinde',
-  dismount: 'Araçtan inildiğinde',
-  idle: 'Oyuncu durduğunda',
-  walk: 'Yürümeye başladığında',
-  run: 'Koşmaya başladığında',
-  airborne: 'Havalandığında',
-  land: 'Yere indiğinde',
-  playClip: 'Klip oynat',
-  resumeMotion: 'Harekete dön',
-  sprint: 'Koştur',
-  hasItem: 'Eşya yeterli mi?',
-  healthy: 'Can yeterli mi?',
-  score: 'Puan yeterli mi?',
-  bonus: 'Puan ekle',
-  speed: 'Hızlandır',
-  message: 'Mesaj göster',
-  jump: 'Oyuncuyu zıplat',
-  impulse: 'Yukarı it',
-  remove: 'Nesneyi kaldır',
-  win: 'Kazandır',
-  lose: 'Kaybettir',
+  press: 'On widget pressed',
+  heal: 'Restore health',
+  damage: 'Deal damage',
+  giveItem: 'Add to inventory',
+  takeItem: 'Remove from inventory',
+  start: 'On game start',
+  roadEnter: 'On road entered',
+  waterEnter: 'On water entered',
+  caveEnter: 'On cave entered',
+  caveExit: 'On cave exited',
+  waterExit: 'On water exited',
+  roadExit: 'On road exited',
+  enter: 'On contact begin',
+  exit: 'On contact end',
+  timer: 'Every interval',
+  board: 'On vehicle boarded',
+  dismount: 'On vehicle exited',
+  idle: 'On player idle',
+  walk: 'On walk started',
+  run: 'On run started',
+  airborne: 'On airborne',
+  land: 'On landing',
+  playClip: 'Play clip',
+  resumeMotion: 'Resume motion',
+  sprint: 'Sprint',
+  hasItem: 'Has enough items?',
+  healthy: 'Has enough health?',
+  score: 'Has enough score?',
+  bonus: 'Add score',
+  speed: 'Speed boost',
+  message: 'Show message',
+  jump: 'Jump player',
+  impulse: 'Push upward',
+  remove: 'Remove object',
+  win: 'Win game',
+  lose: 'Lose game',
 }
 export type Op = keyof typeof blocks
 export const events: Op[] = [
@@ -61,20 +61,20 @@ export const events: Op[] = [
 export const condition = (op: Op) => op === 'score' || op === 'healthy' || op === 'hasItem'
 export const terminal: Op[] = ['win', 'lose']
 export const args: Partial<Record<Op, string>> = {
-  heal: 'Can',
-  damage: 'Hasar',
-  giveItem: 'Adet',
-  takeItem: 'Adet',
-  playClip: 'Süre (sn)',
-  sprint: 'Süre (sn)',
-  hasItem: 'En az adet',
-  healthy: 'En az can',
-  score: 'En az puan',
-  timer: 'Aralık (sn)',
-  bonus: 'Puan',
-  speed: 'Süre (sn)',
-  jump: 'Hız (m/sn)',
-  impulse: 'İtki (N·s)',
+  heal: 'Health',
+  damage: 'Damage',
+  giveItem: 'Count',
+  takeItem: 'Count',
+  playClip: 'Duration (s)',
+  sprint: 'Duration (s)',
+  hasItem: 'Min count',
+  healthy: 'Min health',
+  score: 'Min score',
+  timer: 'Interval (s)',
+  bonus: 'Points',
+  speed: 'Duration (s)',
+  jump: 'Velocity (m/s)',
+  impulse: 'Impulse (N·s)',
 }
 const id = z.string().regex(/^[a-z0-9-]{1,48}$/)
 const node = z.strictObject({
@@ -93,9 +93,9 @@ export type Graph = z.infer<typeof schema>
 export type Block = Graph['nodes'][number]
 export function issue(g: Graph, complete = true) {
   if (!schema.safeParse(g).success)
-    return 'En fazla 48 düğüm kullanın. Sayılar 1 ile 999 arasında olmalı.'
+    return 'Use at most 48 nodes. Values must be between 1 and 999.'
   const byId = new Map(g.nodes.map((b) => [b.id, b]))
-  if (byId.size !== g.nodes.length) return 'Düğüm kimlikleri benzersiz olmalı.'
+  if (byId.size !== g.nodes.length) return 'Node IDs must be unique.'
   const ports = new Set<string>()
   for (const e of g.edges) {
     const a = byId.get(e.from),
@@ -107,9 +107,9 @@ export function issue(g: Graph, complete = true) {
       events.includes(b.op) ||
       (e.port === 'else' && !condition(a.op))
     )
-      return 'Geçersiz bağlantı.'
+      return 'Invalid connection.'
     const key = e.from + ':' + e.port
-    if (ports.has(key)) return 'Bir çıkış yalnızca bir girişe bağlanabilir.'
+    if (ports.has(key)) return 'An output can only connect to a single input.'
     ports.add(key)
   }
   const visiting = new Set<string>(),
@@ -123,22 +123,22 @@ export function issue(g: Graph, complete = true) {
     seen.add(id)
     return false
   }
-  if (g.nodes.some((b) => cycle(b.id))) return 'Döngü kurulamaz. Tekrar için zamanlayıcı ekleyin.'
+  if (g.nodes.some((b) => cycle(b.id))) return 'Cycles are not allowed. Add a timer for repetition.'
   if (complete) {
-    if (!g.nodes.some((b) => events.includes(b.op))) return 'Bir olay ekleyin.'
+    if (!g.nodes.some((b) => events.includes(b.op))) return 'Add an event node.'
     if (g.nodes.some((b) => !events.includes(b.op) && !g.edges.some((e) => e.to === b.id)))
-      return 'Bağlantısız düğümleri bağlayın veya silin.'
+      return 'Connect or delete unconnected nodes.'
     if (
       g.nodes.some(
         (b) => (events.includes(b.op) || condition(b.op)) && !g.edges.some((e) => e.from === b.id),
       )
     )
-      return 'Her olay ve koşulu bir eyleme bağlayın.'
+      return 'Connect every event and condition to an action.'
   }
   return ''
 }
 export const graph = schema.refine((g) => !issue(g))
-export function block(op: Op, x: number, y: number, amount = 1, text = 'Harika!'): Block {
+export function block(op: Op, x: number, y: number, amount = 1, text = 'Great!'): Block {
   return { id: crypto.randomUUID(), op, x, y, amount, text }
 }
 export function template(name: string, amount = 1): Graph {
@@ -167,12 +167,12 @@ export function template(name: string, amount = 1): Graph {
       i === 3 ? 290 : i === 2 && name === 'gate' ? 40 : 150,
       op === 'sprint' ? 4 : op === 'timer' ? 3 : op === 'speed' ? 5 : Math.max(1, amount),
       name === 'tunnel'
-        ? 'Tünele girdin. Işığı takip et.'
+        ? 'You entered the tunnel. Follow the light.'
         : name === 'current'
-          ? 'Suya girdin. Kıyıya doğru ilerle.'
+          ? 'You entered the water. Head toward the shore.'
           : name === 'gate'
-            ? 'Biraz daha puan topla!'
-            : 'Macera başlıyor!',
+            ? 'Collect a few more points!'
+            : 'The adventure begins!',
     ),
   )
   const edges: Graph['edges'] = nodes

@@ -2,14 +2,14 @@ import { z } from 'zod'
 import { conditions, strike, type Climate } from './climate.ts'
 import type { RigKind } from './rigConfig.ts'
 export const channels = {
-  master: 'Ana ses',
-  wind: 'Rüzgâr',
-  weather: 'Yağmur ve kar',
-  thunder: 'Gök gürültüsü',
-  surf: 'Dalga ve kıyı',
-  nature: 'Doğa',
-  engine: 'Motor',
-  signals: 'Bildirimler',
+  master: 'Master',
+  wind: 'Wind',
+  weather: 'Rain & Snow',
+  thunder: 'Thunder',
+  surf: 'Waves & Surf',
+  nature: 'Nature',
+  engine: 'Engine',
+  signals: 'Signals',
 }
 const volume = z.number().min(0).max(1)
 export const audioSchema = z.strictObject({
@@ -90,20 +90,20 @@ export function soundState(input: Listening, m: Mix, t: number) {
   const thunder = strike(t)
   return {
     name: input.inside
-      ? 'Kabin'
+      ? 'Cabin'
       : storm > 0.25
-        ? 'Fırtına'
+        ? 'Storm'
         : snow > 0.1
-          ? 'Kar'
+          ? 'Snow'
           : rain > 0.1
-            ? 'Yağmur'
+            ? 'Rain'
             : shore > 0.5
-              ? 'Kıyı'
+              ? 'Shore'
               : water
-                ? 'Açık deniz'
+                ? 'Open Sea'
                 : night
-                  ? 'Gece'
-                  : 'Gündüz',
+                  ? 'Night'
+                  : 'Day',
     master: m.master,
     cutoff: input.inside ? 1040 : 17500 - 10500 * snow,
     wind: m.wind * Math.min(1, (gust + input.speed * 0.027) / 22) * (0.92 + 0.08 * Math.sin(t * 3)),

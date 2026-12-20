@@ -18,7 +18,7 @@ export const fronts = [
   { ...climateDefault, minutes: 0, mode: 'storm', strength: 0.85, cover: 0.84, wind: 17 },
   { ...climateDefault, minutes: 0, mode: 'clear', strength: 0, cover: 0.12, wind: 5 },
 ] as const
-export const views = ['Güverte', 'Takip', 'Kokpit', 'Filo']
+export const views = ['Deck', 'Chase', 'Cockpit', 'Fleet']
 function glowMap() {
   const el = document.createElement('canvas')
   el.width = el.height = 128

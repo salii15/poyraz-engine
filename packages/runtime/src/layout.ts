@@ -2,12 +2,12 @@ import { make } from './presets.ts'
 import { elevation } from './land.ts'
 import type { Kind, Level } from './format.ts'
 export const patterns = {
-  line: 'Dizi',
-  circle: 'Çember',
-  grid: 'Izgara',
-  grove: 'Koruluk',
-  depot: 'Depo',
-  route: 'Parkur',
+  line: 'Line',
+  circle: 'Circle',
+  grid: 'Grid',
+  grove: 'Grove',
+  depot: 'Depot',
+  route: 'Course',
 }
 export type Layout = {
   pattern: keyof typeof patterns
@@ -74,9 +74,9 @@ export function arrange(p: Level, v: Layout) {
   ).length
   const error =
     p.entities.length + count > 120
-      ? '120 nesne sınırı aşılır.'
+      ? 'Exceeds the 120 object limit.'
       : invalid
-        ? 'Yerleşim haritanın dışına taşıyor.'
+        ? 'Layout extends outside the map bounds.'
         : ''
   return { list, error, occupied }
 }

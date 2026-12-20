@@ -41,22 +41,22 @@ export function sampleHeight(h: HeightSource, x: number, z: number, size: number
   return h.offset + (h.amplitude * (top * (1 - dz) + bottom * dz)) / 65535
 }
 export async function readHeight(file: File): Promise<HeightSource> {
-  if (!file.size || file.size > 12 * 1024 * 1024) throw Error('En fazla 12 MiB dosya seçin.')
+  if (!file.size || file.size > 12 * 1024 * 1024) throw Error('Select a file up to 12 MiB.')
   let width: number, height: number, bytes: Uint8Array
   if (/\.(r16|raw)$/i.test(file.name)) {
     width = height = Math.sqrt(file.size / 2)
     if (!Number.isInteger(width) || width < 2 || width > 2048)
-      throw Error('RAW dosyası kare ve 16 bit olmalı. En büyük kenar 2048 px.')
+      throw Error('RAW file must be square and 16-bit. Maximum size is 2048 px.')
     bytes = new Uint8Array(await file.arrayBuffer())
   } else {
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
-      throw Error('PNG, JPG, WebP veya R16 seçin.')
+      throw Error('Select a PNG, JPG, WebP, or R16 file.')
     const image = await createImageBitmap(file, { colorSpaceConversion: 'none' })
     try {
       width = image.width
       height = image.height
       if (Math.min(width, height) < 2 || Math.max(width, height) > 2048)
-        throw Error('2 ile 2048 piksel arasında bir harita seçin.')
+        throw Error('Select a heightmap between 2 and 2048 pixels.')
       const canvas = document.createElement('canvas')
       canvas.width = width
       canvas.height = height

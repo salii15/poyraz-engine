@@ -10,17 +10,17 @@ import {
 } from './land.ts'
 export const tools = {
   path: 'Spline',
-  clear: 'Temizle',
-  grow: 'Geri ekle',
-  paint: 'Boya',
-  erase: 'Boyayı sil',
-  raise: 'Yükselt',
-  lower: 'Alçalt',
-  smooth: 'Yumuşat',
-  flatten: 'Düzleştir',
-  restore: 'Geri yükle',
-  pan: 'Kaydır',
-  orbit: 'Döndür',
+  clear: 'Clear',
+  grow: 'Regrow',
+  paint: 'Paint',
+  erase: 'Erase Paint',
+  raise: 'Raise',
+  lower: 'Lower',
+  smooth: 'Smooth',
+  flatten: 'Flatten',
+  restore: 'Restore',
+  pan: 'Pan',
+  orbit: 'Orbit',
 }
 export type Brush = {
   mode: keyof typeof tools

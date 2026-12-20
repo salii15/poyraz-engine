@@ -4,14 +4,14 @@ import { heightSchema, sampleHeight } from './height.ts'
 import { z } from 'zod'
 export const side = 32
 export const untouched = -32768
-export const soilNames = ['Çayır', 'Toprak', 'Kaya', 'Kar']
+export const soilNames = ['Meadow', 'Soil', 'Rock', 'Snow']
 export const terrainChannels = {
   albedo: 'Albedo',
   normal: 'Normal',
   orm: 'ORM',
   ao: 'AO',
-  rough: 'Pürüzlülük',
-  metal: 'Metaliklik',
+  rough: 'Roughness',
+  metal: 'Metalness',
 }
 const layer = z.strictObject({
   maps: z

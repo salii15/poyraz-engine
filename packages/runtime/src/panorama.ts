@@ -20,15 +20,15 @@ function decode(buffer: ArrayBuffer) {
     w > 4096 ||
     /[+-][XY]\s+\d+/.test(header.slice(0, match.index))
   )
-    throw Error('2:1 oranında, en fazla 4096 × 2048 Radiance HDR seçin.')
+    throw Error('Select a 2:1 Radiance HDR up to 4096 × 2048.')
   const image = new HDRLoader().setDataType(T.HalfFloatType).parse(buffer)
   if (image.width !== w || image.height !== h || image.data?.length !== w * h * 4)
-    throw Error('HDR verisi eksik.')
+    throw Error('Incomplete HDR data.')
   return { width: w, pixels: image.data as Uint16Array }
 }
 export async function importHDR(file: File): Promise<Panorama> {
   if (!file.name.toLowerCase().endsWith('.hdr') || file.size > 12 * 1024 * 1024)
-    throw Error('En fazla 12 MiB .hdr dosyası seçin.')
+    throw Error('Select an .hdr file up to 12 MiB.')
   const raw = await file.arrayBuffer()
   const { width } = decode(raw)
   const bytes = new Uint8Array(raw)

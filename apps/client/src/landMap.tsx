@@ -77,7 +77,7 @@ export function LandMap({ land, world }: { land: Land; world: { current: World |
   }, [world])
   return (
     <div className="terrain-map">
-      <button aria-label="Mini harita" aria-expanded={open} onClick={() => toggle(!open)}>
+      <button aria-label="Minimap" aria-expanded={open} onClick={() => toggle(!open)}>
         <MapPinned /> X {center.x} · Z {center.z}
         {open ? <ChevronDown /> : <ChevronUp />}
       </button>
@@ -87,8 +87,8 @@ export function LandMap({ land, world }: { land: Land; world: { current: World |
             ref={canvas}
             width={scale}
             height={scale}
-            aria-label="Haritada konuma git"
-            title="Kamerayı buraya taşı"
+            aria-label="Jump to location on map"
+            title="Move camera here"
             onClick={(e) => {
               const v = world.current
               if (!v) return

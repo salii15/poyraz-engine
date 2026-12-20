@@ -60,7 +60,7 @@ export function panelMaps(low: boolean) {
     const g = mesh.geometry,
       position = g.getAttribute('position'),
       uv = g.getAttribute('uv')
-    if (g.index || !uv) throw Error('Panel kaplaması için UV içeren üçgen grubu gerekli.')
+    if (g.index || !uv) throw Error('Panel coating requires a non-indexed triangle mesh with UVs.')
     const a = new T.Vector3(),
       b = new T.Vector3(),
       c = new T.Vector3()

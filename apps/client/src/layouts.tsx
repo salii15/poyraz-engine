@@ -110,14 +110,14 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
     return () => dlg.close()
   }, [])
   const duplicate = saved.some(
-    (item) => item.name.toLocaleLowerCase('tr') === name.trim().toLocaleLowerCase('tr'),
+    (item) => item.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase(),
   )
   const valid = !!name.trim() && !duplicate
   return (
     <dialog
       ref={ref}
       className="layout-manager"
-      aria-label="Çalışma düzenleri"
+      aria-label="Workspace layouts"
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close()
@@ -125,8 +125,8 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
     >
       <header>
         <LayoutDashboard />
-        <h2>Çalışma düzenleri</h2>
-        <button aria-label="Kapat" onClick={close}>
+        <h2>Workspace Layouts</h2>
+        <button aria-label="Close" onClick={close}>
           <X />
         </button>
       </header>
@@ -143,10 +143,10 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
         >
           <MapPreview data={data} />
           <label>
-            Geçerli düzeni kaydet
+            Save current layout
             <input
-              aria-label="Düzen adı"
-              placeholder="Örn. Arazi tasarımı"
+              aria-label="Layout name"
+              placeholder="e.g. Terrain Design"
               value={name}
               maxLength={48}
               onChange={(ev) => input(ev.target.value)}
@@ -154,29 +154,28 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
           </label>
           <button type="submit" className="primary" disabled={!valid}>
             <Save />
-            Kaydet
+            Save
           </button>
         </form>
         {duplicate && (
-          <p role="alert">Bu ad kullanımda. Farklı bir ad seç veya aşağıdaki kaydı güncelle.</p>
+          <p role="alert">This name is already in use. Choose another name or update the saved entry below.</p>
         )}
         <div className="layout-list-title">
-          Kayıtlı düzenler <small>{saved.length}</small>
+          Saved Layouts <small>{saved.length}</small>
         </div>
         {!saved.length && (
-          <p>Bir ad vererek panel konumlarını, açık sekmeleri ve boyutları saklayabilirsin.</p>
+          <p>Give your layout a name to save panel positions, open tabs, and split sizes.</p>
         )}
         {saved.map((item) => (
           <div key={item.id} className="layout-row" data-current={layout === item.id}>
             {pending?.item.id === item.id ? (
               <>
                 <strong>
-                  “{item.name}”{' '}
                   {pending.action === 'remove'
-                    ? 'silinsin mi?'
-                    : 'geçerli düzenle değiştirilsin mi?'}
+                    ? `Delete “${item.name}”?`
+                    : `Replace “${item.name}” with current layout?`}
                 </strong>
-                <button onClick={() => ask(undefined)}>Vazgeç</button>
+                <button onClick={() => ask(undefined)}>Cancel</button>
                 <button
                   className="primary"
                   onClick={() => {
@@ -185,7 +184,7 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
                     ask(undefined)
                   }}
                 >
-                  {pending.action === 'remove' ? 'Sil' : 'Değiştir'}
+                  {pending.action === 'remove' ? 'Delete' : 'Replace'}
                 </button>
               </>
             ) : (
@@ -195,31 +194,31 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
                 {layout === item.id ? (
                   <span>
                     <Check />
-                    Etkin
+                    Active
                   </span>
                 ) : (
                   <button
-                    title="Bu düzeni aç"
+                    title="Load this layout"
                     onClick={() => {
                       change(item.id)
                       close()
                     }}
                   >
                     <FolderOpen />
-                    Aç
+                    Open
                   </button>
                 )}
                 <button
                   disabled={layout === item.id}
-                  title="Geçerli düzenle güncelle"
-                  aria-label={item.name + ' düzenini güncelle'}
+                  title="Overwrite with current layout"
+                  aria-label={'Update layout ' + item.name}
                   onClick={() => ask({ item, action: 'replace' })}
                 >
                   <Save />
                 </button>
                 <button
-                  title="Düzeni sil"
-                  aria-label={item.name + ' düzenini sil'}
+                  title="Delete layout"
+                  aria-label={'Delete layout ' + item.name}
                   onClick={() => ask({ item, action: 'remove' })}
                 >
                   <Trash2 />
@@ -232,8 +231,8 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
       <footer>
         <small role="status">
           {failed
-            ? 'Tarayıcı kaydı başarısız. Değişiklikler yalnızca bu oturumda kalacak.'
-            : 'Son yerleşim bu tarayıcıda otomatik saklanır.'}
+            ? 'Browser storage failed. Changes will only persist for this session.'
+            : 'The last layout is saved automatically in this browser.'}
         </small>
         <button
           onClick={() => {
@@ -242,7 +241,7 @@ export function LayoutManager({ workspace, close }: { workspace: Controller; clo
           }}
         >
           <RotateCcw />
-          Standart düzene dön
+          Reset to Standard
         </button>
       </footer>
     </dialog>

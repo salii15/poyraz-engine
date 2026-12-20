@@ -35,15 +35,15 @@ import './graph.css'
 const category = (op: Op) => (events.includes(op) ? 'event' : condition(op) ? 'test' : 'action')
 import { clickPresets, clickGraph, itemNames, type Item } from '@platform/runtime/widgets'
 const presets = {
-  gift: 'Kristal topla',
-  gate: 'Puan kapısı',
-  clock: 'Süreli ödül',
-  speed: 'Hız bonusu',
-  hurt: 'Tuzak',
-  hello: 'Karşılama',
-  tunnel: 'Tünel bildirimi',
-  current: 'Su uyarısı',
-  asphalt: 'Yolda otomatik koş',
+  gift: 'Collect Crystal',
+  gate: 'Score Gate',
+  clock: 'Timed Reward',
+  speed: 'Speed Boost',
+  hurt: 'Trap',
+  hello: 'Welcome',
+  tunnel: 'Tunnel Notice',
+  current: 'Water Alert',
+  asphalt: 'Auto-Run on Road',
 }
 const colors = { event: '#ff869b', test: '#f5c968', action: '#88afff' }
 type FlowNode = Node<Block, 'block'>
@@ -59,7 +59,7 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
       <header>
         <Icon />
         {blocks[b.op]}
-        <button className="nodrag" title="Düğümü sil" onClick={() => patch(b.id)}>
+        <button className="nodrag" title="Delete node" onClick={() => patch(b.id)}>
           <X />
         </button>
       </header>
@@ -67,19 +67,19 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
         {!events.includes(b.op) && (
           <>
             <Handle type="target" position={Position.Left} />
-            <small>Giriş</small>
+            <small>In</small>
           </>
         )}
         {!terminal.includes(b.op) && (
           <>
-            <small>{condition(b.op) ? 'Evet' : 'Çıkış'}</small>
+            <small>{condition(b.op) ? 'Yes' : 'Out'}</small>
             <Handle id="next" type="source" position={Position.Right} />
           </>
         )}
       </div>
       {condition(b.op) && (
         <div className="ports no">
-          <small>Hayır</small>
+          <small>No</small>
           <Handle id="else" type="source" position={Position.Right} />
         </div>
       )}
@@ -87,11 +87,11 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
         <select
           style={{ width: '100%' }}
           className="nodrag"
-          aria-label="Animasyon klibi"
+          aria-label="Animation clip"
           value={b.clip ?? 0}
           onChange={(ev) => patch(b.id, { clip: Number(ev.target.value) })}
         >
-          {!clips.length && <option value={b.clip ?? 0}>Klip {(b.clip ?? 0) + 1}</option>}
+          {!clips.length && <option value={b.clip ?? 0}>Clip {(b.clip ?? 0) + 1}</option>}
           {clips.map((c, i) => (
             <option key={i} value={i}>
               {c}
@@ -116,7 +116,7 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
       {(b.op === 'hasItem' || b.op === 'giveItem' || b.op === 'takeItem') && (
         <select
           className="nodrag"
-          aria-label="Eşya türü"
+          aria-label="Item type"
           value={b.item ?? 'gem'}
           onChange={(ev) => patch(b.id, { item: ev.target.value as Item })}
         >
@@ -130,7 +130,7 @@ function Card({ data: b, selected }: NodeProps<FlowNode>) {
       {b.op === 'message' && (
         <input
           className="nodrag"
-          aria-label="Mesaj"
+          aria-label="Message"
           maxLength={96}
           value={b.text}
           onChange={(e) => patch(b.id, { text: e.target.value })}
@@ -206,13 +206,13 @@ function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, 
   const problem =
     issue(g) ||
     (!stored && g.nodes.some((b) => b.op === 'playClip' && !clips[b.clip ?? 0])
-      ? 'Geçerli bir klip seçin.'
+      ? 'Select a valid animation clip.'
       : '') ||
     (!stored &&
     g.nodes.some((b) => b.op === 'impulse') &&
     e.kind !== 'hero' &&
     e.body?.mode !== 'dynamic'
-      ? 'Yukarı it için önce dinamik gövde seçin.'
+      ? 'Select a dynamic body before using upward impulse.'
       : '')
   function patch(id: string, change?: Partial<Block>) {
     set((s) =>
@@ -267,13 +267,13 @@ function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, 
     setTimeout(() => void flow.fitView({ padding: 0.15, maxZoom: 1.1 }), 75)
   }
   return (
-    <div className="graph-dialog" role="dialog" aria-label="Olay akışı">
+    <div className="graph-dialog" role="dialog" aria-label="Event graph">
       <div className="graph-head">
         <Workflow />
-        <h2>Olay akışı</h2>
+        <h2>Event Graph</h2>
         <span>{e.name}</span>
-        <select aria-label="Akış şablonu" value="" onChange={(ev) => load(ev.target.value)}>
-          <option value="">Şablon seç</option>
+        <select aria-label="Graph template" value="" onChange={(ev) => load(ev.target.value)}>
+          <option value="">Choose template</option>
           {Object.entries(widget ? clickPresets : presets)
             .filter(
               ([id]) =>
@@ -286,19 +286,19 @@ function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, 
                 {n}
               </option>
             ))}
-          <option value="blank">Temizle</option>
+          <option value="blank">Clear</option>
         </select>
         {e.graph && !stored && (
-          <button title="Basit kurala dön" onClick={() => apply()}>
+          <button title="Revert to simple rule" onClick={() => apply()}>
             <Trash2 />
-            {widget ? 'Bağı kaldır' : 'Basit kural'}
+            {widget ? 'Remove link' : 'Simple rule'}
           </button>
         )}
         <button className="primary" onClick={() => apply(g)} disabled={!!problem}>
           <Check />
-          Uygula
+          Apply
         </button>
-        <button aria-label="Akışı kapat" onClick={close}>
+        <button aria-label="Close graph" onClick={close}>
           <X />
         </button>
       </div>
@@ -307,7 +307,7 @@ function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, 
           <div key={c}>
             <h3 style={{ color: colors[c] }}>
               <Diamond />
-              {{ event: 'Olaylar', test: 'Koşullar', action: 'Eylemler' }[c]}
+              {{ event: 'Events', test: 'Conditions', action: 'Actions' }[c]}
             </h3>
             {(Object.keys(blocks) as Op[])
               .filter(
@@ -371,8 +371,8 @@ function Canvas({ widget, active = true, stored, clips, entity: e, goal, apply, 
         </edit.Provider>
       </div>
       <footer>
-        <b className={problem || notice ? 'warn' : ''}>{notice || problem || '✓ Akış geçerli'}</b>
-        <span>Çıkışı girişe sürükle · Bağlantıyı silmek için çift tıkla</span>
+        <b className={problem || notice ? 'warn' : ''}>{notice || problem || '✓ Graph is valid'}</b>
+        <span>Drag output to input · Double-click a connection to delete</span>
       </footer>
     </div>
   )

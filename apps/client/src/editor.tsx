@@ -256,7 +256,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   }
   function change(level: Level, id = e.id, content: Content | undefined = doc.content) {
     if (!validLinks(level, content)) {
-      notify('Önce bağlı nesnelerin prefab bağını kopar.')
+      notify('Unlink connected objects from this prefab first.')
       return
     }
     const next = pruneTextures(level, content)
@@ -267,7 +267,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       if (keep.has(model.id) && !models.some((m) => m.id === model.id)) models.push(model)
     if (!fits({ ...next, models })) {
       if (p.land) viewWorld.current?.landscape?.sync(p.land)
-      notify('Paket bütçesi dolu. Bu değişiklik kaydedilmedi.')
+      notify('Package budget is full. This change was not saved.')
       return
     }
     commit({
@@ -302,7 +302,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   }
   function append(o: Entity, model?: ModelData) {
     if (o.model && p.entities.filter((e) => e.model).length >= 20) {
-      notify('En fazla 20 model kullanılabilir.')
+      notify('Maximum of 20 models allowed.')
       return
     }
     const models =
@@ -310,11 +310,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         ? [...(p.models ?? []), model]
         : p.models
     if (models && models.reduce((n, m) => n + m.data.length, 0) > 23 * 1024 * 1024) {
-      notify('Modellerin toplam paket boyutu çok büyük.')
+      notify('Total model package size is too large.')
       return
     }
     if (p.entities.length >= 120) {
-      notify('Bu sürümde sahne sınırı 120 nesne.')
+      notify('Scene limit is 120 objects in this version.')
       return
     }
     layout.reveal('view')
@@ -368,7 +368,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         : doc.content?.items.find((i) => i.id === id)
     if (!item) return
     const hit = p.entities.find((o) => o.id === target)
-    if (item.payload.type !== 'object' && !hit) return notify('Bir nesnenin üzerine bırak.')
+    if (item.payload.type !== 'object' && !hit) return notify('Drop onto an object in the scene.')
     useContentItem(item, x, z, hit)
   }
   function add(kind: Kind, x?: number, z?: number, copy?: Entity) {
@@ -395,7 +395,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     if (e.kind !== 'hero')
       append({
         ...e,
-        name: e.name.slice(0, 47) + ' kopyası',
+        name: e.name.slice(0, 50) + ' Copy',
         id: crypto.randomUUID(),
         x: e.x < 6 ? round(e.x + 1.6) : round(e.x - 1.6),
       })
@@ -430,7 +430,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 4000)
       openPanel('')
-      notify(game ? 'Oyun paketi oluşturuldu.' : 'Proje dosyası indirildi.')
+      notify(game ? 'Game package exported.' : 'Project file downloaded.')
     } catch (err) {
       openPanel('')
       notify((err as Error).message)
@@ -912,7 +912,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                             <span>{o.name}</span>
                           </button>
                           <button
-                            aria-label={o.name + (o.visible ? ' gizle' : ' göster')}
+                            aria-label={(o.visible ? 'Hide ' : 'Show ') + o.name}
                             onClick={() => update({ ...o, visible: !o.visible })}
                           >
                             {o.visible ? <Eye /> : <EyeOff />}
@@ -920,7 +920,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                         </div>
                       )
                     })}
-                  {!items.length && <p>Sonuç bulunamadı.</p>}
+                  {!items.length && <p>No results found.</p>}
                 </div>
               </aside>
             )}
@@ -1043,7 +1043,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   <input
                     hidden
                     ref={modelFile}
-                    aria-label="3B model dosyası"
+                    aria-label="3D model file"
                     type="file"
                     accept=".obj,.glb,.fbx"
                     onChange={async (ev) => {
@@ -1071,8 +1071,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                         notify(
                           entity.name +
                             ' · ' +
-                            Math.round(triangles).toLocaleString('tr-TR') +
-                            ' üçgen',
+                            Math.round(triangles).toLocaleString() +
+                            ' triangles',
                         )
                       } catch (err) {
                         notify((err as Error).message)
@@ -1083,41 +1083,41 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   />
                   <button
                     className="import3d"
-                    aria-label="Model aktar"
-                    title="FBX, GLB veya OBJ dosyası içe aktar"
+                    aria-label="Import model"
+                    title="Import FBX, GLB, or OBJ file"
                     onClick={() => modelFile.current?.click()}
                   >
                     <FileBox />
-                    <span>Model aktar</span>
+                    <span>Import Model</span>
                   </button>
                   <FilterField
                     placeholder={
                       tab === 'content'
-                        ? 'Varlık ara'
+                        ? 'Search assets'
                         : tab === 'objects'
-                          ? 'Nesne ara'
-                          : 'Şablon ara'
+                          ? 'Search objects'
+                          : 'Search templates'
                     }
                     value={query}
                     update={setQuery}
                   />
                   <button
                     className="scroll-shelf"
-                    aria-label="Geri kaydır"
+                    aria-label="Scroll left"
                     onClick={() => shelf.current?.scrollBy({ left: -310, behavior: 'smooth' })}
                   >
                     <ChevronLeft />
                   </button>
                   <button
                     className="scroll-shelf"
-                    aria-label="İleri kaydır"
+                    aria-label="Scroll right"
                     onClick={() => shelf.current?.scrollBy({ left: 310, behavior: 'smooth' })}
                   >
                     <ChevronRight />
                   </button>
                   <button
                     className="resize-shelf"
-                    title={large ? 'Kütüphaneyi küçült' : 'Kütüphaneyi genişlet'}
+                    title={large ? 'Collapse library' : 'Expand library'}
                     aria-expanded={large}
                     onClick={() => enlarge(!large)}
                   >
@@ -1125,7 +1125,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   </button>
                   <button
                     className="dismiss-shelf"
-                    aria-label="Kütüphaneyi kapat"
+                    aria-label="Close library"
                     onClick={() => setPhone('')}
                   >
                     <X />
@@ -1164,7 +1164,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                               if (large) requestAnimationFrame(() => enlarge(false))
                             }}
                             onClick={() => add(k)}
-                            title={labels[k] + ' ekle'}
+                            title={'Add ' + labels[k]}
                           >
                             <img draggable={false} alt="" src={previews[k]} />
                             <span>{labels[k]}</span>
@@ -1180,9 +1180,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           </Dock>
           <div className="phonebar">
             {[
-              ['tree', interfaceMode ? 'Katmanlar' : 'Sahne'],
-              ['library', interfaceMode ? 'Bileşenler' : 'Nesneler'],
-              ['inspector', 'Özellikler'],
+              ['tree', interfaceMode ? 'Layers' : 'Scene'],
+              ['library', interfaceMode ? 'Components' : 'Objects'],
+              ['inspector', 'Properties'],
             ].map(([id, name]) => (
               <button
                 key={id}
@@ -1266,13 +1266,13 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                     }}
                   />
                 )}
-                {panel === 'loading' && <h2>Hazırlanıyor…</h2>}
+                {panel === 'loading' && <h2>Preparing…</h2>}
                 {panel === 'drafts' && (
                   <>
-                    <h2>Projelerim</h2>
+                    <h2>My Projects</h2>
                     <p>
-                      Bu tarayıcıdaki yerel projeler. Başka bir cihaza taşımak için Kaydet ile
-                      indir.
+                      Local projects stored in this browser. Download with Save to transfer to
+                      another device.
                     </p>
                     {listing.map((row) => (
                       <div className="draft" key={row.id}>
@@ -1288,7 +1288,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                         </button>
                         {row.id !== id && (
                           <button
-                            title="Yerel projeyi sil"
+                            title="Delete local project"
                             onClick={() => {
                               if (deleting !== row.id) {
                                 confirmDelete(row.id)
@@ -1299,14 +1299,14 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                               confirmDelete('')
                             }}
                           >
-                            {deleting === row.id ? 'Silinsin mi?' : <Trash2 />}
+                            {deleting === row.id ? 'Delete?' : <Trash2 />}
                           </button>
                         )}
                       </div>
                     ))}
                     <button className="primary" onClick={showTemplates}>
                       <Plus />
-                      Yeni proje
+                      New Project
                     </button>
                   </>
                 )}
@@ -1321,17 +1321,17 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                       }
                     }}
                   >
-                    <h2>Proje adı</h2>
+                    <h2>Project Name</h2>
                     <input name="name" autoFocus maxLength={56} required defaultValue={p.name} />
                     <button className="primary">
                       <Check />
-                      Uygula
+                      Apply
                     </button>
                   </form>
                 )}
                 {panel === 'add' && (
                   <>
-                    <h2>Nesne ekle</h2>
+                    <h2>Add Object</h2>
                     <div className="tiles">
                       {library.map((k) => (
                         <button className="tile" key={k} onClick={() => add(k)}>
@@ -1361,11 +1361,11 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 )}
                 {panel === 'replace' && pending && (
                   <>
-                    <h2>{pending.level.name} açılsın mı?</h2>
+                    <h2>Open {pending.level.name}?</h2>
                     <p>
                       {saved
-                        ? 'Ayrı bir proje oluşturulacak. Mevcut taslağa Projelerim menüsünden dönebilirsin.'
-                        : 'Yerel depolama dolu veya kapalı. Önce mevcut projeyi indir.'}
+                        ? 'A separate project will be created. You can return to the current draft from My Projects.'
+                        : 'Local storage is full or unavailable. Save the current project first.'}
                     </p>
                     <button
                       className="primary"
@@ -1373,9 +1373,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                         switchProject(pending, crypto.randomUUID())
                       }}
                     >
-                      Projeyi aç
+                      Open Project
                     </button>
-                    <button onClick={() => void download()}>Geçerli projeyi kaydet</button>
+                    <button onClick={() => void download()}>Save Current Project</button>
                   </>
                 )}
               </div>

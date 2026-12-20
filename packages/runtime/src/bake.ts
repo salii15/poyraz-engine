@@ -109,8 +109,8 @@ export async function bakeGround(
   const direct = canvas(w, h),
     contact = canvas(w, h)
   const items = level.entities.filter((e) => fixed(e, level))
-  if (!items.length && !tower) throw Error('Önce sabit bir nesne ekleyin.')
-  if (items.some((e) => !details.has(e.id))) throw Error('Sabit modellerin yüklenmesini bekleyin.')
+  if (!items.length && !tower) throw Error('Add a static object first.')
+  if (items.some((e) => !details.has(e.id))) throw Error('Wait for static models to finish loading.')
   const parts: { geometry: T.BufferGeometry; matrix: T.Matrix4 }[] = []
   for (const e of items) parts.push(...details.get(e.id)!.casters())
   if (tower) {

@@ -140,27 +140,27 @@ function Motion({
   if (!hero && !e.model) return null
   const update = (v: Entity['motion']) => set({ ...e, motion: { ...e.motion, ...v } })
   const options = Object.fromEntries(
-    (clips ?? []).map((c, i) => [i, c.name + ' · ' + c.duration.toFixed(2) + ' sn']),
+    (clips ?? []).map((c, i) => [i, c.name + ' · ' + c.duration.toFixed(2) + ' s']),
   )
   return (
     <section>
       <h3>
-        <Workflow /> {hero ? 'Karakter' : 'Animasyon'} {clips?.length ? ' · ' + clips.length : ''}
+        <Workflow /> {hero ? 'Character' : 'Animation'} {clips?.length ? ' · ' + clips.length : ''}
       </h3>
       {!hero && !defaults && (
         <button
           className="primary"
           onClick={() => edit(promote(level, e), level.entities.find((o) => o.kind === 'hero')!.id)}
         >
-          Oyuncu yap
+          Set as Player
         </button>
       )}
       {hero && (
         <>
           <label className="prop">
-            <span>Koşu çarpanı</span>
+            <span>Sprint multiplier</span>
             <Num
-              label="Koşu çarpanı"
+              label="Sprint multiplier"
               min={1}
               max={3}
               step={0.05}
@@ -169,9 +169,9 @@ function Motion({
             />
           </label>
           <label className="prop">
-            <span>Zıplama hızı</span>
+            <span>Jump velocity</span>
             <Num
-              label="Zıplama hızı"
+              label="Jump velocity"
               min={1}
               max={16}
               value={e.motion?.jump ?? 7.6}
@@ -180,9 +180,9 @@ function Motion({
           </label>
           {e.model && (
             <label className="prop">
-              <span>Ön yön (°)</span>
+              <span>Forward heading (°)</span>
               <Num
-                label="Ön yön"
+                label="Forward heading"
                 min={-180}
                 max={180}
                 step={1}
@@ -191,7 +191,7 @@ function Motion({
               />
             </label>
           )}
-          <p>WASD · Shift ile koş · Boşluk ile zıpla</p>
+          <p>WASD · Shift to sprint · Space to jump</p>
         </>
       )}
       {clips?.length ? (
@@ -201,21 +201,21 @@ function Motion({
               <Field
                 key={k}
                 label={states[k]}
-                options={{ ...options, '-1': 'Klip yok' }}
+                options={{ ...options, '-1': 'No clip' }}
                 value={String(e.motion?.[k] ?? 0)}
                 onChange={(v) => update({ [k]: Number(v) })}
               />
             ))}
           <Field
-            label="Önizleme"
+            label="Preview"
             value={String(e.motion?.preview ?? 0)}
-            options={{ '-1': 'Durdur', ...options }}
+            options={{ '-1': 'Stop', ...options }}
             onChange={(v) => update({ preview: Number(v) })}
           />
           <label className="prop">
-            <span>Oynatma hızı</span>
+            <span>Playback speed</span>
             <Num
-              label="Oynatma hızı"
+              label="Playback speed"
               min={0.1}
               max={3}
               value={e.motion?.rate ?? 1}
@@ -275,12 +275,12 @@ export function EntityComponents({
         <section>
           <h3>
             <Move3d />
-            Ölçek
+            Scale
           </h3>
           <label className="prop">
-            Varsayılan ölçek
+            Default scale
             <Num
-              label="Varsayılan ölçek"
+              label="Default scale"
               min={0.3}
               max={3}
               value={e.scale}
@@ -292,14 +292,14 @@ export function EntityComponents({
       <Motion defaults={!materialTab} edit={edit} e={e} level={level} set={set} />
       <section>
         <h3>
-          <Palette /> Görünüm
+          <Palette /> Appearance
         </h3>
         <label className="prop">
-          <span>Renk</span>
+          <span>Color</span>
           <div className="color">
             <input
               type="color"
-              aria-label="Renk"
+              aria-label="Color"
               value={e.color}
               onChange={(ev) => set({ ...e, color: ev.target.value })}
             />
@@ -313,7 +313,7 @@ export function EntityComponents({
           onChange={(v) => set({ ...e, lod: v as Entity['lod'] })}
         />
         <Field
-          label="Gölge"
+          label="Shadows"
           options={shadowOptions}
           value={e.shadow ?? 'auto'}
           onChange={(v) => set({ ...e, shadow: v as Entity['shadow'] })}
@@ -321,13 +321,13 @@ export function EntityComponents({
         {materialTab && (
           <button className="launch-material" onClick={materialTab}>
             <Palette />
-            Materyal editörü
+            Material Editor
           </button>
         )}
         <MaterialEditor library={library} key={e.id} level={level} edit={edit} e={e} set={set} />
         {!hero && (
           <label className="prop">
-            <span>Sürekli döndür</span>
+            <span>Continuous spin</span>
             <input
               type="checkbox"
               className="switch"
@@ -339,32 +339,35 @@ export function EntityComponents({
       </section>
       <section>
         <h3>
-          <Zap /> Davranış
+          <Zap /> Behavior
         </h3>
         <button className="flow-btn" onClick={graph}>
           <Workflow />
-          {e.graph ? 'Akışı düzenle' : 'Olay akışı'}
+          {e.graph ? 'Edit Graph' : 'Event Graph'}
         </button>
         {e.graph ? (
-          <p>{e.graph.nodes.length} düğüm etkin. Basit eylemin yerini bu akış alır.</p>
+          <p>
+            {e.graph.nodes.length} {e.graph.nodes.length === 1 ? 'node' : 'nodes'} active. Replaces
+            the simple action.
+          </p>
         ) : hero ? (
           <>
             <div className="behavior">
               <div>
-                <span /> Oyuncu kontrolü
+                <span /> Player controls
               </div>
-              <p>WASD, yön tuşları veya dokunmatik kol. Zıplamak için Boşluk.</p>
+              <p>WASD, arrow keys, or touch joystick. Space to jump.</p>
             </div>
-            {range?.('speed', 'Hareket hızı', 1, 12, 0.5)}
+            {range?.('speed', 'Move speed', 1, 12, 0.5)}
           </>
         ) : (
           <>
             <div className="behavior">
               <div>
-                <span /> Oyuncu temas edince
+                <span /> On player contact
               </div>
               <Field
-                label="Eylem"
+                label="Action"
                 options={rules}
                 value={e.rule}
                 onChange={(v) => set({ ...e, rule: v as Entity['rule'] })}
@@ -372,9 +375,9 @@ export function EntityComponents({
             </div>
             {e.rule === 'collect' && (
               <label className="prop">
-                <span>Puan</span>
+                <span>Points</span>
                 <Num
-                  label="Puan"
+                  label="Points"
                   min={1}
                   max={100}
                   step={1}
@@ -383,51 +386,51 @@ export function EntityComponents({
                 />
               </label>
             )}
-            {e.rule === 'finish' && range?.('goal', 'Hedef puan', 0, 999, 1)}
+            {e.rule === 'finish' && range?.('goal', 'Target score', 0, 999, 1)}
           </>
         )}
       </section>
       <section>
         <details className="body-settings" key={e.id + 'physics'}>
           <summary>
-            Fizik{' '}
+            Physics{' '}
             <small>
               {hero
-                ? 'Oyuncu'
-                : { static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }[body.mode]}
+                ? 'Player'
+                : { static: 'Static', dynamic: 'Dynamic', sensor: 'Trigger' }[body.mode]}
             </small>
           </summary>
           {!hero && (
             <Field
-              label="Gövde"
-              options={{ static: 'Sabit', dynamic: 'Dinamik', sensor: 'Tetikleyici' }}
+              label="Body"
+              options={{ static: 'Static', dynamic: 'Dynamic', sensor: 'Trigger' }}
               value={body.mode}
               onChange={(v) => tune({ mode: v as BodyConfig['mode'] })}
             />
           )}
           <Field
-            label="Çarpıştırıcı"
-            options={{ box: 'Kutu', sphere: 'Küre' }}
+            label="Collider"
+            options={{ box: 'Box', sphere: 'Sphere' }}
             value={body.shape}
             onChange={(v) => tune({ shape: v as BodyConfig['shape'] })}
           />
-          {param('size', body.shape === 'sphere' ? 'Çap' : 'Genişlik', 0.1, 8)}
+          {param('size', body.shape === 'sphere' ? 'Diameter' : 'Width', 0.1, 8)}
           {body.shape === 'box' && (
             <>
-              {param('height', 'Yükseklik', 0.1, 8)}
-              {param('depth', 'Derinlik', 0.1, 8)}
+              {param('height', 'Height', 0.1, 8)}
+              {param('depth', 'Depth', 0.1, 8)}
             </>
           )}
-          {(hero || body.mode === 'dynamic') && param('mass', 'Kütle (kg)', 0.1, 100)}
+          {(hero || body.mode === 'dynamic') && param('mass', 'Mass (kg)', 0.1, 100)}
           {body.mode !== 'sensor' && (
             <>
-              {param('friction', 'Sürtünme', 0, 1)}
-              {param('bounce', 'Esneklik', 0, 1)}
+              {param('friction', 'Friction', 0, 1)}
+              {param('bounce', 'Bounciness', 0, 1)}
             </>
           )}
           {!hero && body.mode === 'dynamic' && (
             <label className="prop">
-              Dönüşü kilitle
+              Lock rotation
               <input
                 type="checkbox"
                 className="switch"
@@ -438,13 +441,13 @@ export function EntityComponents({
           )}
           <p>
             {hero
-              ? 'Boşluk tuşu veya Zıpla ile hareket et.'
+              ? 'Use Space or Jump to move vertically.'
               : body.mode === 'sensor'
-                ? 'Temas algılar, hareketi engellemez.'
-                : 'Fizik gövdesi temas kuralından önce uygulanır.'}
+                ? 'Detects contact without blocking movement.'
+                : 'Physics collision runs before the contact rule.'}
           </p>
           {e.body && (
-            <button onClick={() => set({ ...e, body: undefined })}>Otomatik gövdeye dön</button>
+            <button onClick={() => set({ ...e, body: undefined })}>Reset to Auto Body</button>
           )}
         </details>
       </section>
@@ -516,7 +519,7 @@ export function Inspector({
         <>
           <section>
             <h3>
-              <SunMedium /> Ortam
+              <SunMedium /> Environment
             </h3>
             {(level.land || level.coast) && (
               <>
@@ -526,14 +529,14 @@ export function Inspector({
             )}
             {!level.land && (
               <Field
-                label="Arazi"
+                label="Theme"
                 options={themes}
                 value={level.theme}
                 onChange={(v) => edit({ ...level, theme: v as Level['theme'] })}
               />
             )}
             <Field
-              label="Işık"
+              label="Lighting"
               options={lights}
               value={level.light}
               onChange={(v) => edit({ ...level, climate: undefined, light: v as Level['light'] })}
@@ -546,11 +549,11 @@ export function Inspector({
                   openLand()
                 }}
               >
-                <Mountain /> Açık araziye dönüştür
+                <Mountain /> Convert to Open Terrain
               </button>
             )}
             {!level.coast && !level.land && level.bake && (
-              <p>Araziye dönüştürmek düz zemin lightmap'ini kaldırır.</p>
+              <p>Converting to terrain removes the flat ground lightmap.</p>
             )}
           </section>
           {level.land && <RigPanel level={level} edit={edit} />}
@@ -558,10 +561,10 @@ export function Inspector({
           <GraphicsPanel level={level} edit={edit} />
           <section>
             <h3>
-              <Settings2 /> Render bütçesi
+              <Settings2 /> Render Budget
             </h3>
             <label className="prop">
-              LOD sistemi
+              LOD system
               <input
                 type="checkbox"
                 className="switch"
@@ -570,7 +573,7 @@ export function Inspector({
               />
             </label>
             <label className="prop">
-              Otomatik vekiller
+              Auto proxies
               <input
                 type="checkbox"
                 className="switch"
@@ -579,9 +582,9 @@ export function Inspector({
               />
             </label>
             <label className="prop">
-              Detay çarpanı
+              Detail bias
               <Num
-                label="Detay çarpanı"
+                label="Detail bias"
                 min={0.5}
                 max={2}
                 step={0.1}
@@ -590,22 +593,22 @@ export function Inspector({
               />
             </label>
             <p>
-              Yüksek çarpan ayrıntıyı daha uzakta korur. Sahne araçlarından Performans panelini
-              açarak karşılaştır.
+              Higher bias preserves detail at greater distances. Open the Performance panel from
+              viewport tools to compare.
             </p>
           </section>
           {!level.land && <LightPanel level={level} edit={edit} instance={instance} />}
           {coast && (
             <section>
               <h3>
-                <Globe2 /> Kıyı ortamı
+                <Globe2 /> Coastal Environment
               </h3>
               {(
                 [
-                  ['vehicle', 'Devriye aracı'],
-                  ['sky', 'Gökyüzü'],
-                  ['sea', 'Deniz'],
-                  ['trees', 'Bitki örtüsü'],
+                  ['vehicle', 'Patrol vehicle'],
+                  ['sky', 'Sky'],
+                  ['sea', 'Sea'],
+                  ['trees', 'Vegetation'],
                 ] as const
               ).map(([k, label]) => (
                 <label key={k} className="prop">
@@ -620,9 +623,9 @@ export function Inspector({
               ))}
               {(
                 [
-                  ['exposure', 'Pozlama', 0.4, 2],
-                  ['swell', 'Dalga', 0, 2],
-                  ['fog', 'Sis × 1000', 0, 40],
+                  ['exposure', 'Exposure', 0.4, 2],
+                  ['swell', 'Wave swell', 0, 2],
+                  ['fog', 'Fog × 1000', 0, 40],
                 ] as const
               ).map(([k, label, min, max]) => (
                 <label key={k} className="prop">
@@ -680,7 +683,7 @@ export function Inspector({
             <div>
               <input
                 key={e.id + e.name}
-                aria-label="Nesne adı"
+                aria-label="Object name"
                 defaultValue={e.name}
                 maxLength={56}
                 onBlur={(ev) => {
@@ -692,17 +695,17 @@ export function Inspector({
                   if (ev.key === 'Enter') ev.currentTarget.blur()
                 }}
               />
-              <small>{hero ? 'Oyuncu' : labels[e.kind]}</small>
+              <small>{hero ? 'Player' : labels[e.kind]}</small>
             </div>
-            <button title="Nesneye odaklan (F)" aria-label="Nesneye odaklan" onClick={focus}>
+            <button title="Focus object (F)" aria-label="Focus object" onClick={focus}>
               <Focus />
             </button>
             {!hero && (
               <>
-                <button title="Çoğalt (Ctrl+D)" aria-label="Çoğalt" onClick={duplicate}>
+                <button title="Duplicate (Ctrl+D)" aria-label="Duplicate" onClick={duplicate}>
                   <Copy />
                 </button>
-                <button title="Sil (Delete)" aria-label="Sil" onClick={remove}>
+                <button title="Delete (Delete)" aria-label="Delete" onClick={remove}>
                   <Trash2 />
                 </button>
               </>
@@ -711,16 +714,16 @@ export function Inspector({
           {!hero && prefabTools}
           <section>
             <h3>
-              <Move3d /> Dönüşüm
+              <Move3d /> Transform
               <button
                 className="reset-transform"
-                title="Konumu ve dönüşü sıfırla, ölçeği 1 yap"
-                aria-label="Dönüşümü sıfırla"
+                title="Reset position, rotation, and scale"
+                aria-label="Reset transform"
                 disabled={!e.x && !e.y && !e.z && !e.yaw && e.scale === 1}
                 onClick={() => set({ ...e, x: 0, y: 0, z: 0, yaw: 0, scale: 1 })}
               >
                 <RotateCcw />
-                Sıfırla
+                Reset
               </button>
             </h3>
             <div className="xyz">
@@ -728,7 +731,7 @@ export function Inspector({
                 <label key={axis}>
                   <b>{axis.toUpperCase()}</b>
                   <Num
-                    label={'Konum ' + axis.toUpperCase()}
+                    label={'Position ' + axis.toUpperCase()}
                     min={
                       i === 1
                         ? 0
@@ -756,9 +759,9 @@ export function Inspector({
               ))}
             </div>
             <label className="prop">
-              <span>Dönüş (°)</span>
+              <span>Rotation (°)</span>
               <Num
-                label="Dönüş"
+                label="Rotation"
                 step={1}
                 min={-360}
                 max={360}
@@ -767,9 +770,9 @@ export function Inspector({
               />
             </label>
             <label className="prop">
-              <span>Ölçek</span>
+              <span>Scale</span>
               <Num
-                label="Ölçek"
+                label="Scale"
                 min={0.3}
                 max={3}
                 value={e.scale}

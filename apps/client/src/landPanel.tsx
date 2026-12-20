@@ -140,7 +140,7 @@ export function LandPanel({
   return (
     <section className="land-panel">
       <h3>
-        <Mountain /> Arazi atölyesi <small>{land.size} m</small>
+        <Mountain /> Terrain Studio <small>{land.size} m</small>
       </h3>
       <div className="land-tools cameras">
         {tool('pan')}
@@ -155,10 +155,10 @@ export function LandPanel({
       />
       <details className="biome-panel">
         <summary>
-          <Waves /> Deniz ve kıyı
+          <Waves /> Sea & Coast
         </summary>
         <label className="prop">
-          Deniz yüzeyi
+          Water surface
           <input
             className="switch"
             type="checkbox"
@@ -166,7 +166,7 @@ export function LandPanel({
             disabled={level.vehicle?.kind === 'boat' || level.vehicle?.kind === 'ship'}
             title={
               level.vehicle?.kind === 'boat' || level.vehicle?.kind === 'ship'
-                ? 'Denizi kapatmak için önce tekneyi kaldırın'
+                ? 'Remove the marine vehicle before disabling water'
                 : undefined
             }
             onChange={() => patch({ sea: land.sea ? undefined : { height: 0, swell: 0.8 } })}
@@ -175,7 +175,7 @@ export function LandPanel({
         {land.sea && (
           <>
             {slider(
-              'Su seviyesi',
+              'Water level',
               land.sea.height,
               -60,
               120,
@@ -184,22 +184,22 @@ export function LandPanel({
               ' m',
             )}
             <label className="prop">
-              Deniz modeli
+              Ocean model
               <select
-                aria-label="Deniz modeli"
+                aria-label="Ocean model"
                 value={land.sea.ocean ? 'custom' : 'classic'}
                 onChange={(e) => {
                   const k = e.target.value as keyof typeof waters
                   patch({ sea: { ...land.sea!, ocean: waters[k] ? { ...waters[k] } : undefined } })
                 }}
               >
-                <option value="classic">Basit</option>
+                <option value="classic">Simple</option>
                 <option value="custom" disabled>
-                  Dalga spektrumu
+                  Wave spectrum
                 </option>
-                <option value="bay">Koy</option>
-                <option value="shelf">Kıyı</option>
-                <option value="ocean">Okyanus</option>
+                <option value="bay">Bay</option>
+                <option value="shelf">Coast</option>
+                <option value="ocean">Ocean</option>
               </select>
             </label>
             {land.sea.ocean &&
@@ -207,10 +207,10 @@ export function LandPanel({
                 <div key={k}>
                   {slider(
                     {
-                      direction: 'Dalga yönü',
-                      length: 'Dalga uzunluğu',
-                      foam: 'Kıyı köpüğü',
-                      clarity: 'Berraklık',
+                      direction: 'Wave direction',
+                      length: 'Wavelength',
+                      foam: 'Shore foam',
+                      clarity: 'Clarity',
                     }[k],
                     land.sea!.ocean![k],
                     k === 'length' ? 8 : k === 'clarity' ? 1 : 0,
@@ -220,14 +220,14 @@ export function LandPanel({
                   )}
                 </div>
               ))}
-            {slider('Dalga boyutu', land.sea.swell, 0, 2, 0.05, (swell) =>
+            {slider('Wave height', land.sea.swell, 0, 2, 0.05, (swell) =>
               patch({ sea: { ...land.sea!, swell } }),
             )}
           </>
         )}
         {!land.heightmap && (
           <label className="prop">
-            Ada profili
+            Island profile
             <input
               className="switch"
               type="checkbox"
@@ -239,7 +239,7 @@ export function LandPanel({
       </details>
       <details className="biome-panel scenery">
         <summary>
-          <Trees /> Doğal görünüm
+          <Trees /> Natural Look
         </summary>
         <button
           className="new-seed"
@@ -265,11 +265,11 @@ export function LandPanel({
             })
           }
         >
-          Sinematik doğa
+          Cinematic Nature
         </button>
-        <p>AgX ton eşleme, ortam gölgeleme, hafif sis ve renk düzenleme uygular.</p>
+        <p>Applies AgX tone mapping, ambient occlusion, light fog, and color grading.</p>
         <label className="prop">
-          Yüzey ayrıntısı
+          Surface detail
           <input
             type="checkbox"
             className="switch"
@@ -279,14 +279,14 @@ export function LandPanel({
         </label>
         {land.look && (
           <>
-            {slider('Kaya tabakaları', land.look.strata, 0, 1, 0.01, (strata) =>
+            {slider('Rock strata', land.look.strata, 0, 1, 0.01, (strata) =>
               patch({ look: { ...land.look!, strata } }),
             )}
-            {slider('Islaklık', land.look.wetness, 0, 1, 0.01, (wetness) =>
+            {slider('Wetness', land.look.wetness, 0, 1, 0.01, (wetness) =>
               patch({ look: { ...land.look!, wetness } }),
             )}
             {slider(
-              'Kar sınırı',
+              'Snowline',
               land.look.snowline,
               -20,
               140,
@@ -295,7 +295,7 @@ export function LandPanel({
               ' m',
             )}
             <label className="prop">
-              Detaylı ağaç ve kaya
+              Detailed trees & rocks
               <input
                 type="checkbox"
                 className="switch"
@@ -309,15 +309,15 @@ export function LandPanel({
       <HeightImport level={level} edit={edit} />
       <details className="biome-panel">
         <summary>
-          <Trees /> Otomatik dağıtım
+          <Trees /> Auto Scatter
         </summary>
-        {slider('Ağaç yoğunluğu', nature.trees, 0, 100, 1, (trees) => scatter({ trees }), '%')}
-        {slider('Çimen yoğunluğu', nature.grass, 0, 100, 1, (grass) => scatter({ grass }), '%')}
-        {slider('Kaya yoğunluğu', nature.rocks, 0, 100, 1, (rocks) => scatter({ rocks }), '%')}
-        {slider('Eğim sınırı', nature.slope, 0, 85, 1, (slope) => scatter({ slope }), '°')}
-        {slider('Boyut çarpanı', nature.scale, 0.5, 2, 0.05, (scale) => scatter({ scale }))}
+        {slider('Tree density', nature.trees, 0, 100, 1, (trees) => scatter({ trees }), '%')}
+        {slider('Grass density', nature.grass, 0, 100, 1, (grass) => scatter({ grass }), '%')}
+        {slider('Rock density', nature.rocks, 0, 100, 1, (rocks) => scatter({ rocks }), '%')}
+        {slider('Slope limit', nature.slope, 0, 85, 1, (slope) => scatter({ slope }), '°')}
+        {slider('Scale multiplier', nature.scale, 0.5, 2, 0.05, (scale) => scatter({ scale }))}
         <label className="prop">
-          Ağaç ve kaya fiziği
+          Tree & rock physics
           <input
             type="checkbox"
             className="switch"
@@ -326,18 +326,18 @@ export function LandPanel({
           />
         </label>
         <button className="new-seed" onClick={() => scatter({ seed: (nature.seed % 99999) + 1 })}>
-          Yeniden dağıt · {nature.seed}
+          Rescatter · {nature.seed}
         </button>
         <p>
-          Çayırda bitkiler, taşlık zeminde kayalar çoğalır. Yolları açmak için temizleme fırçasını
-          kullan.
+          Foliage grows on meadows while rocks cluster on stony ground. Use the clear brush to open
+          paths.
         </p>
         <div className="land-tools cameras">
           {tool('clear')}
           {tool('grow')}
         </div>
       </details>
-      <h4>Şekillendir</h4>
+      <h4>Sculpt</h4>
       <div className="land-tools">
         {tool('raise')}
         {tool('lower')}
@@ -345,12 +345,12 @@ export function LandPanel({
         {tool('flatten')}
         {tool('restore')}
       </div>
-      <h4>PBR yüzeyler</h4>
+      <h4>PBR Layers</h4>
       <div className="land-paint">
         {soilNames.map((name, i) => (
           <button
             key={name}
-            aria-label={name + ' boya'}
+            aria-label={'Paint ' + name}
             aria-pressed={brush.mode === 'paint' && i === brush.layer}
             onClick={() => apply({ ...brush, layer: i, mode: 'paint' })}
           >
@@ -365,7 +365,7 @@ export function LandPanel({
       </div>
       {brush.mode === 'paint' && (
         <details>
-          <summary>{soilNames[brush.layer]} malzemesi</summary>
+          <summary>{soilNames[brush.layer]} material</summary>
           <LayerImports key={brush.layer} index={brush.layer} level={level} edit={edit} />
           <label className="prop">
             Albedo
@@ -375,15 +375,15 @@ export function LandPanel({
               onChange={(e) => tune({ color: e.target.value })}
             />
           </label>
-          {slider('Pürüzlülük', layer.roughness, 0.04, 1, 0.01, (roughness) => tune({ roughness }))}
-          {slider('Kabartma', layer.relief, 0, 2, 0.05, (relief) => tune({ relief }))}
-          {slider('Doku tekrarı', layer.repeat, 0.25, 4, 0.05, (repeat) => tune({ repeat }))}
+          {slider('Roughness', layer.roughness, 0.04, 1, 0.01, (roughness) => tune({ roughness }))}
+          {slider('Relief', layer.relief, 0, 2, 0.05, (relief) => tune({ relief }))}
+          {slider('Texture tiling', layer.repeat, 0.25, 4, 0.05, (repeat) => tune({ repeat }))}
         </details>
       )}
-      <h4>Fırça</h4>
-      {slider('Yarıçap', brush.radius, 1, 24, 0.5, (radius) => apply({ ...brush, radius }), ' m')}
+      <h4>Brush</h4>
+      {slider('Radius', brush.radius, 1, 24, 0.5, (radius) => apply({ ...brush, radius }), ' m')}
       {slider(
-        'Güç',
+        'Strength',
         brush.strength * 100,
         1,
         100,
@@ -392,7 +392,7 @@ export function LandPanel({
         '%',
       )}
       {slider(
-        'Yumuşak kenar',
+        'Softness',
         brush.softness * 100,
         0,
         100,
@@ -402,15 +402,15 @@ export function LandPanel({
       )}
       <p>
         {brush.mode === 'flatten'
-          ? 'İlk dokunduğun yükseklik, sürükleme boyunca hedef olur.'
+          ? 'The first clicked elevation becomes the target height for the stroke.'
           : brush.mode === 'restore'
-            ? 'Fırçanın altındaki zemini ilk yüksekliğine döndürür.'
-            : 'Sahneye dokun veya sürükle. Sağ tuşla kaydır, tekerlekle yakınlaş.'}
+            ? 'Restores terrain under the brush back to its original elevation.'
+            : 'Click or drag in the viewport. Right-drag to pan, scroll to zoom.'}
       </p>
       <details open>
-        <summary>Dünya ayarları</summary>
+        <summary>World Settings</summary>
         <label className="prop">
-          Harita boyutu
+          Map size
           <select
             value={land.size}
             onChange={(e) => patch({ size: Number(e.target.value) as Land['size'] })}
@@ -437,11 +437,11 @@ export function LandPanel({
         </label>
         {!land.heightmap && (
           <>
-            {slider('Yer şekilleri', land.relief, 0, 2, 0.05, (relief) => patch({ relief }))}
+            {slider('Landforms', land.relief, 0, 2, 0.05, (relief) => patch({ relief }))}
             <button className="new-seed" onClick={() => patch({ seed: (land.seed % 99999) + 1 })}>
-              Yeni arazi üret · {land.seed}
+              Generate New Terrain · {land.seed}
             </button>
-            <p>Kaynak değiştiğinde fırçayla düzenlediğin noktalar korunur.</p>
+            <p>Sculpted edits are preserved when changing the terrain seed.</p>
           </>
         )}
       </details>

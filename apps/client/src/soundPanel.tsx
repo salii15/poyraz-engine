@@ -77,7 +77,7 @@ export function SoundPanel({ level, edit }: { level: Level; edit: (l: Level) => 
   return (
     <section className="sound-panel">
       <h3>
-        <Headphones /> Ses stüdyosu
+        <Headphones /> Audio Studio
       </h3>
       <div className="sim-panel">
         <div className="sky-presets">
@@ -95,29 +95,29 @@ export function SoundPanel({ level, edit }: { level: Level; edit: (l: Level) => 
           ))}
         </div>
         <label>
-          Dinleme
+          Monitoring
           <select value={state} onChange={(e) => choose(e.target.value)}>
-            <option value="scene">Başlangıç</option>
-            <option value="power">Seyir</option>
-            <option value="cabin">Kabin içi</option>
+            <option value="scene">Idle</option>
+            <option value="power">Cruise</option>
+            <option value="cabin">In-Cabin</option>
           </select>
         </label>
         <button aria-pressed={active} onClick={() => void toggle()}>
           {active ? <Square /> : <Volume2 />}
-          {active ? 'Önizlemeyi durdur' : 'Sesi önizle'}
+          {active ? 'Stop Preview' : 'Preview Audio'}
         </button>
         <small>
           {error
-            ? 'Ses aygıtı kullanılamıyor.'
-            : soundState(input, settings, 0).name + ' · Oyun sırasında otomatik geçiş'}
+            ? 'Audio device unavailable.'
+            : soundState(input, settings, 0).name + ' · Automatic transitions during gameplay'}
         </small>
         {(Object.keys(channels) as (keyof Mix)[]).map((k) => (
           <label key={k}>
             {channels[k]}
-            <output>%{Math.round(100 * settings[k])}</output>
+            <output>{Math.round(100 * settings[k])}%</output>
             <input
               type="range"
-              aria-label={channels[k] + ' seviyesi'}
+              aria-label={channels[k] + ' level'}
               value={settings[k]}
               min={0}
               max={1}

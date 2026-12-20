@@ -32,5 +32,5 @@ test('contact does not fire on every step, cycle is rejected', () => {
   assert.equal(r.score, 7)
   const id = g.nodes[1]!.id
   g.edges.push({ from: id, to: id, port: 'next' })
-  assert.match(issue(g), /Döngü/)
+  assert.match(issue(g), /Cycle/i)
 })

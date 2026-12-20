@@ -55,7 +55,7 @@ export class SoilMaps {
         const id = maps[channel]
         if (!id) continue
         const source = library.find((t) => t.id === id)
-        if (!source) throw Error('Katman dokusu bulunamadı.')
+        if (!source) throw Error('Layer texture not found.')
         const image = await createImageBitmap(
           new Blob([embeddedBytes(source.data)], { type: 'image/png' }),
           { colorSpaceConversion: 'none' },

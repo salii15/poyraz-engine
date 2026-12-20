@@ -46,7 +46,7 @@ export function ClimatePanel({ level, edit }: Panel) {
           checked={!!c}
           onChange={(e) => (e.target.checked ? set({}) : edit({ ...level, climate: undefined }))}
         />{' '}
-        <CloudSun size={14} aria-hidden="true" /> Dinamik hava ve zaman
+        <CloudSun size={14} aria-hidden="true" /> Dynamic weather & time
       </label>
       {c && (
         <>
@@ -63,7 +63,7 @@ export function ClimatePanel({ level, edit }: Panel) {
             ))}
           </div>
           <label>
-            Hava durumu
+            Weather
             <select
               value={c.mode}
               onChange={(e) => set({ mode: e.target.value as Climate['mode'] })}
@@ -76,21 +76,21 @@ export function ClimatePanel({ level, edit }: Panel) {
             </select>
           </label>
           <Range
-            title="Başlangıç saati"
+            title="Start hour"
             value={c.hour}
             max={24}
             step={0.25}
             on={(hour) => set({ hour })}
           />
           <Range
-            title="Gün süresi · dk (0 sabit)"
+            title="Day length · min (0 static)"
             value={c.minutes}
             max={180}
             on={(minutes) => set({ minutes })}
           />
           {c.mode === 'auto' && (
             <Range
-              title="Hava aralığı · sn"
+              title="Weather interval · s"
               value={c.interval}
               min={10}
               max={600}
@@ -98,7 +98,7 @@ export function ClimatePanel({ level, edit }: Panel) {
             />
           )}
           <Range
-            title="Yağış şiddeti"
+            title="Precipitation intensity"
             value={c.strength}
             max={1}
             step={0.05}
@@ -106,17 +106,17 @@ export function ClimatePanel({ level, edit }: Panel) {
           />
           <details>
             <summary>
-              <CloudRain size={14} aria-hidden="true" /> Gökyüzü ve atmosfer
+              <CloudRain size={14} aria-hidden="true" /> Sky & Atmosphere
             </summary>
             <Range
-              title="Ay evresi"
+              title="Moon phase"
               value={c.moon ?? 1}
               max={1}
               step={0.05}
               on={(moon) => set({ moon })}
             />
             <Range
-              title="Pus yoğunluğu"
+              title="Haze density"
               value={c.haze ?? 0}
               max={1}
               step={0.05}
@@ -128,11 +128,11 @@ export function ClimatePanel({ level, edit }: Panel) {
                 checked={c.cover === undefined}
                 onChange={(e) => set({ cover: e.target.checked ? undefined : 0.5 })}
               />{' '}
-              Bulutları hava belirlesin
+              Drive clouds from weather
             </label>
             {c.cover !== undefined && (
               <Range
-                title="Bulut örtüsü"
+                title="Cloud cover"
                 value={c.cover}
                 max={1}
                 step={0.05}
@@ -145,12 +145,12 @@ export function ClimatePanel({ level, edit }: Panel) {
                 checked={c.lightning !== false}
                 onChange={(e) => set({ lightning: e.target.checked })}
               />{' '}
-              Şimşek ışığı
+              Lightning flashes
             </label>
           </details>
-          <Range title="Rüzgâr · m/sn" value={c.wind} max={24} on={(wind) => set({ wind })} />
+          <Range title="Wind · m/s" value={c.wind} max={24} on={(wind) => set({ wind })} />
           <Range
-            title="Rüzgâr yönü · °"
+            title="Wind direction · °"
             value={c.bearing}
             max={360}
             on={(bearing) => set({ bearing })}
@@ -190,13 +190,13 @@ export function RigPanel({ level, edit }: Panel) {
   return (
     <section>
       <h3>
-        <Car size={16} aria-hidden="true" /> Araç simülasyonu
+        <Car size={16} aria-hidden="true" /> Vehicle Simulation
       </h3>
       <div className="sim-panel">
         <label>
-          Araç tipi
+          Vehicle type
           <select value={c?.kind ?? ''} onChange={(e) => choose(e.target.value as RigKind | '')}>
-            <option value="">Yaya</option>
+            <option value="">On Foot</option>
             {Object.entries(rigs).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -207,15 +207,15 @@ export function RigPanel({ level, edit }: Panel) {
         {c && (
           <>
             <p>
-              Başlangıç konumu gezgini izler.{' '}
+              Spawn position follows the player start.{' '}
               {ship
-                ? 'Gemi makine kumandasını bıraktığınızda gücü korur.'
+                ? 'The ship holds throttle when you release engine controls.'
                 : marine
-                  ? 'Tekne deniz yüzeyinde başlar.'
-                  : 'Düz ve boş bir başlangıç alanı seçin.'}
+                  ? 'The boat spawns on the water surface.'
+                  : 'Choose a flat, clear area for spawning.'}
             </p>
             {marine && floor + (ship ? 2.5 : 1) > (l.sea?.height ?? 0) && (
-              <b>Başlangıçta en az {ship ? '2,5' : '1'} m su derinliği gerekli.</b>
+              <b>At least {ship ? '2.5' : '1'} m of water depth is required at spawn.</b>
             )}
             {!marine && (
               <label>
@@ -224,12 +224,12 @@ export function RigPanel({ level, edit }: Panel) {
                   checked={c.seated}
                   onChange={(e) => set({ seated: e.target.checked })}
                 />{' '}
-                Araçta başla
+                Start inside vehicle
               </label>
             )}
-            <Range title="Yön · °" min={-180} max={180} value={c.yaw} on={(yaw) => set({ yaw })} />
+            <Range title="Heading · °" min={-180} max={180} value={c.yaw} on={(yaw) => set({ yaw })} />
             <Range
-              title="Kütle · kg"
+              title="Mass · kg"
               min={ship ? 35000 : 650}
               max={ship ? 90000 : 3600}
               step={5}
@@ -237,7 +237,7 @@ export function RigPanel({ level, edit }: Panel) {
               on={(mass) => set({ mass })}
             />
             <Range
-              title="Motor gücü · kW"
+              title="Engine power · kW"
               min={ship ? 450 : 35}
               max={ship ? 2200 : 300}
               value={c.kw}
@@ -245,7 +245,7 @@ export function RigPanel({ level, edit }: Panel) {
             />
             {c.kind === 'truck' ? (
               <Range
-                title="Lastik tutuşu"
+                title="Tire grip"
                 min={0.4}
                 max={1.6}
                 step={0.05}
@@ -254,7 +254,7 @@ export function RigPanel({ level, edit }: Panel) {
               />
             ) : c.kind === 'plane' ? (
               <Range
-                title="Kanat alanı · m²"
+                title="Wing area · m²"
                 min={10}
                 max={28}
                 step={0.1}
@@ -263,7 +263,7 @@ export function RigPanel({ level, edit }: Panel) {
               />
             ) : (
               <Range
-                title="Tekne eni · m"
+                title="Hull beam · m"
                 min={ship ? 4.6 : 1.8}
                 max={ship ? 6.4 : 3.2}
                 step={0.1}
@@ -272,7 +272,7 @@ export function RigPanel({ level, edit }: Panel) {
               />
             )}
             <button onClick={() => choose(c.kind)}>
-              <RotateCcw size={14} aria-hidden="true" /> Fabrika ayarlarına dön
+              <RotateCcw size={14} aria-hidden="true" /> Reset to Factory Defaults
             </button>
           </>
         )}

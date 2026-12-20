@@ -19,21 +19,21 @@ const covers = import.meta.glob<string>('./covers/*.jpg', {
 
 export const templates = [
   ['xr', 'tpl.xr', 'xr vr ar webxr spatial headset passthrough'],
-  ['carrier', 'tpl.carrier', 'flight sea simulation carrier uçuş deniz'],
-  ['coast', 'tpl.coast', 'vehicle coast terrain araç sahil'],
-  ['land', 'tpl.land', 'forest terrain open world orman arazi'],
-  ['ridge', 'tpl.ridge', 'mountain terrain dağ arazi'],
-  ['truck', 'tpl.truck', 'car truck vehicle araba kamyon'],
-  ['plane', 'tpl.plane', 'plane flight vehicle uçak'],
-  ['boat', 'tpl.boat', 'boat sea vehicle tekne'],
-  ['ship', 'tpl.ship', 'ship ocean vehicle gemi deniz'],
+  ['carrier', 'tpl.carrier', 'flight sea ocean naval simulation carrier jet'],
+  ['coast', 'tpl.coast', 'vehicle coast terrain shoreline driving'],
+  ['land', 'tpl.land', 'forest terrain open world highlands'],
+  ['ridge', 'tpl.ridge', 'mountain ridge terrain alpine'],
+  ['truck', 'tpl.truck', 'car truck offroad vehicle driving'],
+  ['plane', 'tpl.plane', 'plane aircraft flight vehicle'],
+  ['boat', 'tpl.boat', 'boat sea water craft vehicle'],
+  ['ship', 'tpl.ship', 'ship ocean vessel marine vehicle'],
   ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
-    (k) => [k, landscapes[k], 'terrain open world arazi'] as const,
+    (k) => [k, landscapes[k], 'terrain open world landscape'] as const,
   ),
-  ['forest', 'tpl.forest', 'forest platform orman'],
-  ['snow', 'tpl.snow', 'snow mountain platform dağ'],
-  ['desert', 'tpl.desert', 'desert canyon platform çöl'],
-  ['empty', 'tpl.empty', 'new blank empty yeni'],
+  ['forest', 'tpl.forest', 'forest woodland platform'],
+  ['snow', 'tpl.snow', 'snow mountain winter platform'],
+  ['desert', 'tpl.desert', 'desert canyon sand platform'],
+  ['empty', 'tpl.empty', 'new blank empty scene'],
 ] as const
 export type Template = (typeof templates)[number][0]
 

@@ -410,7 +410,7 @@ export function saveAsset(data: AssetBundle) {
 }
 export async function openAsset(file: Blob) {
   const result = assetBundle.safeParse(await read(file, 'PZA1'))
-  if (!result.success) throw Error('Varlık dosyası veya bağımlılıkları eksik.')
+  if (!result.success) throw Error('Asset file or its dependencies are missing.')
   return result.data
 }
 export function addDependencies(level: Level, asset: AssetBundle): Level {
@@ -418,12 +418,12 @@ export function addDependencies(level: Level, asset: AssetBundle): Level {
     textures = [...(level.textures ?? [])]
   function merge<T extends { id: string; data: string }>(all: T[], item: T) {
     const prior = all.find((m) => m.id === item.id)
-    if (prior && prior.data !== item.data) throw Error('Aynı kimlikte farklı içerik var.')
+    if (prior && prior.data !== item.data) throw Error('Conflicting content exists with the same ID.')
     if (!prior) all.push(item)
   }
   if (asset.model) merge(models, asset.model)
   for (const image of asset.textures) merge(textures, image)
-  if (models.length > 20 || textures.length > 64) throw Error('Proje kaynak sınırı aşıldı.')
+  if (models.length > 20 || textures.length > 64) throw Error('Project asset limit exceeded.')
   return { ...level, models, textures }
 }
 const game = z.strictObject({
@@ -452,12 +452,12 @@ export function checkPlayable(p: Level) {
     return
   }
   const active = p.entities.filter((e) => e.visible)
-  if (!active.some((e) => e.kind === 'hero')) throw Error('Gezgini görünür yapın.')
+  if (!active.some((e) => e.kind === 'hero')) throw Error('Make the Explorer visible.')
   const hasOp = (op: string) =>
     [...active, ...(p.widgets ?? [])].some((e) => e.graph?.nodes.some((n) => n.op === op))
   const flowWin = hasOp('win')
   if (!flowWin && !active.some((e) => !e.graph && e.kind !== 'hero' && e.rule === 'finish'))
-    throw Error('Kazanmak için bir geçit veya bitiş kuralı ekleyin.')
+    throw Error('Add a gate or finish rule to make the level winnable.')
   if (
     !flowWin &&
     !hasOp('bonus') &&
@@ -466,7 +466,7 @@ export function checkPlayable(p: Level) {
       0,
     ) < p.goal
   )
-    throw Error('Sahnede yeterli puan yok. Kristal ekleyin veya hedefi azaltın.')
+    throw Error('Not enough points in the scene. Add crystals or lower the goal.')
 }
 
 const limit = 24 * 1024 * 1024
@@ -504,7 +504,7 @@ export function safeJsonParse(raw: string): unknown {
 
 async function pack(magic: string, data: unknown) {
   const body = new TextEncoder().encode(JSON.stringify(data))
-  if (body.length + 36 > limit) throw Error('Paket boyutu 24 MiB sınırını aşıyor.')
+  if (body.length + 36 > limit) throw Error('Package size exceeds the 24 MiB limit.')
   const bytes = new Uint8Array(36 + body.length)
   bytes.set(new TextEncoder().encode(magic))
   bytes.set(new Uint8Array(await crypto.subtle.digest('SHA-256', body)), 4)
@@ -575,29 +575,29 @@ export function buildGame(p: Level) {
   )
 }
 async function read(file: Blob, magic: string) {
-  if (file.size > limit || file.size <= 36) throw Error('Paket boyutu geçersiz.')
+  if (file.size > limit || file.size <= 36) throw Error('Invalid package size.')
   const bytes = new Uint8Array(await file.arrayBuffer())
   const decode = new TextDecoder('utf-8', { fatal: true })
   if (decode.decode(bytes.slice(0, 4)) !== magic)
     throw Error(
       magic === 'PZA1'
-        ? 'Bir .poyasset dosyası seçin.'
+        ? 'Select a .poyasset file.'
         : magic === 'PZP1'
-          ? 'Düzenleme için .poyproj dosyası seçin.'
-          : 'Oynatmak için .poygame dosyası seçin.',
+          ? 'Select a .poyproj file to edit.'
+          : 'Select a .poygame file to play.',
     )
   const body = bytes.slice(36)
   const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', body))
-  if (!timingSafeEqualBytes(sum, bytes.subarray(4, 36))) throw Error('Paket bozuk veya eksik.')
+  if (!timingSafeEqualBytes(sum, bytes.subarray(4, 36))) throw Error('Package is corrupted or incomplete.')
   try {
     return safeJsonParse(decode.decode(body))
   } catch {
-    throw Error('Paket içeriği geçersiz.')
+    throw Error('Invalid package contents.')
   }
 }
 export function validateSource(data: unknown): Source {
   const result = project.safeParse(data)
-  if (!result.success) throw Error('Proje bu sürümle uyumlu değil.')
+  if (!result.success) throw Error('Project is not compatible with this version.')
   return result.data
 }
 export async function openProject(file: Blob) {
@@ -605,9 +605,9 @@ export async function openProject(file: Blob) {
 }
 export async function openGame(file: Blob) {
   const result = game.safeParse(await read(file, 'PZG1'))
-  if (!result.success) throw Error('Oyun paketi bu motorla uyumlu değil.')
+  if (!result.success) throw Error('Game package is not compatible with this engine.')
   if (result.data.level.carrier && result.data.runtime !== 11)
-    throw Error('Güverte projesi Motor 11 gerektirir.')
+    throw Error('Carrier deck project requires Runtime 11.')
   checkPlayable(result.data.level)
   return result.data.level
 }

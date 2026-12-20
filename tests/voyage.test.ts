@@ -89,7 +89,7 @@ test('ambient transitions, independent buses and cabin filter persist in exporte
     inside: false,
   }
   const open = soundState(input, p.audio!, 1)
-  assert.equal(open.name, 'Fırtına')
+  assert.equal(open.name, 'Storm')
   assert.ok(open.wind === 0 && open.surf > 0 && open.rain > 0 && open.engine > 0)
   assert.ok(soundState({ ...input, inside: true }, p.audio!, 1).cutoff < open.cutoff)
   assert.equal(

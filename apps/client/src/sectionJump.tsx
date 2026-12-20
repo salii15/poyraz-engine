@@ -61,11 +61,11 @@ export function SectionJump({ context }: { context: string }) {
   return (
     <div className="section-jump" ref={bar}>
       <ListTree />
-      <select aria-label="Bölüme git" value="" onChange={(ev) => jump(ev.target.value)}>
+      <select aria-label="Jump to section" value="" onChange={(ev) => jump(ev.target.value)}>
         <option disabled value="">
-          Bölüme git
+          Jump to section
         </option>
-        <option value="-1">En başa dön</option>
+        <option value="-1">Back to top</option>
         {sections.map(({ name }, i) => (
           <option key={i} label={name} value={i} />
         ))}

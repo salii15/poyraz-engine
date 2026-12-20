@@ -14,7 +14,7 @@ function useImport(level: Level) {
     report('')
     try {
       const apply = await load(file)
-      if (level !== latest.current) throw Error('Sahne değişti. Dosyayı tekrar seçin.')
+      if (level !== latest.current) throw Error('Scene changed. Please select the file again.')
       apply()
     } catch (e) {
       report((e as Error).message)
@@ -32,11 +32,11 @@ export function HeightImport({ level, edit }: Props) {
       <summary>Heightmap {map ? '· ' + map.width + ' px' : ''}</summary>
       <label className="map-load">
         <Upload />
-        Yükseklik haritası yükle
+        Upload Heightmap
         <input
           hidden
           type="file"
-          aria-label="Heightmap dosyası"
+          aria-label="Heightmap file"
           accept=".raw,.r16,.jpg,.jpeg,.png,.webp"
           onChange={(e) => {
             void run(e.target.files?.[0], async (file) => {
@@ -47,7 +47,7 @@ export function HeightImport({ level, edit }: Props) {
           }}
         />
       </label>
-      <p>PNG, JPG, WebP veya kare RAW16 LE · En fazla 2048 px. Fırça izleri korunur.</p>
+      <p>PNG, JPG, WebP, or square RAW16 LE · Up to 2048 px. Brush sculpts are preserved.</p>
       {error && <p role="alert">{error}</p>}
       {map && (
         <>
@@ -56,7 +56,7 @@ export function HeightImport({ level, edit }: Props) {
           </p>
           {(['amplitude', 'offset'] as const).map((k) => (
             <label key={k} className="land-slider">
-              {k === 'amplitude' ? 'Yükseklik farkı' : 'Taban kotu'}
+              {k === 'amplitude' ? 'Height range' : 'Base elevation'}
               <output>{Number(map[k].toFixed(2))} m</output>
               <input
                 type="range"
@@ -69,7 +69,7 @@ export function HeightImport({ level, edit }: Props) {
             </label>
           ))}
           <label className="prop">
-            Dikey çevir
+            Flip vertically
             <input
               type="checkbox"
               className="switch"
@@ -78,7 +78,7 @@ export function HeightImport({ level, edit }: Props) {
             />
           </label>
           <button className="new-seed" onClick={() => set(undefined)}>
-            Heightmap kaldır
+            Remove Heightmap
           </button>
         </>
       )}
@@ -115,7 +115,7 @@ export function LayerImports({ level, edit, index }: Props & { index: number }) 
               <input
                 hidden
                 type="file"
-                aria-label={'Arazi ' + name + ' yükle'}
+                aria-label={'Upload terrain ' + name}
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(e) => {
                   void run(e.target.files?.[0], async (file) => {
@@ -133,7 +133,7 @@ export function LayerImports({ level, edit, index }: Props & { index: number }) 
               {name}
             </label>
             {source && (
-              <button aria-label={'Arazi ' + name + ' kaldır'} onClick={() => set(k)}>
+              <button aria-label={'Remove terrain ' + name} onClick={() => set(k)}>
                 <X />
               </button>
             )}
@@ -141,7 +141,7 @@ export function LayerImports({ level, edit, index }: Props & { index: number }) 
         )
       })}
       {error && <p role="alert">{error}</p>}
-      <p>ORM sırası AO, pürüzlülük ve metaliklik. Tekil haritalar ilgili kanalı değiştirir.</p>
+      <p>ORM packs AO, roughness, and metalness. Individual maps override their matching channel.</p>
     </div>
   )
 }

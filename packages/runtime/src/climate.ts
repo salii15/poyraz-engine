@@ -1,11 +1,11 @@
 import { z } from 'zod'
 export const modes = {
-  clear: 'Açık',
-  cloudy: 'Kapalı',
-  rain: 'Yağmur',
-  storm: 'Fırtına',
-  snow: 'Kar',
-  auto: 'Değişken',
+  clear: 'Clear',
+  cloudy: 'Cloudy',
+  rain: 'Rain',
+  storm: 'Storm',
+  snow: 'Snow',
+  auto: 'Dynamic',
 }
 export const climateSchema = z.strictObject({
   mode: z.enum(['clear', 'cloudy', 'rain', 'storm', 'snow', 'auto']),
@@ -76,9 +76,9 @@ export function strike(t: number) {
   }
 }
 export const skies = {
-  sunrise: { name: 'Şafak', mode: 'clear', hour: 6.35, wind: 2, minutes: 0, haze: 0.32, moon: 1 },
+  sunrise: { name: 'Dawn', mode: 'clear', hour: 6.35, wind: 2, minutes: 0, haze: 0.32, moon: 1 },
   moonlight: {
-    name: 'Ay ışığı',
+    name: 'Moonlight',
     mode: 'clear',
     hour: 22,
     wind: 2,
@@ -86,9 +86,9 @@ export const skies = {
     haze: 0.08,
     moon: 0.86,
   },
-  blizzard: { name: 'Tipi', mode: 'snow', hour: 10, minutes: 0, wind: 20, haze: 0.96, strength: 1 },
+  blizzard: { name: 'Blizzard', mode: 'snow', hour: 10, minutes: 0, wind: 20, haze: 0.96, strength: 1 },
   squall: {
-    name: 'Sağanak',
+    name: 'Squall',
     mode: 'storm',
     hour: 17,
     minutes: 0,

@@ -343,7 +343,7 @@ export class World implements GameModule {
       this.scene.fog = new T.Fog(this.landscape.sky.uniforms.haze.value, 20, r * 30)
       this.landscape.update(this.view.x, this.view.z, r)
       const loading = this.landscape.textures(p, this.mobile || r === 3)
-      if (this.editing) void loading.catch(() => this.onError?.('Arazi dokusu okunamadı.'))
+      if (this.editing) void loading.catch(() => this.onError?.('Failed to load terrain texture.'))
       else this.pending.push(loading)
     }
     this.renderer.toneMappingExposure = (p.coast?.exposure ?? 1) * graphics.exposure
@@ -593,23 +593,24 @@ export class World implements GameModule {
       ? rig.config.kind === 'plane'
         ? 'TAS ' +
           rig.airspeed +
-          ' km/sa   ·   ' +
+          ' km/h   ·   ' +
           Math.round(rig.body.position.y) +
           ' m   ·   ' +
           Math.round(rig.body.velocity.y) +
-          ' m/sn   ·   %' +
+          ' m/s   ·   ' +
           Math.round(rig.throttle * 100) +
+          '%' +
           (rig.stall ? '   STALL' : '')
         : rig.config.kind === 'truck'
           ? (rig.transmission.gear < 0 ? 'R' : 'D' + rig.transmission.gear) +
             '   ·   ' +
             Math.round(rig.transmission.rpm / 50) * 50 +
-            ' d/d'
+            ' RPM'
           : (rig.config.kind === 'ship'
-              ? 'Makine %' + Math.round(100 * rig.throttle) + ' · '
+              ? 'Engine ' + Math.round(100 * rig.throttle) + '% · '
               : '') +
             (rig.speed / 1.852).toFixed(1) +
-            ' kn   ·   Dümen ' +
+            ' kn   ·   Rudder ' +
             Math.round(-rig.steer * 32) +
             '°'
       : undefined
@@ -628,7 +629,7 @@ export class World implements GameModule {
       const speed = Math.hypot(velocity.x, velocity.z)
       const sea = this.level.land?.sea
       instruments = {
-        speed: Math.round(speed * 3.6) + ' km/sa',
+        speed: Math.round(speed * 3.6) + ' km/h',
         knots: (speed * 1.944).toFixed(1) + ' kn',
         heading: String((Math.round((angle * 180) / Math.PI) + 360) % 360).padStart(3, '0') + '°',
         altitude:
@@ -637,8 +638,8 @@ export class World implements GameModule {
           String(Math.floor(minutes / 60)).padStart(2, '0') +
           ':' +
           String(minutes % 60).padStart(2, '0'),
-        wind: (weather ? Math.hypot(weather.windX, weather.windZ) : 0).toFixed(1) + ' m/sn',
-        throttle: '%' + Math.round((rig?.throttle ?? 0) * 100),
+        wind: (weather ? Math.hypot(weather.windX, weather.windZ) : 0).toFixed(1) + ' m/s',
+        throttle: Math.round((rig?.throttle ?? 0) * 100) + '%',
         depth: sea
           ? Math.max(0, sea.height - elevation(this.level.land, r.x, r.z)).toFixed(1) + ' m'
           : '—',

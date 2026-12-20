@@ -23,10 +23,10 @@ export const standard: CarrierConfig = {
   eco: false,
 }
 export const carrierPresets = {
-  Güverte: standard,
-  'İniş okulu': { ...standard, start: 'guided', weather: 2, camera: 1 },
-  'Fırtınada iniş': { ...standard, start: 'manual', camera: 2, weather: 1 },
-  Mobil: { ...standard, crew: 4, parked: 6, eco: true },
+  Deck: standard,
+  'Landing School': { ...standard, start: 'guided', weather: 2, camera: 1 },
+  'Storm Landing': { ...standard, start: 'manual', camera: 2, weather: 1 },
+  Mobile: { ...standard, crew: 4, parked: 6, eco: true },
 } satisfies Record<string, CarrierConfig>
 export function carrierBudget(c: CarrierConfig, mobile: boolean) {
   const low = mobile || c.eco

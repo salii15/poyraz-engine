@@ -17,7 +17,7 @@ type DocumentTab = {
   initial: Entity
 }
 const title = (tab: DocumentTab) =>
-  (tab.mode === 'class' ? 'Sınıf' : tab.mode === 'material' ? 'Materyal' : 'Blueprint') +
+  (tab.mode === 'class' ? 'Class' : tab.mode === 'material' ? 'Material' : 'Blueprint') +
   ' · ' +
   tab.initial.name
 function MaterialPage({
@@ -67,28 +67,28 @@ function MaterialPage({
           <Palette />
           <b>{entity.name}</b>
           <button aria-pressed={sphere} onClick={() => shape(true)}>
-            Küre
+            Sphere
           </button>
           <button aria-pressed={!sphere} onClick={() => shape(false)}>
-            Nesne
+            Object
           </button>
         </header>
         <div className="asset-art">
           <AssetPreview data={data} large level={preview} />
         </div>
-        <small>Sürükleyerek döndür · Uygula ile değişiklikleri kaydet</small>
+        <small>Drag to rotate · Click Apply to save changes</small>
       </div>
       <div className="material-fields inspector">
         <div className="material-top">
-          <b>Yüzey ayarları</b>
+          <b>Surface Settings</b>
           <button className="primary" onClick={() => apply(draft, images)}>
             <Check />
-            Uygula
+            Apply
           </button>
         </div>
         <section>
           <label className="prop">
-            Temel renk
+            Base Color
             <input
               type="color"
               value={draft.color}
@@ -200,10 +200,10 @@ export function useEditorTabs(
   const current = list.find((t) => t.key === active)
   const UI = list.length ? (
     <>
-      <nav className="editor-strip" ref={strip} aria-label="Editör sekmeleri" role="tablist">
+      <nav className="editor-strip" ref={strip} aria-label="Editor tabs" role="tablist">
         <button role="tab" aria-selected={!active} onClick={() => activate('')}>
           <Box />
-          Sahne
+          Scene
         </button>
         {list.map((t) => (
           <div key={t.key} data-mode={t.mode} data-active={active === t.key}>
@@ -217,8 +217,8 @@ export function useEditorTabs(
               <span>{title(t)}</span>
             </button>
             <button
-              title="Taslağı kapat"
-              aria-label={title(t) + ' sekmesini kapat'}
+              title="Close draft"
+              aria-label={'Close ' + title(t) + ' tab'}
               onClick={() => close(t)}
             >
               <X />
@@ -238,12 +238,12 @@ export function useEditorTabs(
             {current.mode === 'material' ? (
               <>
                 <Workflow />
-                Blueprint aç
+                Open Blueprint
               </>
             ) : (
               <>
                 <Palette />
-                Materyal aç
+                Open Material
               </>
             )}
           </button>

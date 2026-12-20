@@ -53,7 +53,7 @@ export function highlands(): Level {
   const p = preset('forest', true)
   p.land = landSchema.parse({})
   p.graphics = { ...defaultGraphics, tone: 'aces', exposure: 1.02 }
-  p.name = 'Çam Geçidi'
+  p.name = 'Pine Pass'
   p.speed = 6
   p.goal = 3
   for (const z of [-6, -15, -26, -38]) {
@@ -70,7 +70,7 @@ export function training(kind: RigKind) {
   const plane = kind === 'plane',
     boat = kind === 'boat' || kind === 'ship',
     ship = kind === 'ship'
-  p.name = ship ? 'Fener Boğazı' : plane ? 'Uçuş Okulu' : boat ? 'Açık Deniz' : 'Dağ Sürüşü'
+  p.name = ship ? 'Lighthouse Strait' : plane ? 'Flight School' : boat ? 'Open Sea' : 'Mountain Drive'
   p.vehicle = rigDefaults(kind)
   p.gravity = 9.81
   p.climate = {
@@ -121,7 +121,7 @@ export function training(kind: RigKind) {
   for (const [i, z] of (plane ? [-60, -145, -205, -291] : [-48, -103, -169, -241]).entries()) {
     const e = make('gate', 0, z, 'marker-' + i)
     e.rule = i === 3 ? 'finish' : 'collect'
-    e.name = i === 3 ? 'Bitiş' : 'Kontrol noktası ' + (i + 1)
+    e.name = i === 3 ? 'Finish' : 'Checkpoint ' + (i + 1)
     e.scale = plane || ship ? 3 : 2.25
     e.y = ship
       ? Math.max(0, l.sea!.height - elevation(l, e.x, e.z))
@@ -204,8 +204,8 @@ export function preset(theme: Level['theme'] = 'forest', empty = false): Level {
   }
   return {
     name: empty
-      ? 'Yeni oyun'
-      : { forest: 'Kristal Vadisi', desert: 'Kanyon Koşusu', snow: 'Karlı Zirveler' }[theme],
+      ? 'New Game'
+      : { forest: 'Crystal Valley', desert: 'Canyon Run', snow: 'Snowy Peaks' }[theme],
     theme,
     light: theme === 'desert' ? 'sunset' : 'day',
     entities,
@@ -214,10 +214,10 @@ export function preset(theme: Level['theme'] = 'forest', empty = false): Level {
   }
 }
 export const landscapes = {
-  summit: 'Dağ Tüneli',
-  isle: 'Mercan Denizi',
-  sky: 'Gece Göğü',
-  delta: 'Nehir Vadisi',
+  summit: 'Mountain Tunnel',
+  isle: 'Coral Sea',
+  sky: 'Night Sky',
+  delta: 'River Valley',
 } as const
 export function landscapePreset(id: keyof typeof landscapes): Level {
   const p = highlands(),

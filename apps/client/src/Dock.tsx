@@ -28,19 +28,19 @@ import {
 import { compute, freeRect, type Draft, type Drag, type Grip } from './dockDrag'
 
 const labels = {
-  tree: 'Sahne',
-  view: '3B görünüm',
-  inspector: 'Denetçi',
-  library: 'İçerik tarayıcısı',
+  tree: 'Scene',
+  view: '3D Viewport',
+  inspector: 'Inspector',
+  library: 'Content Browser',
 }
 const icons = { tree: Layers3, view: Box, inspector: SlidersHorizontal, library: FolderOpen }
 const sides = {
-  left: ['Sol', PanelLeft],
-  right: ['Sağ', PanelRight],
-  top: ['Üst', PanelTop],
-  bottom: ['Alt', PanelBottom],
-  tab: ['Sekme', PanelsTopLeft],
-  float: ['Serbest pencere', PictureInPicture2],
+  left: ['Left', PanelLeft],
+  right: ['Right', PanelRight],
+  top: ['Top', PanelTop],
+  bottom: ['Bottom', PanelBottom],
+  tab: ['Tab', PanelsTopLeft],
+  float: ['Floating Window', PictureInPicture2],
 } as const
 const bar = 33
 function style(r: Rect) {
@@ -64,9 +64,9 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
   const deck = children.length === 2
   const panels: readonly Pane[] = deck ? ['view', 'inspector'] : panes
   const titles = deck
-    ? { ...labels, view: 'Güverte görünümü', inspector: 'Uçuş ayarları' }
+    ? { ...labels, view: 'Deck Viewport', inspector: 'Flight Settings' }
     : designer
-      ? { tree: 'Katmanlar', view: 'Arayüz tuvali', inspector: 'Denetçi', library: 'Bileşenler' }
+      ? { tree: 'Layers', view: 'UI Canvas', inspector: 'Inspector', library: 'Components' }
       : labels
   function cancel() {
     drag.current = null
@@ -183,7 +183,7 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
           <div
             key={d.path}
             role="separator"
-            aria-label={vertical ? 'Panel genişliği' : 'Panel yüksekliği'}
+            aria-label={vertical ? 'Panel width' : 'Panel height'}
             aria-orientation={vertical ? 'vertical' : 'horizontal'}
             tabIndex={0}
             aria-valuenow={Math.round(d.node.ratio * 100)}
@@ -226,9 +226,9 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
                 return (
                   <button
                     key={t}
-                    aria-label={titles[t] + ' paneli'}
+                    aria-label={titles[t] + ' panel'}
                     aria-pressed={id === t}
-                    title={titles[t] + ' · Sürükleyerek taşı'}
+                    title={titles[t] + ' · Drag to move'}
                     data-handle={t}
                     onPointerDown={(ev) => begin(ev, { kind: 'move', frame, id: t })}
                     onClick={(ev) => {
@@ -248,8 +248,8 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
               <GripVertical />
             </div>
             <button
-              title="Paneli yerleştir"
-              aria-label={titles[id] + ' yerleşimi'}
+              title="Dock panel"
+              aria-label={titles[id] + ' placement'}
               onClick={() => {
                 const at =
                   docked.find((t) => t === 'view' && t !== id) ?? docked.find((t) => t !== id)
@@ -268,7 +268,7 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
             {!!frame.layer && (
               <div
                 className="dock-corner"
-                title="Boyutlandır"
+                title="Resize"
                 style={{ top: frame.h - 17 }}
                 onPointerDown={(ev) => begin(ev, { kind: 'corner', frame, id })}
               />
@@ -279,7 +279,7 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
       {overlay && (
         <div className="dock-title overlay-title" style={{ top: position('library').y }}>
           <FolderOpen />
-          İçerik tarayıcısı
+          Content Browser
         </div>
       )}
       {menu && (
@@ -288,12 +288,12 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
           <div
             className="dock-popup"
             role="dialog"
-            aria-label="Paneli yerleştir"
+            aria-label="Dock panel"
             style={{ left: menu.x, top: menu.y }}
           >
             <strong>{titles[menu.id]}</strong>
             <select
-              aria-label="Hedef panel"
+              aria-label="Target panel"
               value={menu.at}
               onChange={(ev) => popup({ ...menu, at: ev.target.value as Pane })}
             >
@@ -345,7 +345,7 @@ export function Dock({ data, update, designer, large, shrink, children }: Props)
             </div>
           )}
           <div className="dock-help">
-            Kenara sabitle · Ortada sekme oluştur · Shift ile serbest taşı · Esc ile iptal et
+            Dock to edge · Drop center to tab · Hold Shift to float · Press Esc to cancel
           </div>
         </>
       )}

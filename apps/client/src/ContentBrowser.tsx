@@ -101,7 +101,7 @@ export function ContentBrowser(props: Props) {
       (filter === 'all' || (isClass(i) ? filter === 'prefab' : filter === i.payload.type)) &&
       matches(
         query,
-        i.name + ' ' + (isClass(i) ? 'Prefab Blueprint sınıfı' : names[i.payload.type]),
+        i.name + ' ' + (isClass(i) ? 'Prefab Blueprint class' : names[i.payload.type]),
       ) &&
       (favorites ? i.favorite : !parent || i.parent === parent),
   )
@@ -147,7 +147,7 @@ export function ContentBrowser(props: Props) {
         const existing = findClass(content, payload.prefab.id)
         if (existing) {
           openLocal(existing)
-          notify('Bu prefab projeye zaten bağlı.')
+          notify('This prefab is already linked to the project.')
           return
         }
       }
@@ -160,7 +160,7 @@ export function ContentBrowser(props: Props) {
       if (change(next, asset ? addDependencies(level, asset) : level)) {
         navigate(next.items[0]!.parent ?? '@all')
         select(next.items[0]!.id)
-        notify(next.items[0]!.name + ' içeriğe eklendi.')
+        notify(next.items[0]!.name + ' added to content.')
       }
     } catch (e) {
       error(e)
@@ -194,7 +194,7 @@ export function ContentBrowser(props: Props) {
   function move(row: Row, dest: string | null) {
     if (dest === row.parent) return
     for (let next = dest; next; next = content.folders.find((f) => f.id === next)?.parent ?? null) {
-      if (row.id === next) return notify('Klasör kendi içine taşınamaz.')
+      if (row.id === next) return notify('Cannot move a folder into itself.')
     }
     if ('payload' in row) update({ ...(row as ContentItem), parent: dest })
     else
@@ -222,7 +222,7 @@ export function ContentBrowser(props: Props) {
       void removeShared(dialog.row.id).then(refresh).catch(error)
     } else if (dialog.kind === 'folder') {
       if (!name) return
-      if (content.folders.length >= 128) return notify('En fazla 128 klasör oluşturulabilir.')
+      if (content.folders.length >= 128) return notify('Maximum of 128 folders allowed.')
       const id = crypto.randomUUID()
       if (change({ ...content, folders: [...content.folders, { id, name, parent }] })) navigate(id)
     } else if (row && dialog.kind === 'rename') {
@@ -241,10 +241,10 @@ export function ContentBrowser(props: Props) {
         level.entities.some((e) => e.prefab === item.payload.prefab.id)
       ) {
         ask(undefined)
-        return notify('Önce bağlı nesnelerin prefab bağını kopar.')
+        return notify('Unlink connected objects from this prefab first.')
       }
       if ([...content.items, ...content.folders].some((f) => f.parent === row.id))
-        return notify('Önce klasörün içindekileri taşı veya sil.')
+        return notify('Move or delete the folder contents first.')
       change({
         folders: content.folders.filter((f) => f.id !== row.id),
         items: content.items.filter((i) => i.id !== row.id),
@@ -265,7 +265,7 @@ export function ContentBrowser(props: Props) {
         setTimeout(() => URL.revokeObjectURL(a.href), 4000)
       } else {
         await share(asset)
-        notify('Ortak rafa kopyalandı. Diğer projelerden içe aktarabilirsin.')
+        notify('Copied to Shared Shelf. You can import it from other projects.')
       }
     } catch (e) {
       error(e)
@@ -275,8 +275,8 @@ export function ContentBrowser(props: Props) {
     return (
       <>
         <button
-          title="Yeniden adlandır"
-          aria-label={row.name + ' adını değiştir'}
+          title="Rename"
+          aria-label={'Rename ' + row.name}
           onClick={() => {
             ask({ kind: 'rename', row })
             input(row.name)
@@ -285,8 +285,8 @@ export function ContentBrowser(props: Props) {
           <Pencil />
         </button>
         <button
-          title="Sil"
-          aria-label={row.name + ' sil'}
+          title="Delete"
+          aria-label={'Delete ' + row.name}
           onClick={() => ask({ kind: 'remove', row })}
         >
           <Trash2 />
@@ -327,7 +327,7 @@ export function ContentBrowser(props: Props) {
         ref={upload}
         hidden
         type="file"
-        aria-label="Varlık dosyası"
+        aria-label="Asset file"
         accept=".fbx,.glb,.obj,.png,.jpg,.jpeg,.webp,.poyasset"
         onChange={(ev) => {
           const file = ev.target.files?.[0]
@@ -344,14 +344,14 @@ export function ContentBrowser(props: Props) {
           }}
         >
           <FolderPlus />
-          Yeni klasör
+          New Folder
         </button>
         <button onClick={() => upload.current?.click()} disabled={busy}>
           <Upload />
-          {busy ? 'İşleniyor…' : 'İçe aktar'}
+          {busy ? 'Importing…' : 'Import'}
         </button>
         <select
-          aria-label="Seçilenden oluştur"
+          aria-label="Create from selection"
           value=""
           onChange={(ev) => {
             if (ev.target.value === 'prefab')
@@ -362,26 +362,26 @@ export function ContentBrowser(props: Props) {
           }}
         >
           <option value="" disabled>
-            + Seçilenden oluştur
+            + Create from selection
           </option>
           <option value="prefab" disabled={entity.kind === 'hero' || !!entity.prefab}>
-            Prefab oluştur
+            Create Prefab
           </option>
           <option value="object" disabled={entity.kind === 'hero' && !entity.model}>
-            Nesne kopyası
+            Object Copy
           </option>
-          <option value="material">Materyal</option>
+          <option value="material">Material</option>
           <option value="blueprint" disabled={!entity.graph}>
             Blueprint
           </option>
         </select>
         <select
           disabled={library}
-          aria-label="Varlık türü"
+          aria-label="Asset type"
           value={filter}
           onChange={(ev) => byType(ev.target.value)}
         >
-          <option value="all">Tüm türler</option>
+          <option value="all">All types</option>
           <option value="prefab">Prefab</option>
           {Object.entries(names).map(([id, name]) => (
             <option key={id} value={id}>
@@ -389,7 +389,7 @@ export function ContentBrowser(props: Props) {
             </option>
           ))}
         </select>
-        <span title={entity.name}>Seçili · {entity.name}</span>
+        <span title={entity.name}>Selected · {entity.name}</span>
       </div>
       <aside className="asset-tree">
         <button
@@ -399,36 +399,36 @@ export function ContentBrowser(props: Props) {
           onDrop={(ev) => drop(ev, null)}
         >
           <FolderOpen />
-          Proje <small>{content.items.length}</small>
+          Project <small>{content.items.length}</small>
         </button>
         <button aria-pressed={favorites} onClick={() => navigate('@stars')}>
           <Star />
-          Favoriler
+          Favorites
         </button>
         <button aria-pressed={scene} onClick={() => navigate('@scene')}>
           <Box />
-          Sahnedekiler
+          In Scene
         </button>
         <button aria-pressed={common} onClick={() => navigate('@shared')}>
           <Share2 />
-          Ortak raf
+          Shared Shelf
         </button>
         <button aria-pressed={library} onClick={() => navigate('@classes')}>
           <Boxes />
-          Prefablar
+          Prefabs
         </button>
-        <h4>Klasörler</h4>
+        <h4>Folders</h4>
         {folders(null)}
       </aside>
       <div className="asset-main">
         <div className="asset-path">
           {directory && (
-            <button title="Üst klasör" onClick={() => navigate(directory.parent ?? '@all')}>
+            <button title="Parent folder" onClick={() => navigate(directory.parent ?? '@all')}>
               <ArrowUp />
             </button>
           )}
-          <button aria-label="İçerik köküne git" onClick={() => navigate('@all')}>
-            İçerik
+          <button aria-label="Go to content root" onClick={() => navigate('@all')}>
+            Content
           </button>
           {path.map((f) => (
             <button key={f.id} onClick={() => navigate(f.id)}>
@@ -438,21 +438,26 @@ export function ContentBrowser(props: Props) {
           ))}
           {directory && tools(directory)}
           {library
-            ? ' / Prefablar'
+            ? ' / Prefabs'
             : favorites
-              ? ' / Favoriler'
+              ? ' / Favorites'
               : common
-                ? ' / Ortak raf'
+                ? ' / Shared Shelf'
                 : scene
-                  ? ' / Sahnedekiler'
+                  ? ' / In Scene'
                   : ''}
-          <small>{library ? masters.length : common ? shared.length : visible.length} varlık</small>
+          <small>
+            {(() => {
+              const n = library ? masters.length : common ? shared.length : visible.length
+              return `${n} ${n === 1 ? 'asset' : 'assets'}`
+            })()}
+          </small>
         </div>
 
         {library ? (
           <div className="asset-shared">
-            <p>Bu tarayıcıdaki sınıflar · Ana prefab değiştiğinde bağlı sahneler güncellenir.</p>
-            {!masters.length && <p>Bir nesne seçip denetçide Prefab oluştur’a bas.</p>}
+            <p>Classes stored in this browser · Linked scenes update when a master prefab changes.</p>
+            {!masters.length && <p>Select an object and click Create Prefab in the inspector.</p>}
             {masters
               .filter((m) => matches(query, m.name))
               .map((m) => {
@@ -463,14 +468,14 @@ export function ContentBrowser(props: Props) {
                     <Icon />
                     <strong>{m.name}</strong>
                     <small className="pf-info">
-                      {m.blueprint ? 'Blueprint sınıfı' : 'Prefab'} · v{m.revision}
+                      {m.blueprint ? 'Blueprint Class' : 'Prefab'} · v{m.revision}
                     </small>
                     <button
                       onClick={() =>
                         local ? openLocal(local) : void transfer(() => classAsset(m.id))
                       }
                     >
-                      {local ? 'Projede göster' : 'Projeye bağla'}
+                      {local ? 'Show in Project' : 'Link to Project'}
                     </button>
                   </div>
                 )
@@ -478,7 +483,7 @@ export function ContentBrowser(props: Props) {
           </div>
         ) : common ? (
           <div className="asset-shared">
-            <p>Bu tarayıcıda paylaştığın kopyaları diğer projelere alabilirsin.</p>
+            <p>Copy assets shared in this browser into other projects.</p>
             {shared
               .filter((s) => matches(query, s.name) && (filter === 'all' || filter === s.type))
               .map((s) => {
@@ -489,10 +494,10 @@ export function ContentBrowser(props: Props) {
                     <strong>{s.name}</strong>
                     <small>{names[s.type]}</small>
                     <button onClick={() => transfer(() => readShared(s.id))}>
-                      Projeye kopyala
+                      Copy to Project
                     </button>
                     <button
-                      title="Raftan kaldır"
+                      title="Remove from shelf"
                       onClick={() => ask({ kind: 'unshare', row: { ...s, parent: null } })}
                     >
                       <Trash2 />
@@ -548,7 +553,7 @@ export function ContentBrowser(props: Props) {
                     <small>
                       <Icon />
                       {isClass(item)
-                        ? (item.payload.entity.graph ? 'BP sınıfı' : 'Prefab') +
+                        ? (item.payload.entity.graph ? 'BP Class' : 'Prefab') +
                           ' · v' +
                           item.payload.prefab.revision
                         : names[item.payload.type]}
@@ -557,7 +562,7 @@ export function ContentBrowser(props: Props) {
                   {!scene && (
                     <button
                       className="star-item"
-                      aria-label={item.name + ' favorisi'}
+                      aria-label={'Favorite ' + item.name}
                       aria-pressed={item.favorite}
                       onClick={() => update({ ...item, favorite: !item.favorite })}
                     >
@@ -575,43 +580,43 @@ export function ContentBrowser(props: Props) {
               <>
                 <button className="primary" onClick={() => props.useItem(active)}>
                   {isClass(active)
-                    ? 'Bağlı kopya ekle'
+                    ? 'Add Linked Instance'
                     : type === 'object'
-                      ? 'Sahneye ekle'
-                      : 'Seçime uygula'}
+                      ? 'Add to Scene'
+                      : 'Apply to Selection'}
                 </button>
-                <button onClick={() => show(active)}>Önizle</button>
+                <button onClick={() => show(active)}>Preview</button>
                 {scene ? (
-                  <button onClick={() => add(active.name, active.payload)}>İçeriğe kaydet</button>
+                  <button onClick={() => add(active.name, active.payload)}>Save to Content</button>
                 ) : (
                   <>
                     {isClass(active) && (
                       <button onClick={() => props.editItem(active)}>
                         <Boxes />
-                        Sınıfı düzenle
+                        Edit Class
                       </button>
                     )}
                     {(type === 'material' || type === 'blueprint') && (
-                      <button onClick={() => props.editItem(active)}>Sekmede düzenle</button>
+                      <button onClick={() => props.editItem(active)}>Edit in Tab</button>
                     )}
                     <button onClick={() => publish(active)}>
                       <Share2 />
-                      Paylaş
+                      Share
                     </button>
                     <button
-                      title=".poyasset indir"
-                      aria-label="Varlığı indir"
+                      title="Download .poyasset"
+                      aria-label="Download asset"
                       onClick={() => publish(active, true)}
                     >
                       <Download />
                     </button>
                     {tools(active)}
                     <select
-                      aria-label="Klasöre taşı"
+                      aria-label="Move to folder"
                       value={active.parent ?? ''}
                       onChange={(ev) => move(active, ev.target.value || null)}
                     >
-                      <option value="">Proje kökü</option>
+                      <option value="">Project Root</option>
                       {content.folders.map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.name}
@@ -622,7 +627,7 @@ export function ContentBrowser(props: Props) {
                 )}
               </>
             ) : (
-              <small>Dosya bırak veya Sahnedekiler’den bir nesne seç.</small>
+              <small>Drop files here or select an object from In Scene.</small>
             )}
           </div>
         )}
@@ -646,27 +651,27 @@ export function ContentBrowser(props: Props) {
             >
               <strong>
                 {dialog.kind === 'folder'
-                  ? 'Yeni klasör'
+                  ? 'New Folder'
                   : dialog.kind === 'rename'
-                    ? 'Yeniden adlandır'
-                    : dialog.row?.name + ' kaldırılsın mı?'}
+                    ? 'Rename'
+                    : `Remove ${dialog.row?.name}?`}
               </strong>
               {(dialog.kind === 'rename' || dialog.kind === 'folder') && (
                 <input
                   autoFocus
                   required
                   maxLength={56}
-                  aria-label="İçerik adı"
+                  aria-label="Item name"
                   value={value}
                   onChange={(ev) => input(ev.target.value)}
                 />
               )}
               <div>
                 <button type="button" onClick={() => ask(undefined)}>
-                  Vazgeç
+                  Cancel
                 </button>
                 <button className="primary">
-                  {dialog.kind === 'remove' || dialog.kind === 'unshare' ? 'Kaldır' : 'Onayla'}
+                  {dialog.kind === 'remove' || dialog.kind === 'unshare' ? 'Remove' : 'Confirm'}
                 </button>
               </div>
             </form>
@@ -676,7 +681,7 @@ export function ContentBrowser(props: Props) {
                 <header>
                   <b>{preview.name}</b>
                   <small>{names[preview.payload.type]}</small>
-                  <button aria-label="Önizlemeyi kapat" onClick={() => show(undefined)}>
+                  <button aria-label="Close preview" onClick={() => show(undefined)}>
                     <X />
                   </button>
                 </header>

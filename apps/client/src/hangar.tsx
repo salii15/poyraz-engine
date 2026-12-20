@@ -6,8 +6,8 @@ import './hangar.css'
 import { Dock } from './Dock'
 import { LayoutControls } from './workbench'
 import type { Controller } from './layouts'
-const cameras = ['Güverte', 'Takip', 'Kokpit', 'Filo']
-const weather = ['Sağanak', 'Fırtına', 'Açık']
+const cameras = ['Deck', 'Follow', 'Cockpit', 'Fleet']
+const weather = ['Downpour', 'Storm', 'Clear']
 const coarse = matchMedia('(pointer: coarse)').matches
 export function Hangar({
   workspace,
@@ -102,9 +102,9 @@ export function Hangar({
   }
   return (
     <section className="hangar">
-      <nav className="workbar deck-bar" aria-label="Güverte çalışma alanı">
+      <nav className="workbar deck-bar" aria-label="Deck workspace">
         <strong>
-          <Anchor /> Güverte stüdyosu
+          <Anchor /> Deck Studio
         </strong>
         <span>
           {cameras[c.camera]} · {weather[c.weather]}
@@ -113,7 +113,7 @@ export function Hangar({
       </nav>
       <Dock data={workspace.data} update={workspace.update}>
         <div className="bay-view">
-          <canvas ref={canvas} aria-label="Güverte önizlemesi" />
+          <canvas ref={canvas} aria-label="Deck preview" />
           <div className="bay-cam">
             <Camera />
             {cameras.map((name, i) => (
@@ -127,7 +127,7 @@ export function Hangar({
             ))}
           </div>
           <div className="bay-info">
-            <span>{error || 'GÜVERTE ÖNİZLEMESİ'}</span>
+            <span>{error || 'DECK PREVIEW'}</span>
             <button
               aria-pressed={boost}
               onClick={() => {
@@ -135,24 +135,24 @@ export function Hangar({
                 jet(!boost)
               }}
             >
-              Egzozu dene
+              Test Exhaust
             </button>
           </div>
         </div>
         <div className="bay-settings">
           <div className="bay-title">
             <h2>
-              <Anchor /> Uçak gemisi
+              <Anchor /> Aircraft Carrier
             </h2>
-            <button onClick={templates} title="Hazır sahneler">
+            <button onClick={templates} title="Preset scenes">
               <PanelsTopLeft />
-              Sahneler
+              Scenes
             </button>
           </div>
           <div className="bay-summary">
-            <span>{preset ?? 'Özel ayarlar'}</span>
+            <span>{preset ?? 'Custom settings'}</span>
             <span>
-              {budget.low ? 'Tasarruf' : 'Tam kalite'} · {budget.parked} jet · {budget.crew} kişi
+              {budget.low ? 'Eco' : 'Full quality'} · {budget.parked} jets · {budget.crew} crew
             </span>
           </div>
           <div className="bay-presets">
@@ -168,21 +168,21 @@ export function Hangar({
           </div>
           <h3>
             <PlaneTakeoff />
-            Uçuş
+            Flight
           </h3>
           <label>
-            Başlangıç
+            Start Mode
             <select
               value={c.start}
               onChange={(e) => update({ start: e.target.value as CarrierConfig['start'] })}
             >
-              <option value="deck">Güverteden kalkış</option>
-              <option value="guided">Yardımlı iniş</option>
-              <option value="manual">Elle iniş</option>
+              <option value="deck">Deck launch</option>
+              <option value="guided">Assisted landing</option>
+              <option value="manual">Manual landing</option>
             </select>
           </label>
           <label>
-            Hava
+            Weather
             <select value={c.weather} onChange={(e) => update({ weather: +e.target.value })}>
               {weather.map((name, i) => (
                 <option key={name} value={i}>
@@ -192,20 +192,20 @@ export function Hangar({
             </select>
           </label>
           <p>
-            Oyun {['güverte', 'takip', 'kokpit', 'filo'][c.camera]} kamerasıyla başlar. Önizlemedeki
-            düğmelerle kamerayı değiştir.
+            Sortie starts with the {['deck', 'follow', 'cockpit', 'fleet'][c.camera]} camera. Switch
+            cameras using the preview controls.
           </p>
           <h3>
             <SlidersHorizontal />
-            Görünüm
+            Visuals
           </h3>
-          {slider('parked', 'Park hâlindeki jetler', 13)}
-          {slider('crew', 'Güverte ekibi', 8)}
-          {slider('exhaust', 'Egzoz şiddeti', 1.3, 0.05)}
-          {slider('glass', 'Cam damlaları', 1, 0.05)}
+          {slider('parked', 'Parked jets', 13)}
+          {slider('crew', 'Deck crew', 8)}
+          {slider('exhaust', 'Exhaust intensity', 1.3, 0.05)}
+          {slider('glass', 'Raindrops on glass', 1, 0.05)}
           {(['panels', 'eco'] as const).map((k, i) => (
             <label key={k}>
-              {i ? 'Tasarruf profili' : 'PBR panel kaplaması'}
+              {i ? 'Eco profile' : 'PBR panel plating'}
               <input
                 type="checkbox"
                 checked={c[k]}
@@ -213,9 +213,9 @@ export function Hangar({
               />
             </label>
           ))}
-          {budget.low && <p>Tasarruf profilinde en fazla 8 jet ve 4 personel gösterilir.</p>}
+          {budget.low && <p>Eco profile caps parked jets at 8 and deck crew at 4.</p>}
           <button className="primary" onClick={run}>
-            Uçuşu dene
+            Launch Flight
           </button>
         </div>
       </Dock>

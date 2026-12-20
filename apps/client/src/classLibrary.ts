@@ -10,11 +10,11 @@ export async function classes() {
   const ids = (await keys<string>(store)).filter((k) => k.startsWith('info:'))
   return (await getMany<ClassInfo>(ids, store))
     .filter((v): v is ClassInfo => !!v)
-    .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+    .sort((a, b) => a.name.localeCompare(b.name))
 }
 export async function classAsset(id: string) {
   const data = await get<AssetBundle>('data:' + id, store)
-  if (!data) throw Error('Prefab kütüphanede bulunamadı.')
+  if (!data) throw Error('Prefab not found in library.')
   return data
 }
 // Read small revision records first. A scene only fetches resources it needs.
@@ -32,7 +32,7 @@ export async function changesFor(items: ClassItem[]) {
 }
 export async function publishClass(asset: AssetBundle) {
   const { payload } = asset
-  if (payload.type !== 'object' || !payload.prefab) throw Error('Prefab bekleniyor.')
+  if (payload.type !== 'object' || !payload.prefab) throw Error('Expected a prefab asset.')
   const { id, revision } = payload.prefab
   const info: ClassInfo = {
     id,
@@ -44,7 +44,7 @@ export async function publishClass(asset: AssetBundle) {
   await store('readwrite', async (s) => {
     const previous = await promisifyRequest<ClassInfo | undefined>(s.get(infoKey(id)))
     if (previous && previous.revision !== revision - 1)
-      throw Error('Ana prefab değişti. Güncel sınıfı yeniden aç.')
+      throw Error('Master prefab has changed. Reopen the latest class.')
     const done = promisifyRequest(s.transaction)
     s.put(info, infoKey(id))
     s.put(asset, 'data:' + id)

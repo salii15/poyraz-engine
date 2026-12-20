@@ -22,20 +22,20 @@ const matte: Surface = {
   wire: false,
 }
 const presets: Record<string, Surface> = {
-  Mat: matte,
+  Matte: matte,
   Metal: { ...matte, metalness: 0.95, roughness: 0.19 },
-  Parlak: { ...matte, metalness: 0.17, roughness: 0.12 },
-  Kristal: { ...matte, metalness: 0.4, roughness: 0.08, opacity: 0.53 },
+  Glossy: { ...matte, metalness: 0.17, roughness: 0.12 },
+  Crystal: { ...matte, metalness: 0.4, roughness: 0.08, opacity: 0.53 },
   Neon: { ...matte, intensity: 1.55, roughness: 0.28 },
 }
 const titles: Record<Channel, string> = {
   albedo: 'Albedo',
   normal: 'Normal',
-  rough: 'Pürüz',
+  rough: 'Rough',
   metal: 'Metal',
   ao: 'AO',
   orm: 'ORM',
-  emissive: 'Işıma',
+  emissive: 'Emissive',
   light: 'Lightmap',
 }
 export function MaterialEditor({
@@ -116,7 +116,7 @@ export function MaterialEditor({
   return (
     <details className="material-editor" open={standalone || undefined} key={e.id}>
       <summary>
-        Materyal <small>{e.material ? 'Özel' : 'Orijinal'}</small>
+        Material <small>{e.material ? 'Custom' : 'Default'}</small>
       </summary>
       <div className="surfaces">
         {Object.entries(presets).map(([name, value]) => (
@@ -154,27 +154,27 @@ export function MaterialEditor({
           ))}
         </select>
       </label>
-      {s.shader && s.shader !== 'standard' && slider('detail', 'Yüzey detayı')}
-      {slider('repeat', 'Doku tekrarı', 16)}
-      {slider('wet', 'Islaklık')}
-      {slider('metalness', 'Metaliklik')}
-      {slider('roughness', 'Pürüzlülük')}
-      {slider('opacity', 'Opaklık')}
+      {s.shader && s.shader !== 'standard' && slider('detail', 'Surface detail')}
+      {slider('repeat', 'Texture tiling', 16)}
+      {slider('wet', 'Wetness')}
+      {slider('metalness', 'Metalness')}
+      {slider('roughness', 'Roughness')}
+      {slider('opacity', 'Opacity')}
       <label className="prop">
-        <span>Işıma rengi</span>
+        <span>Emissive color</span>
         <div className="color">
           <input
             type="color"
-            aria-label="Işıma rengi"
+            aria-label="Emissive color"
             value={s.emission}
             onChange={(ev) => patch({ emission: ev.target.value })}
           />
           {s.emission.toUpperCase()}
         </div>
       </label>
-      {slider('intensity', 'Işıma gücü', 4)}
+      {slider('intensity', 'Emissive intensity', 4)}
       <label className="prop">
-        Tek renk
+        Flat color
         <input
           type="checkbox"
           checked={s.solid}
@@ -183,7 +183,7 @@ export function MaterialEditor({
         />
       </label>
       <label className="prop">
-        Tel kafes
+        Wireframe
         <input
           type="checkbox"
           checked={s.wire}
@@ -191,11 +191,11 @@ export function MaterialEditor({
           onChange={() => patch({ wire: !s.wire })}
         />
       </label>
-      <h4>PBR haritaları</h4>
+      <h4>PBR Maps</h4>
       {!!library?.length && (
         <div className="library-textures">
           <select
-            aria-label="Doku kanalı"
+            aria-label="Texture channel"
             value={channel}
             onChange={(ev) => pick(ev.target.value as Channel)}
           >
@@ -206,7 +206,7 @@ export function MaterialEditor({
             ))}
           </select>
           <select
-            aria-label="İçerikten doku seç"
+            aria-label="Choose texture from content"
             value=""
             onChange={(ev) => {
               const source = level.textures?.find((t) => t.id === ev.target.value)
@@ -214,7 +214,7 @@ export function MaterialEditor({
             }}
           >
             <option value="" disabled>
-              İçerikten doku seç
+              Pick texture from content
             </option>
             {library.map((item) => (
               <option key={item.id} value={item.ref}>
@@ -229,13 +229,13 @@ export function MaterialEditor({
           const t = level.textures?.find((t) => t.id === s.maps?.[ch])
           return (
             <div key={ch}>
-              <label title={t?.name ?? titles[ch] + ' yükle'}>
+              <label title={t?.name ?? 'Upload ' + titles[ch]}>
                 {t ? <img alt="" src={'data:image/png;base64,' + t.data} /> : <b>+</b>}
                 {titles[ch]}
                 <input
                   type="file"
                   accept="image/png,image/webp,image/jpeg"
-                  aria-label={titles[ch] + ' yükle'}
+                  aria-label={'Upload ' + titles[ch]}
                   onChange={async (ev) => {
                     const input = ev.currentTarget
                     const file = input.files?.[0]
@@ -252,7 +252,7 @@ export function MaterialEditor({
                 />
               </label>
               {t && (
-                <button aria-label={titles[ch] + ' kaldır'} onClick={() => assign(ch)}>
+                <button aria-label={'Remove ' + titles[ch]} onClick={() => assign(ch)}>
                   ×
                 </button>
               )}
@@ -262,11 +262,11 @@ export function MaterialEditor({
       </div>
       {notice && <p role="alert">{notice}</p>}
       <p>
-        PNG, JPG, WebP · 2048 px. ORM kanalları sırasıyla AO, pürüz ve metal. Tekil haritalar
-        öncelikli.
+        PNG, JPG, WebP · 2048 px. ORM channels map to AO, roughness, and metalness. Individual maps
+        take priority.
       </p>
-      {s.maps?.normal && slider('normalPower', 'Normal gücü', 3)}
-      {(s.maps?.orm || s.maps?.ao) && slider('aoPower', 'AO gücü')}
+      {s.maps?.normal && slider('normalPower', 'Normal strength', 3)}
+      {(s.maps?.orm || s.maps?.ao) && slider('aoPower', 'AO strength')}
       {s.maps?.light && (
         <>
           <label className="prop">
@@ -282,8 +282,8 @@ export function MaterialEditor({
               </option>
             </select>
           </label>
-          {slider('lightPower', 'Lightmap gücü', 6)}
-          <p>Doğrusal ışık verisi ve çakışmayan UV adaları kullan.</p>
+          {slider('lightPower', 'Lightmap intensity', 6)}
+          <p>Use linear lighting data and non-overlapping UV islands.</p>
         </>
       )}
       <button
@@ -292,7 +292,7 @@ export function MaterialEditor({
         onClick={() => set({ ...e, material: undefined })}
       >
         <RotateCcw />
-        Materyali sıfırla
+        Reset Material
       </button>
     </details>
   )

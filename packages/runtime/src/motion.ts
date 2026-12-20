@@ -1,5 +1,5 @@
 import type { Entity, ModelData } from './format.ts'
-export const states = { idle: 'Bekle', walk: 'Yürü', run: 'Koş', airborne: 'Zıpla' }
+export const states = { idle: 'Idle', walk: 'Walk', run: 'Run', airborne: 'Jump' }
 export type State = keyof typeof states
 export type Motion = NonNullable<Entity['motion']>
 export function autoMotion(clips: ModelData['clips'] = []): Motion {
@@ -7,13 +7,13 @@ export function autoMotion(clips: ModelData['clips'] = []): Motion {
     const i = clips.findIndex((c) => regex.test(c.name))
     return i < 0 ? fallback : i
   }
-  const idle = find(/idle|stand|bekle/i, 0)
-  const walk = find(/walk|yürü/i, idle)
+  const idle = find(/idle|stand/i, 0)
+  const walk = find(/walk/i, idle)
   return {
     idle,
     walk,
-    run: find(/run|sprint|jog|koş/i, walk),
-    airborne: find(/jump|leap|zıpla/i, idle),
+    run: find(/run|sprint|jog/i, walk),
+    airborne: find(/jump|leap/i, idle),
   }
 }
 

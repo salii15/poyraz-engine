@@ -18,24 +18,24 @@ import { template } from '@platform/runtime/graph'
 
 export const blank: Content = { items: [], folders: [] }
 export const names = {
-  object: 'Nesne',
-  material: 'Materyal',
+  object: 'Object',
+  material: 'Material',
   blueprint: 'Blueprint',
-  texture: 'Doku',
+  texture: 'Texture',
 }
 export const dragKey = 'application/x-poyraz-asset'
 export function snapshot(e: Entity, type: 'object' | 'material' | 'blueprint'): Payload {
   if (type === 'material') return { type, color: e.color, material: e.material }
   if (type === 'blueprint') return { type, graph: e.graph ?? template('hello') }
   if (e.kind === 'hero' && !e.model)
-    throw Error('Oyuncunun materyalini veya Blueprint akışını kaydedebilirsin.')
+    throw Error('You can save the player material or Blueprint graph.')
   return {
     type,
     entity: { ...e, prefab: undefined, kind: e.kind === 'hero' ? 'model' : e.kind, visible: true },
   }
 }
 export function record(content: Content, name: string, payload: Payload, parent: string | null) {
-  if (content.items.length >= 512) throw Error('En fazla 512 varlık saklanabilir.')
+  if (content.items.length >= 512) throw Error('Maximum of 512 assets can be stored.')
   const current = content.items.filter((i) => i.parent === parent)
   let unique = name.trim().slice(0, 56) || names[payload.type],
     n = 2
@@ -55,7 +55,7 @@ export async function loadFile(file: File): Promise<AssetBundle> {
     file.name
       .replace(/\.[^.]+$/, '')
       .trim()
-      .slice(0, 56) || 'Varlık'
+      .slice(0, 56) || 'Asset'
   if (/\.(png|jpe?g|webp)$/i.test(file.name)) {
     const texture = await readTexture(file)
     return { version: 1, name, payload: { type: 'texture', ref: texture.id }, textures: [texture] }
@@ -97,16 +97,16 @@ export function applyItem(item: ContentItem, e: Entity, p: Level): Entity {
   if (a.type === 'blueprint') {
     const clips = p.models?.find((m) => m.id === e.model)?.clips
     if (a.graph.nodes.some((b) => b.op === 'playClip' && !clips?.[b.clip ?? 0]))
-      throw Error('Hedefte gereken animasyon klibi yok.')
+      throw Error('Target is missing the required animation clip.')
     if (
       a.graph.nodes.some((b) => b.op === 'impulse') &&
       e.kind !== 'hero' &&
       e.body?.mode !== 'dynamic'
     )
-      throw Error('Bu akış için dinamik gövde gerekli.')
+      throw Error('This graph requires a dynamic physics body.')
     return { ...e, graph: a.graph }
   }
-  throw Error('Nesneleri sahneye sürükleyin.')
+  throw Error('Drag objects directly into the scene.')
 }
 
 // Immutable copies are independent of the source project and its lifetime.
@@ -127,9 +127,9 @@ export async function sharedList() {
     })
 }
 export async function readShared(id: string) {
-  if (!id.startsWith(prefix)) throw Error('Paylaşım bulunamadı.')
+  if (!id.startsWith(prefix)) throw Error('Shared asset not found.')
   const blob = await get<Blob>(id)
-  if (!blob) throw Error('Paylaşım kaldırılmış.')
+  if (!blob) throw Error('Shared asset has been removed.')
   return openAsset(blob)
 }
 export async function removeShared(id: string) {

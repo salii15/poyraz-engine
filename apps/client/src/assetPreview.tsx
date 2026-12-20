@@ -169,7 +169,7 @@ function ModelPreview({ data, level, large }: Props) {
     <canvas
       ref={ref}
       role="img"
-      aria-label="3B varlık önizlemesi"
+      aria-label="3D asset preview"
       width={large ? 640 : 180}
       height={large ? 512 : 144}
       onPointerDown={(ev) => {

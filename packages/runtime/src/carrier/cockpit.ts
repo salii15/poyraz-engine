@@ -82,7 +82,7 @@ export function cockpit() {
       ctx.strokeStyle = '#57caae'
       ctx.font = 'bold 22px monospace'
       ctx.fillText('PWR   ' + Math.round(100 * s.power) + '%', 90, 50)
-      ctx.fillText('HIZ   ' + Math.round(s.speed * 1.944) + ' KT', 380, 48)
+      ctx.fillText('SPD   ' + Math.round(s.speed * 1.944) + ' KT', 380, 48)
       ctx.fillText('ALT   ' + Math.round(s.y) + ' M', 380, 83)
       ctx.fillText('HDG   ' + Math.round((360 + (s.heading * 180) / Math.PI) % 360), 380, 112)
       ctx.fillText('PZ   /   07', 778, 50)

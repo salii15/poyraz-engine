@@ -25,14 +25,14 @@ import '@fontsource-variable/manrope'
 import './style.css'
 
 const skies = [
-  ['day', 'Gündüz', Sun],
-  ['sunset', 'Gün batımı', Sunset],
-  ['night', 'Gece', Moon],
+  ['day', 'Day', Sun],
+  ['sunset', 'Sunset', Sunset],
+  ['night', 'Night', Moon],
 ] as const
 const qualityLevels = [
-  ['low', 'Düşük'],
-  ['auto', 'Otomatik'],
-  ['high', 'Yüksek'],
+  ['low', 'Low'],
+  ['auto', 'Auto'],
+  ['high', 'High'],
 ] as const
 
 function App() {
@@ -58,7 +58,7 @@ function App() {
     window.addEventListener('keydown', onKey)
     const fail = (err: unknown) => {
       setReady(false)
-      setError(err instanceof Error ? err.message : 'Sahne açılamadı.')
+      setError(err instanceof Error ? err.message : 'Failed to open scene.')
     }
     try {
       const game = new Island()
@@ -92,7 +92,7 @@ function App() {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      setNotice('Tam ekran kullanılamıyor')
+      setNotice('Fullscreen unavailable')
     }
   }
   async function toggleAudio() {
@@ -100,18 +100,18 @@ function App() {
       await runtime.current?.engine.setSound(!audio)
       setAudio(!audio)
     } catch {
-      setNotice('Ses başlatılamadı')
+      setNotice('Failed to start audio')
     }
   }
-  const soundLabel = audio ? 'Sesi kapat' : 'Sesi aç'
-  const screenLabel = full ? 'Tam ekrandan çık' : 'Tam ekran'
-  const pauseLabel = paused ? 'Devam et' : 'Duraklat'
+  const soundLabel = audio ? 'Mute audio' : 'Enable audio'
+  const screenLabel = full ? 'Exit fullscreen' : 'Fullscreen'
+  const pauseLabel = paused ? 'Resume' : 'Pause'
 
   return (
     <main data-mode={sky}>
       <canvas
         ref={canvas}
-        aria-label="Fener Adası 3B test sahnesi"
+        aria-label="Lighthouse Island 3D test scene"
         onPointerDown={() => setPanel(false)}
       />
       <header>
@@ -128,7 +128,7 @@ function App() {
         <div className="tools">
           <button
             className="meter surface"
-            aria-label="Performans"
+            aria-label="Performance"
             aria-expanded={panel}
             onClick={() => setPanel(!panel)}
           >
@@ -147,8 +147,8 @@ function App() {
             </button>
             <button
               className={panel ? 'active' : ''}
-              title="Ayarlar"
-              aria-label="Ayarlar"
+              title="Settings"
+              aria-label="Settings"
               aria-expanded={panel}
               onClick={() => setPanel(!panel)}
             >
@@ -165,26 +165,26 @@ function App() {
       {panel && (
         <aside className="surface">
           <div className="row">
-            <strong>Motor ayarları</strong>
-            <button aria-label="Kapat" onClick={() => setPanel(false)}>
+            <strong>Engine Settings</strong>
+            <button aria-label="Close" onClick={() => setPanel(false)}>
               <X size={18} />
             </button>
           </div>
           <div className="section">
-            <ChartNoAxesColumn size={16} /> Performans
+            <ChartNoAxesColumn size={16} /> Performance
           </div>
           <dl>
-            <dt>Görüntüleyici</dt>
+            <dt>Renderer</dt>
             <dd>WebGL 2</dd>
-            <dt>Çözünürlük</dt>
+            <dt>Resolution</dt>
             <dd>{stats ? stats.width + ' × ' + stats.height : '–'}</dd>
-            <dt>Çizim çağrısı</dt>
+            <dt>Draw calls</dt>
             <dd>{stats?.calls ?? '–'}</dd>
-            <dt>Üçgen sayısı</dt>
-            <dd>{stats?.triangles.toLocaleString('tr-TR') ?? '–'}</dd>
+            <dt>Triangles</dt>
+            <dd>{stats?.triangles.toLocaleString() ?? '–'}</dd>
           </dl>
           <label>
-            Görüntü kalitesi
+            Graphics Quality
             <select
               value={quality}
               onChange={(e) => {
@@ -201,35 +201,35 @@ function App() {
             </select>
             <ChevronDown size={17} />
           </label>
-          <p>Ok tuşlarıyla döndürün. + ve − ile yakınlaştırıp uzaklaştırın.</p>
+          <p>Use arrow keys to orbit. Press + and − to zoom in and out.</p>
         </aside>
       )}
       {error ? (
         <div className="message surface" role="alert">
           {error}
-          <button onClick={() => location.reload()}>Yeniden dene</button>
+          <button onClick={() => location.reload()}>Retry</button>
         </div>
       ) : !ready ? (
-        <div className="message surface">Sahne yükleniyor…</div>
+        <div className="message surface">Loading scene…</div>
       ) : (
         <>
           <div className="title">
             <div className="eyebrow">
-              <span /> TEST SAHNESİ 01
+              <span /> TEST SCENE 01
             </div>
-            <h1>Fener Adası</h1>
+            <h1>Lighthouse Island</h1>
           </div>
           <div className="hint">
             <span>
-              <Hand size={16} /> Sürükle ve döndür
+              <Hand size={16} /> Drag to orbit
             </span>
             <i />
             <span>
-              <Mouse size={16} /> <span className="desktop">Kaydır ve yakınlaştır</span>
-              <span className="touch">İki parmakla yakınlaştır</span>
+              <Mouse size={16} /> <span className="desktop">Scroll to zoom</span>
+              <span className="touch">Pinch to zoom</span>
             </span>
           </div>
-          <nav className="surface" aria-label="Günün saati">
+          <nav className="surface" aria-label="Time of day">
             {skies.map(([id, name, Icon]) => (
               <button
                 key={id}
@@ -247,12 +247,12 @@ function App() {
           </nav>
           <div className="bottom controls surface">
             <button
-              title="Kamerayı sıfırla"
-              aria-label="Kamerayı sıfırla"
+              title="Reset camera"
+              aria-label="Reset camera"
               onClick={() => {
                 runtime.current?.game.reset()
                 runtime.current?.engine.refresh()
-                setNotice('Kamera sıfırlandı')
+                setNotice('Camera reset')
               }}
             >
               <RotateCcw />
@@ -263,7 +263,7 @@ function App() {
           </div>
           {(paused || notice) && (
             <div role="status" className="toast surface">
-              {paused ? 'Sahne duraklatıldı' : notice}
+              {paused ? 'Scene paused' : notice}
             </div>
           )}
         </>

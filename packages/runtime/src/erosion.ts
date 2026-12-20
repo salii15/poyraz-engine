@@ -1,11 +1,11 @@
 import { noise, elevation, type Land } from './land.ts'
 import type { HeightSource } from './height.ts'
 export const forms = {
-  alpine: 'Alp sırtları',
-  mesa: 'Katmanlı kanyon',
-  caldera: 'Volkan kalderası',
-  coast: 'Fiyort kıyısı',
-  current: 'Mevcut arazi',
+  alpine: 'Alpine Ridges',
+  mesa: 'Terraced Canyon',
+  caldera: 'Volcanic Caldera',
+  coast: 'Fjord Coast',
+  current: 'Current Terrain',
 }
 export type Recipe = {
   form: keyof typeof forms
@@ -186,7 +186,7 @@ export function generate(land: Land, r: Recipe) {
   const offset = Math.min(60, min),
     amplitude = max - offset
   if (offset < -60 || amplitude > 120 || !Number.isFinite(amplitude))
-    throw Error('Sonuç yükseklik haritasının 120 m aralığını aşıyor. Daha düşük kabartma seçin.')
+    throw Error('Result exceeds the 120 m heightmap range. Choose a lower relief.')
   const bytes = new Uint8Array(n * n * 2),
     data = new DataView(bytes.buffer)
   for (let i = 0; i < field.length; i++)

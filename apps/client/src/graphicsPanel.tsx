@@ -64,12 +64,12 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
   return (
     <section className="render-tools">
       <h3>
-        <Aperture /> Grafikler
+        <Aperture /> Graphics
       </h3>
       <label className="prop">
-        Kalite
+        Quality
         <select
-          aria-label="Grafik kalitesi"
+          aria-label="Graphics quality"
           value={g.profile}
           onChange={(e) => patch({ profile: e.target.value as Graphics['profile'] })}
         >
@@ -81,17 +81,17 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
         </select>
       </label>
       <p>
-        {profiles[effective.profile]} · En fazla {(effective.pixels / 1e6).toFixed(2)} MP
+        {profiles[effective.profile]} · Max {(effective.pixels / 1e6).toFixed(2)} MP
       </p>
       <div className="look-actions">
         <button className="flow-btn" onClick={() => patch(film)}>
-          <Sparkles size={14} aria-hidden="true" /> Sinematik görünüm
+          <Sparkles size={14} aria-hidden="true" /> Cinematic Look
         </button>
         <button
           className="restore"
           onClick={() => patch({ ...defaultGraphics, profile: g.profile })}
         >
-          <RotateCcw size={14} aria-hidden="true" /> Sıfırla
+          <RotateCcw size={14} aria-hidden="true" /> Reset
         </button>
       </div>
       <details>
@@ -99,9 +99,9 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
           <Sun size={14} aria-hidden="true" /> HDRI <small>{environments[g.environment]}</small>
         </summary>
         <label className="prop">
-          Ortam
+          Environment
           <select
-            aria-label="HDRI kaynağı"
+            aria-label="HDRI source"
             value={g.environment}
             onChange={(e) => patch({ environment: e.target.value as Graphics['environment'] })}
           >
@@ -117,7 +117,7 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
           hidden
           ref={input}
           accept=".hdr"
-          aria-label="HDRI dosyası"
+          aria-label="HDRI file"
           onChange={async (ev) => {
             const file = ev.target.files?.[0]
             ev.target.value = ''
@@ -127,14 +127,14 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
               const panorama = await importHDR(file)
               if (input.current && latest.current === level)
                 edit({ ...level, panorama, graphics: { ...g, environment: 'custom' } })
-              else report('Sahne değişti. Dosyayı yeniden seçin.')
+              else report('Scene changed. Please select the file again.')
             } catch (e) {
               report((e as Error).message)
             }
           }}
         />
         <button className="flow-btn" onClick={() => input.current?.click()}>
-          <Upload /> HDRI yükle
+          <Upload /> Upload HDRI
         </button>
         {error && <p role="alert">{error}</p>}
         {level.panorama ? (
@@ -148,38 +148,38 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
                 edit({ ...level, panorama: undefined, graphics: { ...g, environment: 'scene' } })
               }
             >
-              <Trash2 size={14} aria-hidden="true" /> HDRI dosyasını kaldır
+              <Trash2 size={14} aria-hidden="true" /> Remove HDRI File
             </button>
           </>
         ) : (
-          <p>2:1 panoramik .hdr · En fazla 12 MiB</p>
+          <p>2:1 equirectangular .hdr · Up to 12 MiB</p>
         )}
         {g.environment !== 'scene' && (
           <>
-            {toggle('backdrop', 'Arka planda göster')}
-            {range('environmentPower', 'Çevre ışığı', 0, 3)}
-            {range('rotation', 'HDRI açısı', -180, 180, 1)}
+            {toggle('backdrop', 'Show as backdrop')}
+            {range('environmentPower', 'Ambient intensity', 0, 3)}
+            {range('rotation', 'HDRI rotation', -180, 180, 1)}
           </>
         )}
-        {range('exposure', 'Kamera pozlaması', 0.3, 2.5)}
+        {range('exposure', 'Camera exposure', 0.3, 2.5)}
       </details>
       <details>
         <summary>
-          <Layers size={14} aria-hidden="true" /> Kademeli gölgeler{' '}
+          <Layers size={14} aria-hidden="true" /> Cascaded Shadows{' '}
           <small>
-            {effective.cascades ? effective.cascades + ' × ' + effective.shadowSize : 'Tek harita'}
+            {effective.cascades ? effective.cascades + ' × ' + effective.shadowSize : 'Single map'}
           </small>
         </summary>
-        {toggle('csm', 'Güneş gölgeleri (CSM)')}
+        {toggle('csm', 'Sun shadows (CSM)')}
         {effective.low ? (
-          <p>Tasarruf modunda tek gölge haritası kullanılır.</p>
+          <p>Eco mode uses a single shadow map.</p>
         ) : (
-          <p>Etkin kademe sayısı ve çözünürlük kalite profiline göre sınırlanır.</p>
+          <p>Active cascade count and resolution are bounded by the quality profile.</p>
         )}
-        {range('cascades', 'Kademe sayısı', 2, 4, 1)}
-        {range('shadowRange', 'Gölge mesafesi', 40, 180, 1)}
+        {range('cascades', 'Cascade count', 2, 4, 1)}
+        {range('shadowRange', 'Shadow distance', 40, 180, 1)}
         <label className="prop">
-          Harita boyutu
+          Map size
           <select
             value={g.shadowSize}
             onChange={(e) =>
@@ -197,77 +197,77 @@ export function GraphicsPanel({ level, edit }: { level: Level; edit: (p: Level) 
       <details>
         <summary>
           <Contrast size={14} aria-hidden="true" /> SSAO{' '}
-          <small>{g.ao ? effective.aoSamples + ' örnek' : 'Kapalı'}</small>
+          <small>{g.ao ? effective.aoSamples + ' samples' : 'Off'}</small>
         </summary>
-        {toggle('ao', 'Temas gölgeleri')}
-        {range('aoRadius', 'Örnekleme yarıçapı', 0.1, 4)}
-        {range('aoStrength', 'Gölge yoğunluğu', 0, 3)}
+        {toggle('ao', 'Contact shadows')}
+        {range('aoRadius', 'Sample radius', 0.1, 4)}
+        {range('aoStrength', 'Shadow strength', 0, 3)}
       </details>
       <details>
         <summary>
           <Sparkles size={14} aria-hidden="true" /> SSR{' '}
           <small>
             {effective.reflectionSteps
-              ? effective.reflectionSteps + ' adım'
+              ? effective.reflectionSteps + ' steps'
               : g.reflections
-                ? 'Askıda'
-                : 'Kapalı'}
+                ? 'Paused'
+                : 'Off'}
           </small>
         </summary>
-        {toggle('reflections', 'Ekran yansımaları')}
+        {toggle('reflections', 'Screen-space reflections')}
         {effective.low && (
-          <p>Tasarruf modunda SSR devre dışı. Yansımalar için Dengeli kaliteyi seçin.</p>
+          <p>SSR is disabled in Eco mode. Select Balanced quality to enable reflections.</p>
         )}
-        {range('reflectionPower', 'Yansıma gücü', 0, 1)}
-        {range('reach', 'Işın mesafesi', 2, 60, 1)}
+        {range('reflectionPower', 'Reflection strength', 0, 1)}
+        {range('reach', 'Ray distance', 2, 60, 1)}
       </details>
       <details>
         <summary>
-          <CloudFog size={14} aria-hidden="true" /> Volumetrik sis{' '}
-          <small>{g.volume ? effective.fogSteps + ' adım' : 'Kapalı'}</small>
+          <CloudFog size={14} aria-hidden="true" /> Volumetric Fog{' '}
+          <small>{g.volume ? effective.fogSteps + ' steps' : 'Off'}</small>
         </summary>
-        {toggle('volume', 'Hacimsel ışık saçılımı')}
+        {toggle('volume', 'Volumetric light scattering')}
         <label className="prop">
-          Sis rengi
+          Fog color
           <input type="color" value={g.mist} onChange={(e) => patch({ mist: e.target.value })} />
         </label>
-        {range('density', 'Sis yoğunluğu', 0, 0.08, 0.001)}
-        {range('height', 'Sis yüksekliği', 1, 40, 1)}
-        {range('turbulence', 'Türbülans', 0, 1)}
+        {range('density', 'Fog density', 0, 0.08, 0.001)}
+        {range('height', 'Fog height', 1, 40, 1)}
+        {range('turbulence', 'Turbulence', 0, 1)}
       </details>
       <details>
         <summary>
-          <Sliders size={14} aria-hidden="true" /> Post-processing{' '}
-          <small>{[g.grading, g.bloom, g.smoothing].filter(Boolean).length} etkin</small>
+          <Sliders size={14} aria-hidden="true" /> Post-Processing{' '}
+          <small>{[g.grading, g.bloom, g.smoothing].filter(Boolean).length} active</small>
         </summary>
         <label className="prop">
-          Ton eşleme
+          Tone mapping
           <select
             value={g.tone}
             onChange={(e) => patch({ tone: e.target.value as Graphics['tone'] })}
           >
-            <option value="auto">Otomatik</option>
+            <option value="auto">Auto</option>
             <option value="aces">ACES Filmic</option>
             <option value="agx">AgX</option>
             <option value="neutral">Neutral</option>
           </select>
         </label>
-        {toggle('smoothing', 'Kenar yumuşatma')}
+        {toggle('smoothing', 'Anti-aliasing')}
         {toggle('bloom', 'Bloom')}
         {g.bloom && (
           <>
-            {range('threshold', 'Parlaklık eşiği', 0.2, 3)}
-            {range('bloomPower', 'Işıma gücü', 0, 2)}
+            {range('threshold', 'Brightness threshold', 0.2, 3)}
+            {range('bloomPower', 'Bloom intensity', 0, 2)}
           </>
         )}
-        {toggle('grading', 'Renk düzenleme')}
+        {toggle('grading', 'Color grading')}
         {g.grading && (
           <>
-            {range('contrast', 'Kontrast', 0.5, 1.5)}
-            {range('saturation', 'Doygunluk', 0, 2)}
-            {range('warmth', 'Sıcaklık', -1, 1)}
-            {range('vignette', 'Köşe karartma', 0, 1)}
-            {range('grain', 'Film greni', 0, 0.1, 0.001)}
+            {range('contrast', 'Contrast', 0.5, 1.5)}
+            {range('saturation', 'Saturation', 0, 2)}
+            {range('warmth', 'Warmth', -1, 1)}
+            {range('vignette', 'Vignette', 0, 1)}
+            {range('grain', 'Film grain', 0, 0.1, 0.001)}
           </>
         )}
       </details>

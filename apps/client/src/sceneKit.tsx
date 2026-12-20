@@ -29,7 +29,7 @@ export function SceneKit({
   const xy = (a: number) => (a * 75) / span
   return (
     <div className="scene-kit">
-      <h2>Sahne kurucu</h2>
+      <h2>Scene Builder</h2>
       <div className="kit-types">
         {(Object.keys(patterns) as Layout['pattern'][]).map((k) => (
           <button key={k} aria-pressed={k === v.pattern} onClick={() => patch({ pattern: k })}>
@@ -39,7 +39,7 @@ export function SceneKit({
       </div>
       <svg
         viewBox="-175 -84 350 168"
-        aria-label="Üstten yerleşim önizlemesi"
+        aria-label="Top-down placement preview"
         onClick={(ev) => {
           const svg = ev.currentTarget,
             m = svg.getScreenCTM()
@@ -49,7 +49,7 @@ export function SceneKit({
           patch({ x: round(v.x + (point.x * span) / 75), z: round(v.z + (point.y * span) / 75) })
         }}
       >
-        <title>Merkezi değiştirmek için tıkla</title>
+        <title>Click to move center</title>
         {Array.from({ length: 19 }, (_, i) => (
           <path
             key={i}
@@ -74,7 +74,7 @@ export function SceneKit({
       </svg>
       <div className="kit-controls">
         <label>
-          Nesne
+          Object
           <select
             disabled={['depot', 'grove', 'route'].includes(v.pattern)}
             value={v.kind}
@@ -92,7 +92,7 @@ export function SceneKit({
         {(['x', 'z', 'angle', 'count', 'spacing'] as const).map((k) => (
           <label key={k}>
             {
-              { x: 'Merkez X', z: 'Merkez Z', angle: 'Yön °', count: 'Adet', spacing: 'Aralık m' }[
+              { x: 'Center X', z: 'Center Z', angle: 'Heading °', count: 'Count', spacing: 'Spacing (m)' }[
                 k
               ]
             }
@@ -116,20 +116,20 @@ export function SceneKit({
         ))}
       </div>
       <label>
-        <input type="checkbox" checked={v.snap} onChange={() => patch({ snap: !v.snap })} /> Metreye
-        hizala
+        <input type="checkbox" checked={v.snap} onChange={() => patch({ snap: !v.snap })} /> Snap to
+        meter grid
       </label>
       {level.land?.sea && (
         <label>
-          <input type="checkbox" checked={v.sea} onChange={() => patch({ sea: !v.sea })} /> Su
-          seviyesine yerleştir
+          <input type="checkbox" checked={v.sea} onChange={() => patch({ sea: !v.sea })} /> Place at
+          water level
         </label>
       )}
       <p>
         {error ||
           (occupied
-            ? occupied + ' olası çakışma · Konumu veya aralığı değiştirin.'
-            : 'Gri noktalar mevcut nesneler. Merkezi değiştirmek için haritaya dokun.')}
+            ? `${occupied} potential ${occupied === 1 ? 'overlap' : 'overlaps'} · Adjust position or spacing.`
+            : 'Gray dots mark existing objects. Click the map to reposition the center.')}
       </p>
       <button
         className="primary"
@@ -145,7 +145,8 @@ export function SceneKit({
           )
         }
       >
-        {list.length} nesne ekle{v.pattern === 'route' ? ' · Hedef ' + (list.length - 1) : ''}
+        Add {list.length} {list.length === 1 ? 'object' : 'objects'}
+        {v.pattern === 'route' ? ' · Goal ' + (list.length - 1) : ''}
       </button>
     </div>
   )

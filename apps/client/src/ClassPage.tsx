@@ -38,9 +38,9 @@ export function ClassPage({
   const changes = differences(draft, initial.entity)
   const body = bodySettings(draft)
   const error = stale
-    ? 'Yeni sürüm var. Sekmeyi kapatıp tekrar aç.'
+    ? 'A newer version exists. Close and reopen this tab.'
     : draft.graph?.nodes.some((n) => n.op === 'impulse') && body.mode !== 'dynamic'
-      ? 'Yukarı it için dinamik gövde gerekli.'
+      ? 'A dynamic body is required for upward impulse.'
       : ''
   const model = doc.level.models?.find((m) => m.id === draft.model)
   const count = doc.level.entities.filter((e) => e.prefab === initial.prefab.id).length
@@ -88,8 +88,8 @@ export function ClassPage({
         <button
           onClick={() => edit(initial.entity)}
           disabled={!changes.length || saving}
-          title="Taslağı sıfırla"
-          aria-label="Taslağı sıfırla"
+          title="Reset draft"
+          aria-label="Reset draft"
         >
           <RotateCcw />
         </button>
@@ -99,22 +99,22 @@ export function ClassPage({
           disabled={!!error || saving || !changes.length}
         >
           <Upload />
-          {saving ? 'Kaydediliyor…' : 'Ana prefabı güncelle'}
+          {saving ? 'Saving…' : 'Update Master Prefab'}
         </button>
       </header>
       <div className="class-stage">
         <nav>
           <button onClick={() => jump('.material-editor')}>
             <Palette />
-            Materyal
+            Material
           </button>
           <button onClick={() => jump('.body-settings')}>
             <Box />
-            Fizik
+            Physics
           </button>
           <button onClick={() => open(true)}>
             <Workflow />
-            Sınıf Blueprint’i
+            Class Blueprint
           </button>
         </nav>
         <div className="asset-art">
@@ -122,23 +122,27 @@ export function ClassPage({
         </div>
         <footer>
           <b>
-            {draft.graph ? 'Blueprint sınıfı' : 'Prefab'} · {labels[draft.kind]}
+            {draft.graph ? 'Blueprint Class' : 'Prefab'} · {labels[draft.kind]}
           </b>
-          <span>Bu sahnede {count} bağlı nesne</span>
           <span>
-            {draft.graph ? draft.graph.nodes.length + ' düğüm' : 'Basit kural'} ·{' '}
-            {{ dynamic: 'Dinamik', static: 'Sabit', sensor: 'Tetikleyici' }[body.mode]}
+            {count} linked {count === 1 ? 'instance' : 'instances'} in this scene
+          </span>
+          <span>
+            {draft.graph
+              ? `${draft.graph.nodes.length} ${draft.graph.nodes.length === 1 ? 'node' : 'nodes'}`
+              : 'Simple rule'}{' '}
+            · {{ dynamic: 'Dynamic', static: 'Static', sensor: 'Trigger' }[body.mode]}
           </span>
         </footer>
       </div>
       <div className="class-settings inspector" ref={side}>
         <div className="class-info">
-          <b>Sınıf varsayılanları</b>
+          <b>Class Defaults</b>
           <p role="status">
             {error ||
               (changes.length
                 ? changes.map((k) => componentNames[k]).join(' · ')
-                : 'Güncellemeler tüm bağlı sahnelere uygulanır.')}
+                : 'Updates apply to all linked scenes.')}
           </p>
         </div>
         <EntityComponents

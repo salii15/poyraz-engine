@@ -1,9 +1,9 @@
 import { z } from 'zod'
 export const rigs = {
-  truck: 'Kara · 4×4',
-  plane: 'Hava · Tek motorlu uçak',
-  ship: 'Deniz · Kılavuz gemisi',
-  boat: 'Deniz · Motorlu tekne',
+  truck: 'Land · 4×4',
+  plane: 'Air · Single-Engine Aircraft',
+  ship: 'Sea · Pilot Vessel',
+  boat: 'Sea · Motorboat',
 }
 export const rigSchema = z
   .strictObject({

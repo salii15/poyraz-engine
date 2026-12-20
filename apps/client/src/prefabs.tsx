@@ -43,7 +43,7 @@ export function usePrefabs(
   function migrate(source: Source, asset: AssetBundle) {
     const next = upgrade(source, asset)
     if (!fits(next.level))
-      throw Error('Güncelleme proje sınırını aşıyor. Yer açıp projeyi yeniden aç.')
+      throw Error('Update exceeds project size limit. Free up space and reopen the project.')
     return next
   }
   function error(err: unknown) {
@@ -94,14 +94,14 @@ export function usePrefabs(
       if (live.current.project !== project) return
       const latest = live.current.doc
       if (latest !== doc) {
-        notify('Sahne değişti. Kaydedilen sınıfı Prefablar bölümünden bağlayabilirsin.')
+        notify('Scene changed. You can link the saved class from the Prefabs section.')
         return
       }
       const entities = doc.level.entities.map((e) =>
         e.id === selected.id ? { ...e, prefab: data.prefab.id } : e,
       )
       if (change({ ...doc.level, entities }, selected.id, content)) {
-        notify(item.name + ' prefab olarak kaydedildi. Nesne sınıfa bağlandı.')
+        notify(`${item.name} saved as prefab. Object linked to class.`)
         return item
       }
     } catch (err) {
@@ -121,7 +121,7 @@ export function usePrefabs(
       const current = live.current.doc
       const next = migrate(current, asset)
       if (next !== current) replace(next)
-      notify(master.name + ' güncellendi. Bağlı sahneler yeni sürümü kullanacak.')
+      notify(`${master.name} updated. Linked scenes will use the new version.`)
       return true
     } catch (err) {
       error(err)
@@ -152,7 +152,7 @@ export function PrefabTools({
     return (
       <div className="pf-create">
         <button disabled={busy} onClick={() => void create()}>
-          <Boxes /> Prefab oluştur <Plus />
+          <Boxes /> Create Prefab <Plus />
         </button>
       </div>
     )
@@ -161,24 +161,25 @@ export function PrefabTools({
   const count = level.entities.filter((e) => e.prefab === entity.prefab).length
   const Icon = base.graph ? Workflow : Boxes
   return (
-    <section className="pf-instance" aria-label="Prefab bağlantısı">
+    <section className="pf-instance" aria-label="Prefab link">
       <header>
         <Icon />
         <b title={base.name}>{base.name}</b>
         <small>v{master.payload.prefab.revision}</small>
-        <button onClick={() => open(master)} title="Ana sınıfı düzenle">
-          Sınıfı aç
+        <button onClick={() => open(master)} title="Edit master class">
+          Open Class
         </button>
       </header>
       <p>
-        {base.graph ? 'Blueprint sınıfı' : 'Prefab'} · {count} bağlı nesne
+        {base.graph ? 'Blueprint Class' : 'Prefab'} · {count} linked{' '}
+        {count === 1 ? 'instance' : 'instances'}
       </p>
       {!!changes.length && (
         <div className="pf-overrides">
           {changes.map((k) => (
             <button
               key={k}
-              title={componentNames[k] + ' değerini sınıftan al'}
+              title={`Revert ${componentNames[k]} to class default`}
               onClick={() => set(restore(entity, base, [k]))}
             >
               {componentNames[k]} <RotateCcw />
@@ -191,20 +192,20 @@ export function PrefabTools({
           disabled={busy}
           className="pf-publish"
           onClick={() => void publish(master, entity)}
-          title="Değişen bileşenleri tüm bağlı sahnelere aktar"
+          title="Push modified components to all linked scenes"
         >
           <Upload />
-          Ana prefabı güncelle
+          Update Master Prefab
         </button>
       )}
       <div className="pf-actions">
         <button disabled={!changes.length || busy} onClick={() => set(restore(entity, base))}>
           <RotateCcw />
-          Sıfırla
+          Reset
         </button>
         <button disabled={busy} onClick={() => set(detach(entity))}>
           <Link2Off />
-          Bağı kopar
+          Unlink
         </button>
       </div>
     </section>

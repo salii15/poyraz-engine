@@ -5,17 +5,17 @@ export async function readTexture(file: File): Promise<Bitmap> {
     !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
     file.size > 12 * 1024 * 1024
   )
-    throw Error('En fazla 12 MiB PNG, JPG veya WebP seç.')
+    throw Error('Select a PNG, JPG, or WebP up to 12 MiB.')
   const image = await createImageBitmap(file, { colorSpaceConversion: 'none' })
   try {
     if (image.width > 2048 || image.height > 2048)
-      throw Error('En fazla 2048 × 2048 piksel kullan.')
+      throw Error('Maximum image dimensions are 2048 × 2048 pixels.')
     const canvas = document.createElement('canvas')
     canvas.width = image.width
     canvas.height = image.height
     canvas.getContext('2d')!.drawImage(image, 0, 0)
     const data = canvas.toDataURL('image/png').split(',')[1]!
-    if (data.length > 8388608) throw Error('PNG karşılığı 6 MiB sınırını aştı.')
+    if (data.length > 8388608) throw Error('PNG encoding exceeds the 6 MiB limit.')
     const id = Array.from(
       new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))),
       (n) => n.toString(16).padStart(2, '0'),

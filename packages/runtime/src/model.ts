@@ -5,7 +5,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js'
 import { releaseTree } from '@platform/engine'
 import { fallbackUV } from './textures'
 import type { ModelData } from './format'
-const invalid = 'Geçerli bir FBX, GLB veya OBJ modeli seçin.'
+const invalid = 'Select a valid FBX, GLB, or OBJ model.'
 function inspect(buffer: ArrayBuffer) {
   const view = new DataView(buffer)
   if (
@@ -20,13 +20,13 @@ function inspect(buffer: ArrayBuffer) {
     new TextDecoder().decode(new Uint8Array(buffer, 20, view.getUint32(12, true))),
   )
   if ([...(json.buffers ?? []), ...(json.images ?? [])].some((f) => f.uri !== undefined))
-    throw Error('Harici dosya kullanılamaz. Dokuları GLB içine gömün.')
+    throw Error('External files are not allowed. Embed textures inside the GLB.')
   if (
     json.nodes?.length > 1500 ||
     json.images?.length > 24 ||
     json.accessors?.some((a: { count: number }) => a.count > 600000)
   )
-    throw Error('Daha küçük bir model seçin.')
+    throw Error('Select a smaller model.')
 }
 export async function decodeModel(model: ModelData) {
   const bytes = embeddedBytes(model.data)
@@ -36,7 +36,7 @@ export async function decodeModel(model: ModelData) {
     const manager = new T.LoadingManager()
     manager.setURLModifier((url) => {
       if (!url.startsWith('blob:') && !/^data:image\/(png|jpeg|webp);base64,/i.test(url))
-        throw Error('Yalnızca gömülü dokular desteklenir.')
+        throw Error('Only embedded textures are supported.')
       return url
     })
     if (model.type === 'glb') {
@@ -91,9 +91,9 @@ export async function decodeModel(model: ModelData) {
     })
     for (const o of discard) o.removeFromParent()
     if (triangles < 1) throw Error(invalid)
-    if (triangles > 200000 || meshes > 500) throw Error('Sınır 200.000 üçgen ve 500 parçadır.')
+    if (triangles > 200000 || meshes > 500) throw Error('Limit is 200,000 triangles and 500 meshes.')
     if (clips.length > 128 || clips.some((c) => !Number.isFinite(c.duration) || !c.validate()))
-      throw Error('Animasyon geçersiz veya 128 klip sınırı aşıldı.')
+      throw Error('Invalid animation or exceeds the 128-clip limit.')
     root.updateMatrixWorld(true)
     const bounds = new T.Box3().setFromObject(root, true)
     const size = bounds.getSize(new T.Vector3()),
@@ -113,7 +113,7 @@ export async function decodeModel(model: ModelData) {
 export async function importModel(file: File) {
   const ext = file.name.split('.').pop()?.toLowerCase()
   if (ext !== 'glb' && ext !== 'obj' && ext !== 'fbx') throw Error(invalid)
-  if (!file.size || file.size > 8 * 1024 * 1024) throw Error('Tek model en fazla 8 MiB olabilir.')
+  if (!file.size || file.size > 8 * 1024 * 1024) throw Error('Single model size cannot exceed 8 MiB.')
   const raw = new Uint8Array(await file.arrayBuffer())
   const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', raw)), (v) =>
     v.toString(16).padStart(2, '0'),
@@ -129,7 +129,7 @@ export async function importModel(file: File) {
   })
   if (clips.length)
     data.clips = clips.map((c, i) => ({
-      name: (c.name || 'Klip ' + (i + 1)).slice(0, 100),
+      name: (c.name || 'Clip ' + (i + 1)).slice(0, 100),
       duration: c.duration,
     }))
   releaseTree(root)

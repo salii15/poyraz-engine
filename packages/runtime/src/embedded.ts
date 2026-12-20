@@ -10,6 +10,6 @@ export function embeddedBytes(encoded: string) {
     const data = atob(encoded.slice(start, start + block))
     for (let i = 0; i < data.length; i++) result[offset++] = data.charCodeAt(i)
   }
-  if (offset !== result.length) throw Error('Gömülü veri uzunluğu geçersiz.')
+  if (offset !== result.length) throw Error('Invalid embedded data length.')
   return result
 }

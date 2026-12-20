@@ -36,10 +36,10 @@ function ReliefPreview({ result, size }: { result: Result; size: number }) {
   }, [result, size])
   return (
     <>
-      <canvas ref={canvas} width={256} height={256} aria-label="Kabartma önizlemesi" />
+      <canvas ref={canvas} width={256} height={256} aria-label="Relief preview" />
       <p>
         {result.min.toFixed(1)} – {result.max.toFixed(1)} m ·{' '}
-        {(size / (result.map.width - 1)).toFixed(2)} m / örnek
+        {(size / (result.map.width - 1)).toFixed(2)} m / sample
       </p>
     </>
   )
@@ -78,7 +78,7 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
     worker.onerror = () => {
       if (worker === current.current) {
         cancel()
-        report('Önizleme hesaplanamadı.')
+        report('Failed to compute preview.')
       }
     }
     worker.postMessage({ settings, land: settings.form === 'current' ? land : { size: land.size } })
@@ -111,12 +111,12 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
   return (
     <details className="biome-panel terrain-lab">
       <summary>
-        <MountainSnow /> Arazi üretimi ve erozyon
+        <MountainSnow /> Terrain Generation & Erosion
       </summary>
       <label className="prop">
-        Yer şekli
+        Landform
         <select
-          aria-label="Yer şekli"
+          aria-label="Landform"
           value={settings.form}
           onChange={(e) => set({ ...settings, form: e.target.value as Recipe['form'] })}
         >
@@ -128,7 +128,7 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
         </select>
       </label>
       <label className="prop">
-        Çözünürlük
+        Resolution
         <select
           value={settings.resolution}
           onChange={(e) =>
@@ -143,10 +143,10 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
         </select>
       </label>
       <div className="terrain-seed">
-        Tohum
+        Seed
         <input
           type="number"
-          aria-label="Üretim tohumu"
+          aria-label="Generation seed"
           min={1}
           max={99999}
           value={settings.seed}
@@ -158,7 +158,7 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
           }
         />
         <button
-          title="Rastgele tohum"
+          title="Random seed"
           onClick={() => set({ ...settings, seed: 1 + Math.floor(Math.random() * 99999) })}
         >
           <Dices />
@@ -166,18 +166,18 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
       </div>
       {settings.form !== 'current' && (
         <>
-          {slider('span', 'Sırt aralığı', 32, 280, 1, ' m')}
-          {slider('peak', 'Kabartma', 4, 100, 1, ' m')}
-          {slider('detail', 'Pürüz', 0.22, 0.72, 0.01)}
+          {slider('span', 'Ridge spacing', 32, 280, 1, ' m')}
+          {slider('peak', 'Relief height', 4, 100, 1, ' m')}
+          {slider('detail', 'Roughness', 0.22, 0.72, 0.01)}
         </>
       )}
-      <h4>Erozyon</h4>
-      {slider('rain', 'Hidrolik erozyon', 0, 100, 1, '%')}
-      {slider('thermal', 'Termal geçiş', 0, 35)}
-      {slider('angle', 'Yığılma açısı', 12, 55, 1, '°')}
+      <h4>Erosion</h4>
+      {slider('rain', 'Hydraulic erosion', 0, 100, 1, '%')}
+      {slider('thermal', 'Thermal passes', 0, 35)}
+      {slider('angle', 'Talus angle', 12, 55, 1, '°')}
       {land.paths.length > 0 && (
         <label className="prop">
-          Eğrileri zemine oturt
+          Snap splines to ground
           <input
             className="switch"
             type="checkbox"
@@ -188,21 +188,21 @@ export function LandGenerator({ land, save }: { land: Land; save: (l: Land) => v
       )}
       <p>
         {settings.form === 'current'
-          ? 'Fırça yükseklikleri seçilen çözünürlüğe işlenir.'
-          : 'Yeni taban, eski yükseklik ve fırça izlerinin yerini alır.'}{' '}
-        Boya ve dağıtım maskeleri korunur.
+          ? 'Sculpted heights are resampled to the selected resolution.'
+          : 'A new base replaces previous elevation and brush sculpts.'}{' '}
+        Paint layers and scatter masks are preserved.
       </p>
       {error && <p role="alert">{error}</p>}
       {result ? (
         <>
           <ReliefPreview result={result} size={land.size} />
           <button className="primary" onClick={() => save(applyRelief(land, result.map, refit))}>
-            Araziye uygula
+            Apply to Terrain
           </button>
         </>
       ) : (
         <button className="new-seed" onClick={busy ? cancel : run}>
-          {busy ? 'Hesaplanıyor · İptal' : 'Kabartmayı önizle'}
+          {busy ? 'Computing · Cancel' : 'Preview Relief'}
         </button>
       )}
     </details>

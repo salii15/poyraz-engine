@@ -1,74 +1,74 @@
 import { z } from 'zod'
 import { graph, events, block, type Graph, type Op } from './graph.ts'
 export const symbolNames = {
-  heart: 'Sağlık',
-  shield: 'Zırh',
-  kit: 'İlk yardım',
-  bolt: 'Enerji',
-  sword: 'Kılıç',
-  target: 'Hedef',
-  scan: 'Tarama',
-  cross: 'Nişangâh',
-  star: 'Yıldız',
-  award: 'Madalyon',
-  trophy: 'Kupa',
-  coin: 'Para',
-  gem: 'Kristal',
-  key: 'Anahtar',
-  bag: 'Çanta',
-  box: 'Kutu',
-  anchor: 'Çapa',
-  ship: 'Gemi',
-  waves: 'Deniz',
-  helm: 'Dümen',
-  plane: 'Uçak',
-  car: 'Araç',
-  fuel: 'Yakıt',
-  speed: 'Hız',
-  compass: 'Pusula',
-  pin: 'Konum',
-  map: 'Harita',
-  flag: 'Bayrak',
-  sun: 'Güneş',
-  moon: 'Ay',
-  storm: 'Fırtına',
-  snow: 'Kar',
-  wind: 'Rüzgâr',
-  clock: 'Saat',
-  altitude: 'İrtifa',
-  sound: 'Ses',
-  settings: 'Ayarlar',
-  play: 'Oynat',
-  pause: 'Duraklat',
-  menu: 'Menü',
+  heart: 'Health',
+  shield: 'Shield',
+  kit: 'First Aid',
+  bolt: 'Energy',
+  sword: 'Sword',
+  target: 'Target',
+  scan: 'Scan',
+  cross: 'Crosshair',
+  star: 'Star',
+  award: 'Medal',
+  trophy: 'Trophy',
+  coin: 'Coin',
+  gem: 'Crystal',
+  key: 'Key',
+  bag: 'Bag',
+  box: 'Box',
+  anchor: 'Anchor',
+  ship: 'Ship',
+  waves: 'Sea',
+  helm: 'Helm',
+  plane: 'Aircraft',
+  car: 'Vehicle',
+  fuel: 'Fuel',
+  speed: 'Speed',
+  compass: 'Compass',
+  pin: 'Location',
+  map: 'Map',
+  flag: 'Flag',
+  sun: 'Sun',
+  moon: 'Moon',
+  storm: 'Storm',
+  snow: 'Snow',
+  wind: 'Wind',
+  clock: 'Clock',
+  altitude: 'Altitude',
+  sound: 'Audio',
+  settings: 'Settings',
+  play: 'Play',
+  pause: 'Pause',
+  menu: 'Menu',
 }
 export type SymbolKey = keyof typeof symbolNames
 export const meters = {
-  speed: 'Hız',
-  knots: 'Deniz hızı',
-  heading: 'Pusula',
-  altitude: 'İrtifa',
-  clock: 'Saat',
-  wind: 'Rüzgâr',
-  throttle: 'Gaz',
-  depth: 'Derinlik',
+  speed: 'Speed',
+  knots: 'Sea Speed',
+  heading: 'Heading',
+  altitude: 'Altitude',
+  clock: 'Clock',
+  wind: 'Wind',
+  throttle: 'Throttle',
+  depth: 'Depth',
 }
 export type Meter = keyof typeof meters
 export const widgetNames = {
-  icon: 'İkon',
-  gauge: 'Gösterge',
-  button: 'Buton',
-  menu: 'Menü',
-  health: 'Can barı',
-  inventory: 'Envanter',
-  text: 'Metin',
-  score: 'Puan',
+  icon: 'Icon',
+  gauge: 'Gauge',
+  button: 'Button',
+  menu: 'Menu',
+  health: 'Health Bar',
+  inventory: 'Inventory',
+  text: 'Text',
+  score: 'Score',
   panel: 'Panel',
 }
-export const itemNames = { gem: 'Kristal', key: 'Anahtar', potion: 'İksir' }
+export const itemNames = { gem: 'Crystal', key: 'Key', potion: 'Potion' }
 export type Item = keyof typeof itemNames
 export type WidgetKind = keyof typeof widgetNames
-export const themesUI = { tactical: 'Taktik', glass: 'Cam', ember: 'Köz' }
+export const themesUI = { tactical: 'Tactical', glass: 'Glass', ember: 'Ember' }
 const unit = z.number().min(0).max(100)
 export const interactive = (kind: WidgetKind) =>
   kind === 'button' || kind === 'menu' || kind === 'inventory'
@@ -118,20 +118,20 @@ export const widgetsSchema = z
   )
 export type Widget = z.infer<typeof widgetSchema>
 export const menuDefaults = {
-  title: 'Oyun duraklatıldı',
-  resume: 'Devam et',
-  exit: 'Çıkış',
+  title: 'Game Paused',
+  resume: 'Resume',
+  exit: 'Exit',
   restart: true,
   start: false,
 }
 export const clickPresets = {
-  aid: 'Kristalle iyileş',
-  leap: 'Zıplat',
-  heal: 'Can yenile',
-  reward: 'Kristal ver',
-  dash: 'Hızlandır',
-  ping: 'Mesaj göster',
-  victory: 'Bölümü bitir',
+  aid: 'Heal with Crystal',
+  leap: 'Jump',
+  heal: 'Restore Health',
+  reward: 'Give Crystal',
+  dash: 'Speed Boost',
+  ping: 'Show Message',
+  victory: 'Complete Level',
 }
 export function clickGraph(name: string): Graph {
   if (name === 'aid') {
@@ -139,7 +139,7 @@ export function clickGraph(name: string): Graph {
       b = block('hasItem', 300, 100),
       c = block('takeItem', 580, 20),
       d = block('heal', 860, 20, 25),
-      e = block('message', 580, 245, 1, 'Bir kristal gerekiyor.')
+      e = block('message', 580, 245, 1, 'Requires a crystal.')
     return {
       nodes: [a, b, c, d, e],
       edges: [
@@ -164,7 +164,7 @@ export function clickGraph(name: string): Graph {
       330,
       120,
       name === 'heal' ? 25 : name === 'leap' ? 8 : name === 'dash' ? 4 : 1,
-      'Hazır!',
+      'Ready!',
     )
   return { nodes: [a, b], edges: [{ from: a.id, to: b.id, port: 'next' }] }
 }
@@ -195,11 +195,11 @@ export function widget(kind: WidgetKind, x = 50, y = 50): Widget {
     h,
     label:
       kind === 'button'
-        ? 'Zıpla'
+        ? 'Jump'
         : kind === 'text'
-          ? 'Yeni görev'
+          ? 'New Objective'
           : kind === 'health'
-            ? 'Sağlık'
+            ? 'Health'
             : widgetNames[kind],
     style: 'tactical',
     accent: kind === 'health' ? '#60e3b4' : '#e5bb70',
@@ -213,7 +213,7 @@ export function widgetKit(style: Widget['style']) {
     widget('health', 3, 4),
     widget('inventory', 97, 4),
     widget('menu', 3, 95),
-    { ...widget('button', 97, 95), label: 'İlk yardım', graph: clickGraph('heal') },
+    { ...widget('button', 97, 95), label: 'First Aid', graph: clickGraph('heal') },
   ]
   return kit.map((w) => ({
     ...w,

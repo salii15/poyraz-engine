@@ -26,7 +26,7 @@ export function LightPanel({
     try {
       const result = await w.bake(size)
       if (instance.current === w && w.level === level) edit({ ...level, bake: result })
-      else report('Sahne değişti. Yeniden hesapla.')
+      else report('Scene changed. Please bake again.')
     } catch (err) {
       report((err as Error).message)
     } finally {
@@ -36,16 +36,16 @@ export function LightPanel({
   return (
     <section className="ground-light">
       <h3>
-        <SunMedium /> Zemin lightmap
+        <SunMedium /> Ground Lightmap
       </h3>
       <p>
-        Sabit nesnelerin güneş gölgesini ve temas kararmasını zemine kaydet. Hareketli nesneler
-        canlı gölge kullanır.
+        Bake sun shadows and contact darkening from static objects onto the ground. Dynamic objects
+        continue using real-time shadows.
       </p>
       <label className="prop">
-        <span>Çözünürlük</span>
+        <span>Resolution</span>
         <select
-          aria-label="Lightmap çözünürlüğü"
+          aria-label="Lightmap resolution"
           value={size}
           onChange={(ev) => resolution(Number(ev.target.value) as Bake['resolution'])}
         >
@@ -58,28 +58,28 @@ export function LightPanel({
       </label>
       <button className="flow-btn" disabled={busy} onClick={bake}>
         <SunMedium />
-        {busy ? 'Hesaplanıyor…' : map ? 'Yeniden hesapla' : 'Lightmap üret'}
+        {busy ? 'Baking…' : map ? 'Rebake' : 'Bake Lightmap'}
       </button>
       {error && <p role="alert">{error}</p>}
       {map && (
         <>
           <div className="pz-bake">
-            <img alt="Zemin ışık haritası" src={'data:image/png;base64,' + map.data} />
+            <img alt="Ground lightmap" src={'data:image/png;base64,' + map.data} />
             <span>
-              {map.count} sabit nesne
+              {map.count} static {map.count === 1 ? 'object' : 'objects'}
               <br />
               {Math.ceil((map.data.length * 0.75) / 1024)} KiB
               <a href={'data:image/png;base64,' + map.data} download="Poyraz-Ground.png">
-                <Download size={14} /> PNG indir
+                <Download size={14} /> Download PNG
               </a>
             </span>
           </div>
           {stale ? (
-            <p role="alert">Sahne değişti. Harita yeniden hesaplanana kadar canlı gölgeler açık.</p>
+            <p role="alert">Scene changed. Live shadows are active until the lightmap is rebaked.</p>
           ) : (
             <>
               <label className="prop">
-                Haritayı kullan
+                Use lightmap
                 <input
                   type="checkbox"
                   className="switch"
@@ -88,7 +88,7 @@ export function LightPanel({
                 />
               </label>
               <label className="surface-control">
-                <span>Gölge yoğunluğu</span>
+                <span>Shadow intensity</span>
                 <output>{map.strength.toFixed(2)}</output>
                 <input
                   type="range"
@@ -96,7 +96,7 @@ export function LightPanel({
                   max={1}
                   step={0.01}
                   value={map.strength}
-                  aria-label="Gölge yoğunluğu"
+                  aria-label="Shadow intensity"
                   onChange={(ev) =>
                     edit({ ...level, bake: { ...map, strength: Number(ev.target.value) } })
                   }
@@ -105,7 +105,7 @@ export function LightPanel({
             </>
           )}
           <button className="restore" onClick={() => edit({ ...level, bake: undefined })}>
-            Haritayı sil
+            Clear Lightmap
           </button>
         </>
       )}
