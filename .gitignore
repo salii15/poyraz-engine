@@ -8,5 +8,6 @@ playwright-report/
 !.env.example
 tmp/
 .DS_Store
+._*
 .vscode/
 *.tsbuildinfo

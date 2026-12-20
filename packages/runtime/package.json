@@ -34,6 +34,7 @@
     "./model": "./src/model.ts",
     "./textures": "./src/textures.ts",
     "./lighting": "./src/lighting.ts",
+    "./xr": "./src/xr.ts",
     "./world": "./src/world.ts"
   },
   "dependencies": {

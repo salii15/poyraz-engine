@@ -2,9 +2,9 @@ import { film, defaultGraphics, profiles, budget, type Graphics } from '@platfor
 import { coast } from './coast'
 import { install, listGames, forget } from './installed'
 import { lazy, Suspense, useState, useRef, useEffect } from 'react'
-import { Engine } from '@platform/engine'
+import { Engine, type XRState } from '@platform/engine'
 import { type Level, openGame } from '@platform/runtime/format'
-import { highlands, preset, training } from '@platform/runtime/presets'
+import { highlands, preset, spatialLab, training } from '@platform/runtime/presets'
 import { World, type Hud } from '@platform/runtime/world'
 import {
   Volume2,
@@ -16,8 +16,12 @@ import {
   RotateCcw,
   X,
   Gamepad2,
+  Glasses,
+  ScanEye,
 } from 'lucide-react'
+import { LanguagePicker, useI18n } from './i18n'
 import './player.css'
+import './xr.css'
 import { GameWidgets } from './widgets'
 function cinematic(level: Level): Level {
   return { ...level, graphics: { ...defaultGraphics, ...film } }
@@ -25,17 +29,20 @@ function cinematic(level: Level): Level {
 const CarrierGame = lazy(() => import('./carrier').then((m) => ({ default: m.Carrier })))
 type PlayProps = { level: Level; close: () => void }
 export function Player({ level, close }: PlayProps) {
+  const { t } = useI18n()
   if (level.carrier)
     return (
-      <Suspense fallback={<div className="pz-play">Uçuş yükleniyor…</div>}>
+      <Suspense fallback={<div className="pz-play">{t('player.loadingFlight')}</div>}>
         <CarrierGame title={level.name} close={close} config={level.carrier} />
       </Suspense>
     )
   return <ScenePlayer level={level} close={close} />
 }
 function ScenePlayer({ level, close }: PlayProps) {
+  const { t } = useI18n()
   const screen = useRef<HTMLCanvasElement>(null)
   const active = useRef<{ game: World; engine: Engine } | null>(null)
+  const [xrState, setXrState] = useState<XRState>()
   const ui = level.hud
   const [sound, setSound] = useState(false)
   const [unavailable, audioError] = useState(false)
@@ -66,7 +73,7 @@ function ScenePlayer({ level, close }: PlayProps) {
         active.current.game.sync({ ...level, graphics: next }, '')
         active.current.engine.refreshSize()
       } catch (error) {
-        setError(error instanceof Error ? error.message : 'Grafik ayarı uygulanamadı.')
+        setError(error instanceof Error ? error.message : t('player.graphicsError'))
         return
       }
     }
@@ -80,10 +87,12 @@ function ScenePlayer({ level, close }: PlayProps) {
   useEffect(() => {
     const game = new World({ ...level, graphics }, false)
     game.onHud = setHud
-    const fail = (e: unknown) => setError(e instanceof Error ? e.message : 'Sahne açılamadı.')
+    const fail = (e: unknown) => setError(e instanceof Error ? e.message : t('player.openError'))
     try {
       const engine = new Engine(screen.current!, game, { stats: () => {}, error: fail })
       active.current = { engine, game }
+      const unsubXr = engine.xr.subscribe(setXrState)
+      void engine.xr.detectCapabilities()
       void engine.start()
       const key = (e: KeyboardEvent) => {
         if (e.code === 'Escape') {
@@ -94,6 +103,7 @@ function ScenePlayer({ level, close }: PlayProps) {
       window.addEventListener('keydown', key)
       return () => {
         window.removeEventListener('keydown', key)
+        unsubXr()
         active.current = null
         engine.dispose()
       }
@@ -160,7 +170,7 @@ function ScenePlayer({ level, close }: PlayProps) {
           }
         >
           {level.coast || level.vehicle ? (
-            <small>{hud?.driving ? hud.speed + ' km/sa' : 'DEVRİYE'}</small>
+            <small>{hud?.driving ? hud.speed + ' km/h' : t('player.patrol')}</small>
           ) : (
             <Gem size={21} color={ui?.accent ?? '#ffce54'} />
           )}
@@ -168,18 +178,24 @@ function ScenePlayer({ level, close }: PlayProps) {
         </strong>
         <div>
           <button
-            title={unavailable ? 'Ses aygıtına erişilemedi' : sound ? 'Sesi kapat' : 'Sesi aç'}
-            aria-label={sound ? 'Sesi kapat' : 'Sesi aç'}
+            title={
+              unavailable
+                ? t('player.audioUnavailable')
+                : sound
+                  ? t('player.mute')
+                  : t('player.unmute')
+            }
+            aria-label={sound ? t('player.mute') : t('player.unmute')}
             aria-pressed={sound}
             onClick={() => void toggleSound()}
           >
             {sound ? <Volume2 /> : <VolumeX />}
           </button>
-          <button title="Yeniden başlat" aria-label="Yeniden başlat" onClick={again}>
+          <button title={t('player.restart')} aria-label={t('player.restart')} onClick={again}>
             <RotateCcw />
           </button>
           <button
-            aria-label="Duraklat"
+            aria-label={t('player.pause')}
             onClick={() => {
               menuFor(undefined)
               setPause(!pause)
@@ -187,22 +203,56 @@ function ScenePlayer({ level, close }: PlayProps) {
           >
             {pause ? <Play /> : <Pause />}
           </button>
-          <button aria-label="Oyundan çık" onClick={close}>
+          <button aria-label={t('player.exit')} onClick={close}>
             <X />
           </button>
         </div>
       </div>
       {!ended && !pause && !error && (
         <>
+          {(level.xr?.enabled || xrState?.capabilities.vr || xrState?.capabilities.ar) && (
+            <div className="pz-xr-bar">
+              {xrState?.activeMode && xrState.activeMode !== 'none' ? (
+                <button className="active" onClick={() => void active.current?.engine.xr.exit()}>
+                  <Glasses size={15} /> {t('xr.exitXR')}
+                </button>
+              ) : (
+                <>
+                  {(level.xr?.vr ?? true) && (
+                    <button
+                      disabled={!xrState?.capabilities.vr}
+                      title={
+                        xrState?.capabilities.vr ? t('xr.enterVR') : t('xr.vrUnsupported')
+                      }
+                      onClick={() => void active.current?.engine.xr.enterVR()}
+                    >
+                      <Glasses size={15} /> {t('xr.enterVR')}
+                    </button>
+                  )}
+                  {(level.xr?.ar ?? true) && (
+                    <button
+                      disabled={!xrState?.capabilities.ar}
+                      title={
+                        xrState?.capabilities.ar ? t('xr.enterAR') : t('xr.arUnsupported')
+                      }
+                      onClick={() => void active.current?.engine.xr.enterAR()}
+                    >
+                      <ScanEye size={15} /> {t('xr.enterAR')}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {hud?.gauges && (
             <div className="instruments">
               <output>
-                {hud.shoal ? '⚠ Sığ su · ' : ''}
+                {hud.shoal ? t('player.shoal') : ''}
                 {hud.gauges}
               </output>
               <button
-                title="Başlangıca dön · R"
-                aria-label="Aracı sıfırla"
+                title={t('player.resetVehicleTip')}
+                aria-label={t('player.resetVehicle')}
                 onClick={() => active.current?.game.round.physics.rig?.reset()}
               >
                 ↺
@@ -211,7 +261,9 @@ function ScenePlayer({ level, close }: PlayProps) {
           )}
           {level.vehicle?.kind === 'ship' && hud?.driving && (
             <div className="deck-switch">
-              {sound && <button onClick={() => active.current?.game.horn()}>Düdük</button>}
+              {sound && (
+                <button onClick={() => active.current?.game.horn()}>{t('player.horn')}</button>
+              )}
               <button
                 aria-pressed={hud.lock}
                 onClick={() => {
@@ -219,7 +271,7 @@ function ScenePlayer({ level, close }: PlayProps) {
                   if (rig) rig.courseLock = !rig.courseLock
                 }}
               >
-                Rota tut
+                {t('player.courseLock')}
               </button>
               <button
                 aria-pressed={bridge}
@@ -231,14 +283,14 @@ function ScenePlayer({ level, close }: PlayProps) {
                   }
                 }}
               >
-                Köprüüstü
+                {t('player.bridge')}
               </button>
             </div>
           )}
           {plane && (
             <div
               className="pz-stick pitch"
-              aria-label="İrtifa ve yön dümeni"
+              aria-label={t('player.pitchRudder')}
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId)
                 nose(e)
@@ -290,7 +342,7 @@ function ScenePlayer({ level, close }: PlayProps) {
               disabled={hud.driving && hud.speed > 3}
               onClick={() => active.current?.game.round.toggleVehicle()}
             >
-              {hud.driving ? 'İn' : 'Araca bin'}
+              {hud.driving ? t('player.dismount') : t('player.board')}
               {!window.matchMedia('(pointer: coarse)').matches && ' · E'}
             </button>
           )}
@@ -306,8 +358,8 @@ function ScenePlayer({ level, close }: PlayProps) {
               }}
             >
               {level.vehicle?.kind === 'ship' || level.vehicle?.kind === 'boat'
-                ? 'Ters itki'
-                : 'Fren'}
+                ? t('player.reverseThrust')
+                : t('player.brake')}
             </button>
           ) : (
             <>
@@ -320,14 +372,14 @@ function ScenePlayer({ level, close }: PlayProps) {
                   toggleFast(!fast)
                 }}
               >
-                Koş
+                {t('player.sprint')}
               </button>
               <button
                 className="jump"
-                aria-label="Zıpla"
+                aria-label={t('player.jump')}
                 onPointerDown={() => active.current?.game.round.jump()}
               >
-                ↑ Zıpla
+                ↑ {t('player.jump')}
               </button>
             </>
           )}
@@ -346,32 +398,32 @@ function ScenePlayer({ level, close }: PlayProps) {
               (level.vehicle && hud?.driving
                 ? window.matchMedia('(pointer: coarse)').matches
                   ? plane
-                    ? 'Sol kol gaz ve yatış · Sağ kolu çekerek yüksel'
-                    : 'İleri / geri · Yön'
+                    ? t('player.hint.planeTouch')
+                    : t('player.hint.driveTouch')
                   : plane
-                    ? 'W/S gaz · A/D yatış · ↓ kalkış · ↑ alçal · Q/C dümen'
+                    ? t('player.hint.planeKeys')
                     : level.vehicle.kind === 'ship'
-                      ? 'W/S makine · A/D dümen · Boşluk durdur'
+                      ? t('player.hint.shipKeys')
                       : level.vehicle.kind === 'boat'
-                        ? 'W/S itki · A/D dümen · Boşluk ters itki'
-                        : 'W/S gaz ve geri · A/D yön · Boşluk fren'
+                        ? t('player.hint.boatKeys')
+                        : t('player.hint.driveKeys')
                 : level.coast
                   ? hud?.locked
-                    ? 'Önce sarı kapılardan geç'
+                    ? t('player.hint.coastLocked')
                     : hud?.driving
                       ? window.matchMedia('(pointer: coarse)').matches
-                        ? 'Kolu ileri veya geri çek'
-                        : 'W/S · Gaz ve geri　 A/D · Yön　 Boşluk · Fren'
+                        ? t('player.hint.coastTouch')
+                        : t('player.hint.driveKeys')
                       : (hud?.score ?? 0) >= level.goal
-                        ? 'Yeşil kapıya ulaş'
-                        : 'Sarı kapılardan geç'
+                        ? t('player.hint.coastFinish')
+                        : t('player.hint.coastGates')
                   : hud?.locked
-                    ? 'Önce hedef puana ulaş'
+                    ? t('player.hint.locked')
                     : hud?.boost
-                      ? 'Hız arttı!'
+                      ? t('player.hint.boost')
                       : (hud?.score ?? 0) >= level.goal
-                        ? 'Geçide ulaş'
-                        : 'Puanları topla ve geçide ulaş')}
+                        ? t('player.hint.gate')
+                        : t('player.hint.collect'))}
           </strong>
         </>
       )}
@@ -389,38 +441,45 @@ function ScenePlayer({ level, close }: PlayProps) {
               {error ||
                 (ended
                   ? hud?.status === 'won'
-                    ? 'Kazandın!'
-                    : 'Oyun bitti'
-                  : menu?.title || 'Oyun duraklatıldı')}
+                    ? t('player.won')
+                    : t('player.gameOver')
+                  : menu?.title || t('player.paused'))}
             </h2>
             {pause && !ended && !error && (
               <div className="pause-quality">
                 <label>
-                  Grafik kalitesi
+                  {t('player.graphicsQuality')}
                   <select
                     value={graphics.profile}
                     onChange={(e) => changeQuality(e.target.value as Graphics['profile'])}
                   >
                     {Object.entries(profiles).map(([key, name]) => (
                       <option key={key} value={key}>
-                        {name}
+                        {t('profile.' + (key === 'battery' ? 'eco' : key), undefined, name)}
                       </option>
                     ))}
                   </select>
                 </label>
                 <small>
-                  {profiles[limits.profile]} · En fazla {(limits.pixels / 1e6).toFixed(2)} MP
+                  {t(
+                    'profile.' + (limits.profile === 'battery' ? 'eco' : limits.profile),
+                    undefined,
+                    profiles[limits.profile],
+                  )}{' '}
+                  · {t('player.maxPixels', { mp: (limits.pixels / 1e6).toFixed(2) })}
                 </small>
               </div>
             )}
             {!error && (
               <button onClick={ended ? again : () => setPause(false)}>
                 <Play size={16} />
-                {ended ? 'Tekrar oyna' : menu?.resume || 'Devam et'}
+                {ended ? t('player.playAgain') : menu?.resume || t('player.resume')}
               </button>
             )}
-            {menu?.restart && !error && <button onClick={again}>Baştan başlat</button>}
-            <button onClick={close}>{menu?.exit || 'Çıkış'}</button>
+            {menu?.restart && !error && (
+              <button onClick={again}>{t('player.restartFromBeginning')}</button>
+            )}
+            <button onClick={close}>{menu?.exit || t('player.quit')}</button>
           </div>
         </div>
       )}
@@ -428,6 +487,7 @@ function ScenePlayer({ level, close }: PlayProps) {
   )
 }
 export function Launcher() {
+  const { t } = useI18n()
   const [game, setGame] = useState<Level>()
   const [error, setError] = useState('')
   const file = useRef<HTMLInputElement>(null)
@@ -435,12 +495,13 @@ export function Launcher() {
   const refresh = () =>
     listGames()
       .then(setLibrary)
-      .catch(() => setError('Cihaz kütüphanesine erişilemiyor.'))
+      .catch(() => setError(t('player.libraryError')))
   useEffect(() => {
     void refresh()
     const params = new URLSearchParams(location.search)
     const rig = params.get('vehicle')
-    if (rig === 'truck' || rig === 'plane' || rig === 'boat' || rig === 'ship')
+    if (params.has('xr')) setGame(spatialLab())
+    else if (rig === 'truck' || rig === 'plane' || rig === 'boat' || rig === 'ship')
       setGame(training(rig))
     else if (params.has('land')) setGame(highlands())
     else if (params.has('coast') || params.has('cinema'))
@@ -451,15 +512,18 @@ export function Launcher() {
   if (game) return <Player level={game} close={() => setGame(undefined)} />
   return (
     <div className="pz-play pz-launch">
+      <div style={{ position: 'absolute', top: 16, right: 16 }}>
+        <LanguagePicker />
+      </div>
       <Gamepad2 size={58} color="#b1a4ff" />
       <h1>Poyraz Arcade</h1>
       <button onClick={() => file.current?.click()}>
         <FolderOpen size={18} />
-        Oyun paketi aç
+        {t('player.openPackage')}
       </button>
       <input
         ref={file}
-        aria-label="Oyun dosyası"
+        aria-label={t('player.gameFile')}
         hidden
         type="file"
         onChange={async (e) => {
@@ -472,7 +536,7 @@ export function Launcher() {
                 await install(f, level.name)
                 void refresh()
               } catch {
-                setError('Oyun açıldı ancak bu cihazda saklanamadı.')
+                setError(t('player.installWarn'))
                 setGame(level)
                 return
               }
@@ -483,6 +547,9 @@ export function Launcher() {
             }
         }}
       />
+      <button onClick={() => setGame(spatialLab())}>
+        <Glasses size={17} /> {t('tpl.xr')}
+      </button>
       <button
         onClick={() =>
           void coast()
@@ -491,7 +558,7 @@ export function Launcher() {
         }
       >
         <Play size={17} />
-        Kıyı Tatbikatı
+        {t('tpl.coast')}
       </button>
       <button
         onClick={() =>
@@ -500,33 +567,33 @@ export function Launcher() {
             .catch((e) => setError(String(e)))
         }
       >
-        <Play size={17} /> Sinematik kıyı
+        <Play size={17} /> {t('tpl.cinemaCoast')}
       </button>
       <button onClick={() => (location.search = '?carrier')}>
-        <Play size={17} /> Poyraz 07 · Güverte uçuşu
+        <Play size={17} /> {t('tpl.carrier')}
       </button>
       <button onClick={() => setGame(highlands())}>
-        <Play size={17} /> Çam Geçidi
+        <Play size={17} /> {t('tpl.land')}
       </button>
       {(
         [
-          ['truck', 'Dağ Sürüşü'],
-          ['plane', 'Uçuş Okulu'],
-          ['boat', 'Açık Deniz'],
-          ['ship', 'Fener Boğazı'],
+          ['truck', 'tpl.truck'],
+          ['plane', 'tpl.plane'],
+          ['boat', 'tpl.boat'],
+          ['ship', 'tpl.ship'],
         ] as const
-      ).map(([kind, title]) => (
+      ).map(([kind, titleKey]) => (
         <button key={kind} onClick={() => setGame(training(kind))}>
-          <Play size={17} /> {title}
+          <Play size={17} /> {t(titleKey)}
         </button>
       ))}
       <button onClick={() => setGame(preset())}>
         <Play size={17} />
-        Kristal Vadisi’ni oyna
+        {t('tpl.forest')}
       </button>
       {library.length > 0 && (
         <section className="installed">
-          <small>Bu cihazdaki oyunlar</small>
+          <small>{t('player.installedTitle')}</small>
           {library.map((item) => (
             <div key={item.id}>
               <button
@@ -541,14 +608,14 @@ export function Launcher() {
                 {item.name}
               </button>
               <button
-                aria-label={item.name + ' paketini kaldır'}
-                title="Cihazdan kaldır"
+                aria-label={t('player.removePackage', { name: item.name })}
+                title={t('player.removeDevice')}
                 onClick={async () => {
                   try {
                     await forget(item.id)
                     void refresh()
                   } catch {
-                    setError('Paket kaldırılamadı.')
+                    setError(t('player.removeError'))
                   }
                 }}
               >
@@ -558,7 +625,7 @@ export function Launcher() {
           ))}
         </section>
       )}
-      <small>{error || '.poygame  ·  Motor 11'}</small>
+      <small>{error || '.poygame · Engine 11 · WebXR'}</small>
     </div>
   )
 }

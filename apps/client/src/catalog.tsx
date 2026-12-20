@@ -1,4 +1,4 @@
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, Search, X, Glasses } from 'lucide-react'
 import {
   carrierLevel,
   training,
@@ -6,8 +6,10 @@ import {
   highlands,
   landscapes,
   landscapePreset,
+  spatialLab,
 } from '@platform/runtime/presets'
 import { coast } from './coast'
+import { useI18n } from './i18n'
 
 const covers = import.meta.glob<string>('./covers/*.jpg', {
   eager: true,
@@ -16,26 +18,29 @@ const covers = import.meta.glob<string>('./covers/*.jpg', {
 })
 
 export const templates = [
-  ['carrier', 'Poyraz 07 · Uçak gemisi', 'uçuş deniz simülasyon'],
-  ['coast', 'Kıyı Tatbikatı', 'araç sahil arazi'],
-  ['land', 'Çam Geçidi', 'orman arazi'],
-  ['ridge', 'Kuzey Sırtı', 'dağ arazi'],
-  ['truck', 'Dağ Sürüşü', 'araba kamyon araç'],
-  ['plane', 'Uçuş Okulu', 'uçak araç'],
-  ['boat', 'Açık Deniz', 'tekne araç'],
-  ['ship', 'Fener Boğazı', 'gemi deniz araç'],
+  ['xr', 'tpl.xr', 'xr vr ar webxr spatial headset passthrough'],
+  ['carrier', 'tpl.carrier', 'flight sea simulation carrier uçuş deniz'],
+  ['coast', 'tpl.coast', 'vehicle coast terrain araç sahil'],
+  ['land', 'tpl.land', 'forest terrain open world orman arazi'],
+  ['ridge', 'tpl.ridge', 'mountain terrain dağ arazi'],
+  ['truck', 'tpl.truck', 'car truck vehicle araba kamyon'],
+  ['plane', 'tpl.plane', 'plane flight vehicle uçak'],
+  ['boat', 'tpl.boat', 'boat sea vehicle tekne'],
+  ['ship', 'tpl.ship', 'ship ocean vehicle gemi deniz'],
   ...(Object.keys(landscapes) as (keyof typeof landscapes)[]).map(
-    (k) => [k, landscapes[k], 'arazi'] as const,
+    (k) => [k, landscapes[k], 'terrain open world arazi'] as const,
   ),
-  ['forest', 'Kristal Vadisi', 'orman platform'],
-  ['snow', 'Karlı Zirveler', 'dağ platform'],
-  ['desert', 'Kanyon Koşusu', 'çöl platform'],
-  ['empty', 'Boş sahne', 'yeni'],
+  ['forest', 'tpl.forest', 'forest platform orman'],
+  ['snow', 'tpl.snow', 'snow mountain platform dağ'],
+  ['desert', 'tpl.desert', 'desert canyon platform çöl'],
+  ['empty', 'tpl.empty', 'new blank empty yeni'],
 ] as const
 export type Template = (typeof templates)[number][0]
 
 export async function createScene(t: Template) {
   switch (t) {
+    case 'xr':
+      return spatialLab()
     case 'carrier':
       return carrierLevel()
     case 'truck':
@@ -83,6 +88,7 @@ export function FilterField({
   value: string
   update: (text: string) => void
 }) {
+  const { t } = useI18n()
   return (
     <div className="search">
       <Search />
@@ -99,7 +105,7 @@ export function FilterField({
         }}
       />
       {value && (
-        <button aria-label={placeholder + ' · Temizle'} onClick={() => update('')}>
+        <button aria-label={placeholder + ' · ' + t('clear')} onClick={() => update('')}>
           <X />
         </button>
       )}
@@ -108,16 +114,22 @@ export function FilterField({
 }
 
 export function SceneCards({ query, choose }: { query: string; choose: (id: Template) => void }) {
+  const { t } = useI18n()
   return templates
-    .filter((row) => matches(query, row.join(' ')))
-    .map(([id, name]) => (
-      <button key={id} className={'tile template ' + id} onClick={() => choose(id)} title={name}>
-        {id === 'empty' ? (
-          <Plus />
-        ) : (
-          <img src={covers['./covers/' + id + '.jpg']} alt="" draggable={false} />
-        )}
-        <span>{name}</span>
-      </button>
-    ))
+    .filter((row) => matches(query, [row[0], t(row[1], undefined, row[1]), row[2]].join(' ')))
+    .map(([id, keyOrName]) => {
+      const name = t(keyOrName, undefined, keyOrName)
+      return (
+        <button key={id} className={'tile template ' + id} onClick={() => choose(id)} title={name}>
+          {id === 'empty' ? (
+            <Plus />
+          ) : id === 'xr' ? (
+            <Glasses />
+          ) : (
+            <img src={covers['./covers/' + id + '.jpg']} alt="" draggable={false} />
+          )}
+          <span>{name}</span>
+        </button>
+      )
+    })
 }

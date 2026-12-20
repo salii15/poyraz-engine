@@ -11,12 +11,13 @@ import {
   Gem,
 } from 'lucide-react'
 import type { Level } from '@platform/runtime/format'
+import { useI18n } from './i18n'
 export const modes = {
-  scene: ['Sahne düzeni', Box],
-  terrain: ['Arazi tasarımı', Mountain],
-  behavior: ['Blueprint', Workflow],
-  ui: ['Oyun arayüzü', PanelsTopLeft],
-  light: ['Atmosfer', SunMedium],
+  scene: ['mode.scene', Box],
+  terrain: ['mode.terrain', Mountain],
+  behavior: ['mode.behavior', Workflow],
+  ui: ['mode.ui', PanelsTopLeft],
+  light: ['mode.light', SunMedium],
 } as const
 export type Mode = keyof typeof modes
 
@@ -28,21 +29,22 @@ type Controls = {
   change: (v: string) => void
 }
 export function LayoutControls({ layout, change, saved, manage, failed }: Controls) {
+  const { t } = useI18n()
   return (
     <>
-      <label title="Panel yerleşimi">
+      <label title={t('layout.label')}>
         <PanelLeft />
         <select
-          aria-label="Panel yerleşimi"
+          aria-label={t('layout.label')}
           value={layout}
           onChange={(e) => change(e.target.value)}
         >
-          {layout === 'custom' && <option value="custom">Özel düzen</option>}
-          <option value="standard">Standart</option>
-          <option value="wide">Geniş görünüm</option>
-          <option value="detail">Geniş denetçi</option>
+          {layout === 'custom' && <option value="custom">{t('layout.custom')}</option>}
+          <option value="standard">{t('layout.standard')}</option>
+          <option value="wide">{t('layout.wide')}</option>
+          <option value="detail">{t('layout.detail')}</option>
           {saved.length > 0 && (
-            <optgroup label="Kayıtlı düzenler">
+            <optgroup label={t('layout.saved')}>
               {saved.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -54,13 +56,13 @@ export function LayoutControls({ layout, change, saved, manage, failed }: Contro
       </label>
       <button
         className="layouts-open"
-        aria-label="Çalışma düzenleri"
-        title={failed ? 'Düzen kaydedilemedi' : 'Düzen kaydet ve yönet'}
+        aria-label={t('layout.manage')}
+        title={failed ? t('layout.saveFailed') : t('layout.manage.title')}
         data-warning={failed}
         onClick={manage}
       >
         <LayoutDashboard />
-        <span>Düzenler</span>
+        <span>{t('layout.manage')}</span>
       </button>
     </>
   )
@@ -70,15 +72,17 @@ export function Workbar({
   go,
   ...controls
 }: Controls & { active: Mode; go: (m: Mode) => void }) {
+  const { t } = useI18n()
   return (
-    <nav className="workbar" aria-label="Çalışma modları">
+    <nav className="workbar" aria-label={t('workbar.aria')}>
       {(Object.keys(modes) as Mode[]).map((k) => {
-        const [name, Icon] = modes[k]
+        const [key, Icon] = modes[k]
+        const name = t(key)
         return (
           <button
             key={k}
             aria-label={name}
-            title={k === 'behavior' ? 'Seçili nesnenin kodsuz olay akışını aç' : name}
+            title={k === 'behavior' ? t('mode.behavior.tip') : name}
             aria-pressed={active === k}
             onClick={() => go(k)}
           >
@@ -111,6 +115,7 @@ export function HudPanel({
   edit: (p: Level) => void
   close: () => void
 }) {
+  const { t } = useI18n()
   const ui = level.hud ?? defaults
   const patch = (changes: Partial<Hud>) => edit({ ...level, hud: { ...ui, ...changes } })
   return (
@@ -118,26 +123,26 @@ export function HudPanel({
       {controls}
       <section>
         <h3>
-          <PanelsTopLeft /> Oyun arayüzü
+          <PanelsTopLeft /> {t('hud.title')}
         </h3>
-        <p>Sahnedeki önizleme, oyun paketine kaydedilecek ayarları gösterir.</p>
-        <h4>Hazır düzenler</h4>
+        <p>{t('hud.desc')}</p>
+        <h4>{t('hud.presets')}</h4>
         <div className="hud-presets">
-          <button onClick={() => patch(defaults)}>Klasik</button>
+          <button onClick={() => patch(defaults)}>{t('hud.classic')}</button>
           <button
             onClick={() =>
               patch({ ...defaults, accent: '#58efcb', right: true, scale: 0.88, tips: false })
             }
           >
-            Sade
+            {t('hud.minimal')}
           </button>
           <button onClick={() => patch({ ...defaults, accent: '#ff8a56', scale: 1.15 })}>
-            Kontrast
+            {t('hud.contrast')}
           </button>
         </div>
-        <h4>Göstergeler</h4>
+        <h4>{t('hud.indicators')}</h4>
         <label className="prop">
-          Puan sayacı
+          {t('hud.scoreCounter')}
           <input
             type="checkbox"
             className="switch"
@@ -146,17 +151,17 @@ export function HudPanel({
           />
         </label>
         <label className="prop">
-          Puan konumu
+          {t('hud.scorePosition')}
           <select
             value={Number(ui.right)}
             onChange={(e) => patch({ right: e.target.value === '1' })}
           >
-            <option value="0">Sol üst</option>
-            <option value="1">Sağ üst</option>
+            <option value="0">{t('hud.topLeft')}</option>
+            <option value="1">{t('hud.topRight')}</option>
           </select>
         </label>
         <label className="prop">
-          Vurgu rengi
+          {t('hud.accentColor')}
           <input
             type="color"
             value={ui.accent}
@@ -164,7 +169,7 @@ export function HudPanel({
           />
         </label>
         <label className="land-slider">
-          Sayaç boyutu<output>%{Math.round(ui.scale * 100)}</output>
+          {t('hud.counterSize')}<output>{Math.round(ui.scale * 100)}%</output>
           <input
             type="range"
             min=".75"
@@ -174,9 +179,9 @@ export function HudPanel({
             onChange={(e) => patch({ scale: e.target.valueAsNumber })}
           />
         </label>
-        <h4>Yönlendirme</h4>
+        <h4>{t('hud.guidance')}</h4>
         <label className="prop">
-          İpuçlarını göster
+          {t('hud.showTips')}
           <input
             type="checkbox"
             className="switch"
@@ -186,22 +191,23 @@ export function HudPanel({
         </label>
         <input
           className="hint-text"
-          aria-label="Görev metni"
-          placeholder="Otomatik görev metni"
+          aria-label={t('hud.missionText')}
+          placeholder={t('hud.autoMission')}
           disabled={!ui.tips}
           maxLength={64}
           value={ui.hint}
           onChange={(e) => patch({ hint: e.target.value })}
         />
-        <p>Özel görevi başlangıçta göster. Kilit, bonus ve olay mesajları önceliklidir.</p>
+        <p>{t('hud.missionNote')}</p>
         <button className="primary" onClick={close}>
-          <Check /> Tamamla
+          <Check /> {t('hud.done')}
         </button>
       </section>
     </aside>
   )
 }
 export function HudPreview({ level }: { level: Level }) {
+  const { t } = useI18n()
   const ui = level.hud ?? defaults
   return (
     <div className={'hud-preview' + (ui.right ? ' reverse' : '')}>
@@ -219,23 +225,24 @@ export function HudPreview({ level }: { level: Level }) {
         <b>
           {ui.hint ||
             (level.coast
-              ? 'Sarı kapılardan geç'
+              ? t('player.hint.coastGates')
               : level.goal
-                ? 'Puanları topla ve geçide ulaş'
-                : 'Geçide ulaş')}
+                ? t('player.hint.collect')
+                : t('player.hint.gate'))}
         </b>
       )}
     </div>
   )
 }
 export function SkyLooks({ level, edit }: { level: Level; edit: (l: Level) => void }) {
+  const { t } = useI18n()
   return (
     <div className="sky-looks">
       {(
         [
-          ['day', 'Açık'],
-          ['sunset', 'Gün batımı'],
-          ['night', 'Gece'],
+          ['day', t('sky.day')],
+          ['sunset', t('sky.sunset')],
+          ['night', t('sky.night')],
         ] as const
       ).map(([light, label]) => (
         <button

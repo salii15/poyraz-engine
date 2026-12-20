@@ -23,7 +23,10 @@ import {
   Orbit,
   Mouse,
   Box,
+  Glasses,
 } from 'lucide-react'
+import type { XRPreviewMode } from '@platform/engine/xr'
+import { useI18n } from './i18n'
 
 // Each catalogue tile is rendered from the same mesh that the game uses.
 export function thumbnails() {
@@ -57,16 +60,18 @@ export function thumbnails() {
 }
 
 const modes = {
-  select: [MousePointer2, 'Seç (Q)'],
-  move: [Move, 'Taşı (W)'],
-  rotate: [RotateCw, 'Döndür (E)'],
-  size: [Scaling, 'Ölçekle (R)'],
+  select: [MousePointer2, 'viewport.select'],
+  move: [Move, 'viewport.move'],
+  rotate: [RotateCw, 'viewport.rotate'],
+  size: [Scaling, 'viewport.scale'],
 } as const
 type Mode = keyof typeof modes
 const clamp = T.MathUtils.clamp
 export const round = (v: number) => Math.round(v * 100) / 100
 type Props = {
   previewHud?: ReactNode
+  xrPreview?: XRPreviewMode
+  cycleXrPreview?: () => void
   brush?: Brush
   sculpt: (land: Land) => void
   exitBrush: () => void
@@ -83,6 +88,7 @@ type Props = {
   expand: () => void
 }
 export function Viewport(props: Props) {
+  const { t, locale } = useI18n()
   const canvas = useRef<HTMLCanvasElement>(null)
   const runtime = useRef<{ world: World; engine: Engine } | null>(null)
   const terrainInput = useLandPointer(props.instance, props.brush, props.level.land, props.sculpt)
@@ -191,10 +197,18 @@ export function Viewport(props: Props) {
   return (
     <section className={'viewport' + (props.expanded ? ' expanded' : '')}>
       {props.previewHud}
+      {props.xrPreview && props.xrPreview !== 'off' && (
+        <div className={'xr-overlay ' + props.xrPreview} aria-hidden="true">
+          <div className="xr-overlay-badge">
+            {props.xrPreview === 'vr' ? t('xr.previewStereo') : t('xr.previewAR')}
+            {props.level.xr?.enabled ? ` · ${props.level.xr.worldScale.toFixed(2)}x` : ''}
+          </div>
+        </div>
+      )}
       <canvas
         ref={canvas}
         {...terrainInput}
-        aria-label="Sahne görünümü"
+        aria-label={t('viewport.aria')}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -263,7 +277,8 @@ export function Viewport(props: Props) {
       {error && <div role="alert">{error}</div>}
       <div className="tools3d">
         {(Object.keys(modes) as Mode[]).map((k) => {
-          const [Icon, label] = modes[k]
+          const [Icon, key] = modes[k]
+          const label = t(key)
           return (
             <button
               key={k}
@@ -282,16 +297,16 @@ export function Viewport(props: Props) {
         })}
         <em />
         <button
-          aria-label="Adımlı düzenleme"
-          title="Adımlı düzenleme · 1 birim, 15°, 0,1 ölçek (Shift)"
+          aria-label={t('viewport.snap')}
+          title={t('viewport.snap.tip')}
           aria-pressed={snap}
           onClick={() => setSnap(!snap)}
         >
           <Magnet />
         </button>
         <button
-          title="Performans"
-          aria-label="Performans"
+          title={t('viewport.perf')}
+          aria-label={t('viewport.perf')}
           aria-pressed={meter}
           onClick={() => {
             showMeter(!meter)
@@ -301,9 +316,19 @@ export function Viewport(props: Props) {
         >
           <Activity size={17} />
         </button>
+        {props.cycleXrPreview && (
+          <button
+            title={t('xr.previewMode')}
+            aria-label={t('xr.previewMode')}
+            aria-pressed={!!props.xrPreview && props.xrPreview !== 'off'}
+            onClick={props.cycleXrPreview}
+          >
+            <Glasses size={17} />
+          </button>
+        )}
         <button
-          title="Kamerayı sıfırla"
-          aria-label="Kamerayı sıfırla"
+          title={t('viewport.resetCam')}
+          aria-label={t('viewport.resetCam')}
           onClick={() => {
             if (runtime.current) runtime.current.world.view = initialCamera()
           }}
@@ -313,8 +338,8 @@ export function Viewport(props: Props) {
       </div>
       <button
         className="expand"
-        title={props.expanded ? 'Görünümü daralt (Esc)' : 'Görünümü genişlet'}
-        aria-label={props.expanded ? 'Görünümü daralt' : 'Görünümü genişlet'}
+        title={props.expanded ? t('viewport.collapse') : t('viewport.expand')}
+        aria-label={props.expanded ? t('viewport.collapse') : t('viewport.expand')}
         onClick={props.expand}
       >
         {props.expanded ? <Minimize /> : <Maximize />}
@@ -326,26 +351,28 @@ export function Viewport(props: Props) {
               const s = runtime.current.world.landscape.stats
               return (
                 <small data-land={s.active}>
-                  Arazi · {s.active} / {s.total} parça
+                  {t('viewport.terrainChunks', { active: s.active, total: s.total })}
                   <br />
-                  {s.geometry.toLocaleString('tr-TR')} üçgen · {s.instances.toLocaleString('tr-TR')}{' '}
-                  örnek
+                  {t('viewport.terrainStats', {
+                    triangles: s.geometry.toLocaleString(locale),
+                    instances: s.instances.toLocaleString(locale),
+                  })}
                 </small>
               )
             })()}
-          <strong>Render analizi · {fps} FPS</strong>
+          <strong>{t('viewport.renderAnalysis', { fps })}</strong>
           <div>
-            <span>Geçiş</span>
-            <span>Üçgen</span>
-            <span>Çizim</span>
-            <span>Kamera</span>
-            <b data-main={sample.main}>{sample.main.toLocaleString('tr-TR')}</b>
+            <span>{t('viewport.pass')}</span>
+            <span>{t('viewport.triangles')}</span>
+            <span>{t('viewport.draws')}</span>
+            <span>{t('viewport.camera')}</span>
+            <b data-main={sample.main}>{sample.main.toLocaleString(locale)}</b>
             <b>{sample.calls}</b>
-            <span>Gölge</span>
-            <b data-shadow={sample.shadows}>{sample.shadows.toLocaleString('tr-TR')}</b>
+            <span>{t('viewport.shadow')}</span>
+            <b data-shadow={sample.shadows}>{sample.shadows.toLocaleString(locale)}</b>
             <b>{sample.depthCalls}</b>
           </div>
-          <small>Seçili nesne · LOD {sample.tier}</small>
+          <small>{t('viewport.selectedLod', { tier: sample.tier })}</small>
           <div>
             {sample.levels.map((n, i) => (
               <b key={i} data-active={sample.tier === i}>
@@ -353,7 +380,13 @@ export function Viewport(props: Props) {
               </b>
             ))}
           </div>
-          <span>Vekil · {sample.proxy ? sample.proxy + ' üçgen' : 'yok'}</span>
+          <span>
+            {t('viewport.proxy', {
+              value: sample.proxy
+                ? `${sample.proxy} ${t('viewport.triangles').toLowerCase()}`
+                : t('viewport.none'),
+            })}
+          </span>
           <label>
             <input
               type="checkbox"
@@ -363,34 +396,35 @@ export function Viewport(props: Props) {
                 if (runtime.current) runtime.current.world.previewProxies = ev.target.checked
               }}
             />{' '}
-            Vekilleri göster ({sample.count})
+            {t('viewport.showProxies', { count: sample.count })}
           </label>
         </div>
       )}
       {props.level.land && !meter && <LandMap land={props.level.land} world={props.instance} />}
       <div className="scene-status">
         <Box size={14} />
-        3B <i /> <b />
+        {props.level.xr?.enabled ? '3D · XR' : '3D'} <i /> <b />
         {fps || '–'} FPS
       </div>
       {props.brush ? (
         <div className="land-active">
           <b>{tools[props.brush.mode]}</b> ·{' '}
-          {props.brush.mode === 'path' ? 'Tıkla / sürükle' : props.brush.radius + ' m'}
+          {props.brush.mode === 'path' ? t('viewport.clickDrag') : props.brush.radius + ' m'}
         </div>
       ) : (
         <div className="tips">
           {snap ? (
             <>
-              <Magnet />1 birim · 15° · 0,1
+              <Magnet />
+              {t('viewport.snapValues')}
             </>
           ) : (
             <>
-              <Orbit size={15} /> Sürükle · Döndür
+              <Orbit size={15} /> {t('viewport.dragOrbit')}
             </>
           )}{' '}
           <span />
-          <Mouse size={14} /> Kaydır · Yakınlaş
+          <Mouse size={14} /> {t('viewport.scrollZoom')}
         </div>
       )}
     </section>

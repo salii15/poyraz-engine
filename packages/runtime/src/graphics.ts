@@ -1,16 +1,16 @@
 import { z } from 'zod'
 
 export const profiles = {
-  auto: 'Otomatik',
-  battery: 'Tasarruf',
-  balanced: 'Dengeli',
-  cinema: 'Sinematik',
+  auto: 'Automatic',
+  battery: 'Eco',
+  balanced: 'Balanced',
+  cinema: 'Cinematic',
 }
 export const environments = {
-  scene: 'Sahne',
-  studio: 'Stüdyo',
-  dusk: 'Kızıl ufuk',
-  custom: 'HDR dosyası',
+  scene: 'Scene',
+  studio: 'Studio',
+  dusk: 'Crimson Horizon',
+  custom: 'Custom HDR',
 }
 const range = (a: number, b: number) => z.number().min(a).max(b)
 export const graphicsSchema = z.strictObject({

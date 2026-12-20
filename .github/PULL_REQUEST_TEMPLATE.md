@@ -1,0 +1,24 @@
+## Summary
+
+<!-- Briefly describe what this PR changes and why. -->
+
+## Related Issue
+
+<!-- Link any related issue, e.g., Closes #123 -->
+
+## Type of Change
+
+- [ ] Bug fix
+- [ ] New feature (Engine / Runtime / Studio / Arcade)
+- [ ] WebXR (AR / VR) enhancement
+- [ ] Internationalization / Translation (`i18n`)
+- [ ] Documentation / Examples
+- [ ] Chore / CI / Refactor
+
+## Checklist
+
+- [ ] `pnpm check` passes with no TypeScript errors
+- [ ] `pnpm test` passes all unit tests
+- [ ] `pnpm build` succeeds cleanly
+- [ ] Added or updated unit tests for new behavior
+- [ ] Updated documentation / translations where relevant

@@ -76,12 +76,15 @@ import { useDesigner } from './designer'
 import { Viewport, thumbnails, round } from './viewport'
 import { useEditorTabs } from './editorTabs'
 import { Inspector } from './inspector'
+import { LanguagePicker, useI18n } from './i18n'
+import type { XRPreviewMode } from '@platform/engine/xr'
 import './studio.css'
 import './workbench.css'
 import './usability.css'
 import './dock.css'
 import './layouts.css'
 import './editorTabs.css'
+import './xr.css'
 const icons = {
   model: FileBox,
   hero: Bot,
@@ -139,8 +142,10 @@ function source(level: Level): Source {
 }
 
 function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
+  const { t, locale } = useI18n()
   const [id, setId] = useState(opened.id)
   const [doc, setDoc] = useState(opened.doc)
+  const [xrPreview, setXrPreview] = useState<XRPreviewMode>('off')
   const [listing, list] = useState<Awaited<ReturnType<typeof drafts>>>([])
   const [deleting, confirmDelete] = useState('')
   const [saved, save] = useState(true)
@@ -197,7 +202,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     try {
       setPreviews(thumbnails())
     } catch {
-      notify('Önizlemeler yüklenemedi.')
+      notify(t('studio.previewError'))
     }
   }, [])
   useEffect(() => {
@@ -209,7 +214,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       .catch(() => {
         if (valid) {
           save(false)
-          notify('Yerel kayıt başarısız. Projeyi dosyaya kaydedin.')
+          notify(t('studio.saveError'))
         }
       })
     return () => {
@@ -554,7 +559,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
     design(m === 'ui')
     if (m === 'terrain' && !p.land) {
       showTemplates()
-      notify('Açık dünya için bir arazi şablonu seçin.')
+      notify(t('studio.openTerrainHint'))
       return
     }
     openLand(m === 'terrain')
@@ -584,60 +589,60 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
   }
   function commands(): Command[] {
     const list: Command[] = [
-      { group: 'Proje', name: 'Oyna', icon: Play, shortcut: 'F5', run },
-      { group: 'Proje', name: 'Projelerim', icon: HardDrive, run: showProjects },
+      { group: t('studio.group.project'), name: t('studio.play'), icon: Play, shortcut: 'F5', run },
+      { group: t('studio.group.project'), name: t('studio.myProjects'), icon: HardDrive, run: showProjects },
       {
-        group: 'Proje',
-        name: 'Yeni proje',
-        tags: 'hazır sahneler',
+        group: t('studio.group.project'),
+        name: t('studio.newProject'),
+        tags: 'templates scenes xr',
         icon: FilePlus2,
         run: showTemplates,
       },
       {
-        group: 'Proje',
-        name: 'Proje aç',
+        group: t('studio.group.project'),
+        name: t('studio.openProject'),
         icon: FolderOpen,
         shortcut: 'Ctrl O',
         run: () => file.current?.click(),
       },
       {
-        group: 'Proje',
-        name: 'Projeyi kaydet',
+        group: t('studio.group.project'),
+        name: t('studio.saveProject'),
         icon: Save,
         shortcut: 'Ctrl S',
         run: () => download(),
       },
       {
-        group: 'Proje',
-        name: 'Dışa aktar',
-        tags: 'paket oyun',
+        group: t('studio.group.project'),
+        name: t('studio.export'),
+        tags: 'package poygame export',
         icon: ArrowUpFromLine,
         run: () => openPanel('export'),
       },
     ]
     if (window.matchMedia('(min-width:851px)').matches)
       list.unshift({
-        name: 'Çalışma düzenleri',
-        tags: 'panel düzen kaydet yerleşim',
-        group: 'Studio',
+        name: t('layout.manage'),
+        tags: 'panel layout workspace',
+        group: t('studio.group.studio'),
         icon: PanelsTopLeft,
         run: manageLayouts,
       })
     if (!p.carrier) {
       list.unshift(
         ...(Object.keys(modes) as Mode[]).map((m) => ({
-          name: modes[m][0],
+          name: t(modes[m][0]),
           icon: modes[m][1],
-          group: 'Çalışma modu',
+          group: t('studio.group.mode'),
           run: () => go(m),
         })),
       )
       if (!interfaceMode) {
         list.unshift(
           {
-            group: 'Sahne',
-            name: 'İçerik tarayıcısı',
-            tags: 'content browser varlık favoriler',
+            group: t('studio.group.scene'),
+            name: t('studio.contentBrowser'),
+            tags: 'content browser assets favorites',
             icon: FolderOpen,
             run: () => {
               layout.reveal('library')
@@ -646,16 +651,16 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             },
           },
           {
-            group: 'Sahne',
-            name: 'Seçime odaklan',
+            group: t('studio.group.scene'),
+            name: t('studio.focusSelection'),
             icon: Focus,
             shortcut: 'F',
             run: () => locate(e.id),
           },
-          { group: 'Sahne', name: 'Sahne kurucu', icon: Grid2X2, run: () => openPanel('kit') },
+          { group: t('studio.group.scene'), name: t('studio.sceneKit'), icon: Grid2X2, run: () => openPanel('kit') },
           {
-            group: 'Sahne',
-            name: 'Model aktar',
+            group: t('studio.group.scene'),
+            name: t('studio.importModel'),
             tags: 'glb obj fbx',
             icon: FileBox,
             run: () => modelFile.current?.click(),
@@ -663,9 +668,9 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         )
         list.push(
           ...library.map((k) => ({
-            name: labels[k] + ' ekle',
+            name: t('studio.addSuffix', { name: t('kind.' + k, undefined, labels[k]) }),
             icon: icons[k],
-            group: 'Kütüphane',
+            group: t('studio.group.library'),
             run: () => add(k),
           })),
         )
@@ -673,19 +678,19 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
       list.push(
         ...p.entities.map((o) => ({
           name: o.name,
-          group: 'Nesneye git',
+          group: t('studio.group.goTo'),
           icon: icons[o.kind],
           run: () => locate(o.id),
         })),
       )
     }
     list.push(
-      ...templates.map(([t, name, tags]) => ({
-        name,
+      ...templates.map(([tpl, keyOrName, tags]) => ({
+        name: t(keyOrName, undefined, keyOrName),
         tags,
-        group: 'Şablon',
+        group: t('studio.group.template'),
         icon: PanelsTopLeft,
-        run: () => startTemplate(t),
+        run: () => startTemplate(tpl),
       })),
     )
     return list
@@ -718,7 +723,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             <ChevronDown />
           </button>
           <span
-            title={saved ? 'Bu tarayıcıda kaydedildi' : 'Yerel kayıt kullanılamıyor'}
+            title={saved ? t('studio.saved') : t('studio.saveUnavailable')}
             className="saved"
           >
             {saved ? <HardDrive /> : <X />}
@@ -726,59 +731,69 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
         </div>
         <div className="group center">
           <button
-            title="Geri al (Ctrl+Z)"
-            aria-label="Geri al"
+            title={t('studio.undo') + ' (Ctrl+Z)'}
+            aria-label={t('studio.undo')}
             disabled={!undo.current.length}
             onClick={() => travel(true)}
           >
             <Undo2 />
           </button>
           <button
-            title="Yinele (Ctrl+Y)"
-            aria-label="Yinele"
+            title={t('studio.redo') + ' (Ctrl+Y)'}
+            aria-label={t('studio.redo')}
             disabled={!redo.current.length}
             onClick={() => travel(false)}
           >
             <Redo2 />
           </button>
           <em />
-          <button className="play-btn" title="Oyna (F5)" onClick={run} aria-label="Oyna">
+          <button
+            className="play-btn"
+            title={t('studio.play') + ' (F5)'}
+            onClick={run}
+            aria-label={t('studio.play')}
+          >
             <Play fill="currentColor" />
-            <span>Oyna</span>
+            <span>{t('studio.play')}</span>
           </button>
         </div>
         <div className="group right">
+          <LanguagePicker compact />
           <button
             className="quick-open"
-            title="Hızlı erişim (Ctrl+K)"
-            aria-label="Hızlı erişim"
+            title={t('studio.quickFind') + ' (Ctrl+K)'}
+            aria-label={t('studio.quickFind')}
             aria-keyshortcuts="Control+k Meta+k"
             onClick={() => openPanel('find')}
           >
             <Search />
-            <span>Hızlı erişim</span>
+            <span>{t('studio.quickFind')}</span>
             <kbd>Ctrl K</kbd>
           </button>
           <button
             className="open-file"
-            title="Proje aç"
-            aria-label="Proje aç"
+            title={t('studio.openProject')}
+            aria-label={t('studio.openProject')}
             onClick={() => file.current?.click()}
           >
             <FolderOpen />
           </button>
           <button
-            title="Projeyi kaydet"
-            aria-label="Projeyi kaydet"
+            title={t('studio.saveProject')}
+            aria-label={t('studio.saveProject')}
             onClick={() => void download()}
           >
             <Save />
-            <span>Kaydet</span>
+            <span>{t('studio.save')}</span>
           </button>
           <em />
-          <button className="primary" aria-label="Dışa aktar" onClick={() => openPanel('export')}>
+          <button
+            className="primary"
+            aria-label={t('studio.export')}
+            onClick={() => openPanel('export')}
+          >
             <ArrowUpFromLine />
-            <span>Dışa aktar</span>
+            <span>{t('studio.export')}</span>
           </button>
         </div>
         <input
@@ -786,7 +801,7 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
           ref={file}
           type="file"
           accept=".poyproj"
-          aria-label="Proje dosyası"
+          aria-label={t('studio.projectFile')}
           onChange={async (ev) => {
             const f = ev.target.files?.[0]
             ev.target.value = ''
@@ -845,21 +860,21 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 <div className="panelhead">
                   <h2>
                     <Layers3 />
-                    Sahne
+                    {t('studio.scene')}
                   </h2>
                   <button
-                    title="Nesne ekle"
-                    aria-label="Nesne ekle"
+                    title={t('studio.addObject')}
+                    aria-label={t('studio.addObject')}
                     onClick={() => openPanel('add')}
                   >
                     <Plus />
                   </button>
                 </div>
-                <FilterField placeholder="Sahnede ara" value={search} update={filter} />
+                <FilterField placeholder={t('studio.searchScene')} value={search} update={filter} />
                 <button className="root" onClick={() => collapse(!collapsed)}>
                   {collapsed ? <ChevronRight /> : <ChevronDown />}
                   <Globe2 />
-                  Ana sahne<small>{p.entities.length}</small>
+                  {t('studio.mainScene')}<small>{p.entities.length}</small>
                 </button>
                 <div className="nodes">
                   {(!collapsed || search) &&
@@ -908,6 +923,10 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
             )}
             <Viewport
               previewHud={interfaceMode ? designer.board : null}
+              xrPreview={xrPreview}
+              cycleXrPreview={() =>
+                setXrPreview((m) => (m === 'off' ? 'vr' : m === 'vr' ? 'ar' : 'off'))
+              }
               instance={viewWorld}
               key={id}
               level={p}
@@ -961,6 +980,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 materialTab={() => openPanel('material')}
                 thumb={previews[e.kind]}
                 world={world}
+                xrPreview={xrPreview}
+                setXrPreview={setXrPreview}
                 terrain={world && landTab && p.land ? { brush, apply: applyBrush } : undefined}
                 openLand={() => {
                   toggle(true)
@@ -991,29 +1012,29 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   <div className="tabs">
                     <button
                       className="content-tab"
-                      aria-label="İçerik"
-                      title="İçerik tarayıcısı"
+                      aria-label={t('studio.contentBrowser')}
+                      title={t('studio.contentBrowser')}
                       aria-pressed={tab === 'content'}
                       onClick={() => setTab('content')}
                     >
                       <FolderOpen />
-                      <span>İçerik</span>
+                      <span>{t('studio.contentBrowser')}</span>
                     </button>
                     <button aria-pressed={tab === 'objects'} onClick={() => setTab('objects')}>
                       <Boxes />
-                      Nesneler
+                      {t('studio.objects')}
                     </button>
                     <button
-                      title="Sahne kurucu"
-                      aria-label="Sahne kurucu"
+                      title={t('studio.sceneKit')}
+                      aria-label={t('studio.sceneKit')}
                       onClick={() => openPanel('kit')}
                     >
                       <Grid2X2 />
-                      Kurucu
+                      {t('studio.sceneKit')}
                     </button>
                     <button aria-pressed={tab === 'templates'} onClick={() => setTab('templates')}>
                       <PanelsTopLeft />
-                      Hazır sahneler
+                      {t('studio.templates')}
                     </button>
                   </div>
                   <input
@@ -1188,15 +1209,15 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
               <div className="menu">
                 <button onClick={showProjects}>
                   <HardDrive />
-                  Projelerim
+                  {t('studio.myProjects')}
                 </button>
                 <button onClick={() => openPanel('name')}>
                   <Settings />
-                  Proje adını değiştir
+                  Rename project
                 </button>
                 <button onClick={showTemplates}>
                   <FilePlus2 />
-                  Yeni proje
+                  {t('studio.newProject')}
                 </button>
                 <button
                   onClick={() => {
@@ -1205,25 +1226,25 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                   }}
                 >
                   <FolderOpen />
-                  Proje aç
+                  {t('studio.openProject')}
                 </button>
                 <button onClick={() => void download()}>
                   <Download />
-                  Proje indir
+                  {t('studio.saveProject')}
                 </button>
                 <button onClick={() => window.open('?player', '_blank', 'noopener')}>
                   <Gamepad2 />
-                  Paket oynatıcı
+                  Poyraz Arcade
                 </button>
               </div>
             ) : (
               <div role="dialog" className="modal">
-                <button className="close" aria-label="Kapat" onClick={() => openPanel('')}>
+                <button className="close" aria-label="Close" onClick={() => openPanel('')}>
                   <X />
                 </button>
                 {panel === 'newScene' && (
                   <>
-                    <h2>Yeni proje</h2>
+                    <h2>{t('studio.newProject')}</h2>
                     <div className="scene-gallery">
                       <SceneCards query="" choose={startTemplate} />
                     </div>
@@ -1258,8 +1279,8 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                         >
                           <strong>{row.doc.level.name}</strong>
                           <small>
-                            {id === row.id ? 'Açık · ' : ''}
-                            {new Date(row.modified).toLocaleString('tr-TR')}
+                            {id === row.id ? 'Open · ' : ''}
+                            {new Date(row.modified).toLocaleString(locale)}
                           </small>
                         </button>
                         {row.id !== id && (
@@ -1320,18 +1341,18 @@ function Editor({ opened }: { opened: Awaited<ReturnType<typeof initial>> }) {
                 )}
                 {panel === 'export' && (
                   <>
-                    <h2>Oyun paketini oluştur</h2>
+                    <h2>Export Game Package</h2>
                     <p>{p.name}.poygame</p>
                     <p>
-                      Poyraz Arcade ile web, iOS ve Android’de çalıştırılacak oyun verilerini indir.
-                      Düzenlemeye devam etmek için proje dosyasını ayrıca kaydet.
+                      Download the playable package for Web, iOS, Android, and WebXR (AR/VR) in
+                      Poyraz Arcade. Save the .poyproj file separately to continue editing later.
                     </p>
                     <button className="primary" onClick={() => void download(true)}>
                       <Download />
-                      Paketi indir
+                      Download Package
                     </button>
                     <button onClick={() => window.open('?player', '_blank', 'noopener')}>
-                      Paket oynatıcıyı aç
+                      Open Poyraz Arcade
                     </button>
                   </>
                 )}

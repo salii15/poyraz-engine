@@ -1,8 +1,32 @@
 {
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "name": "three-game-platform",
+  "name": "poyraz-engine",
+  "description": "Open-source Three.js 3D & WebXR (AR/VR) game engine, visual studio, and cross-platform arcade player for Web, iOS, and Android.",
+  "license": "MIT",
+  "homepage": "https://github.com/salii15/poyraz-engine#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/salii15/poyraz-engine.git"
+  },
+  "bugs": {
+    "url": "https://github.com/salii15/poyraz-engine/issues"
+  },
+  "keywords": [
+    "game-engine",
+    "threejs",
+    "webxr",
+    "vr",
+    "ar",
+    "3d",
+    "visual-editor",
+    "typescript",
+    "pbr",
+    "open-world",
+    "i18n",
+    "capacitor"
+  ],
   "packageManager": "pnpm@10.4.1",
   "engines": {
     "node": ">=24"

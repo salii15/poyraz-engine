@@ -32,6 +32,8 @@ import {
 import { GraphicsPanel } from './graphicsPanel'
 import { LightPanel } from './lightPanel'
 import { MaterialEditor } from './material'
+import { XRPanel } from './xrPanel'
+import type { XRPreviewMode } from '@platform/engine/xr'
 import { round } from './viewport'
 
 function Num({
@@ -109,6 +111,8 @@ type Props = {
   prefabTools: React.ReactNode
   playing: boolean
   terrain?: LandTools
+  xrPreview?: XRPreviewMode
+  setXrPreview?: (mode: XRPreviewMode) => void
   openLand: () => void
   instance: { current: import('@platform/runtime/world').World | null }
   level: Level
@@ -453,6 +457,8 @@ export function Inspector({
   playing,
   instance,
   terrain,
+  xrPreview,
+  setXrPreview,
   openLand,
   level,
   e,
@@ -491,15 +497,15 @@ export function Inspector({
     <aside className="inspector panel">
       <div className={'tabs' + (level.land ? ' land-tabs' : '')}>
         <button aria-pressed={!world} onClick={() => toggle(false)}>
-          <SlidersHorizontal /> Özellikler
+          <SlidersHorizontal /> Properties
         </button>
         <button aria-pressed={world && !terrain} onClick={() => toggle(true)}>
-          <Globe2 /> Dünya
+          <Globe2 /> World &amp; XR
         </button>
         {level.land && (
           <button aria-pressed={!!terrain} onClick={openLand}>
             <Mountain />
-            Arazi
+            Terrain
           </button>
         )}
       </div>
@@ -633,25 +639,31 @@ export function Inspector({
               ))}
             </section>
           )}
+          <XRPanel
+            level={level}
+            edit={edit}
+            previewMode={xrPreview}
+            setPreviewMode={setXrPreview}
+          />
           <section>
             <h3>
-              <Settings2 /> Oyun ayarları
+              <Settings2 /> Game Settings
             </h3>
-            {range('goal', 'Hedef puan', 0, 999, 1)}
-            {range('speed', 'Oyuncu hızı', 1, 12, 0.5)}
+            {range('goal', 'Target score', 0, 999, 1)}
+            {range('speed', 'Player speed', 1, 12, 0.5)}
             <label className="prop">
-              <span>Yerçekimi</span>
+              <span>Gravity</span>
               <Num
-                label="Yerçekimi"
+                label="Gravity"
                 min={1}
                 max={40}
                 value={level.gravity ?? (level.vehicle ? 9.81 : 18)}
                 set={(gravity) => edit({ ...level, gravity })}
               />
             </label>
-            <p>Hedef puanı topla, ardından bitiş kuralı olan bir nesneye ulaş.</p>
+            <p>Collect the target score, then reach an object with the finish rule.</p>
             <p>
-              Görünür sahnedeki toplam puan{' '}
+              Total points in visible scene:{' '}
               <strong>
                 {level.entities.reduce(
                   (n, o) => n + (o.visible && o.rule === 'collect' ? o.points : 0),

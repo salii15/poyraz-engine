@@ -1,9 +1,13 @@
 {
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "name": "@platform/engine",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./i18n": "./src/i18n.ts",
+    "./xr": "./src/xr.ts"
+  },
   "peerDependencies": {
     "three": "0.187.0"
   }

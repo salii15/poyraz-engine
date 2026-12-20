@@ -3,36 +3,37 @@ import { rigSchema } from './rigConfig.ts'
 import { climateSchema } from './climate.ts'
 import { landSchema, landLimit } from './land.ts'
 import { graphicsSchema } from './graphics.ts'
+import { xrSchema } from './xr.ts'
 import { baked } from './lighting.ts'
 import { widgetsSchema } from './widgets.ts'
 import { graph } from './graph.ts'
 import { z } from 'zod'
 
 export const labels = {
-  model: '3B model',
-  hero: 'Gezgin',
-  crystal: 'Kristal',
-  pine: 'Çam ağacı',
-  rock: 'Kaya',
-  gate: 'Geçit',
-  chest: 'Sandık',
-  mushroom: 'Mantar',
-  fence: 'Çit',
-  crate: 'Kasa',
-  pillar: 'Sütun',
-  bush: 'Çalı',
-  spike: 'Diken',
+  model: '3D Model',
+  hero: 'Explorer',
+  crystal: 'Crystal',
+  pine: 'Pine Tree',
+  rock: 'Rock',
+  gate: 'Gate',
+  chest: 'Chest',
+  mushroom: 'Mushroom',
+  fence: 'Fence',
+  crate: 'Crate',
+  pillar: 'Pillar',
+  bush: 'Bush',
+  spike: 'Spike',
 }
 export const rules = {
-  none: 'Etkileşim yok',
-  block: 'Yolu kapat',
-  collect: 'Puan ekle ve kaldır',
-  finish: 'Hedefe ulaşınca kazan',
-  hurt: 'Oyunu kaybet',
-  speed: 'Hızlandır ve kaldır',
+  none: 'No interaction',
+  block: 'Block path',
+  collect: 'Add points & collect',
+  finish: 'Win when reached',
+  hurt: 'Lose game',
+  speed: 'Speed boost & collect',
 }
-export const themes = { forest: 'Zümrüt vadi', desert: 'Kızıl kanyon', snow: 'Buz diyarı' }
-export const lights = { day: 'Gündüz', sunset: 'Gün batımı', night: 'Ay ışığı' }
+export const themes = { forest: 'Emerald Valley', desert: 'Crimson Canyon', snow: 'Frost Peaks' }
+export const lights = { day: 'Daylight', sunset: 'Sunset', night: 'Moonlight' }
 export type Kind = keyof typeof labels
 export type Rule = keyof typeof rules
 function keys<T extends object>(record: T) {
@@ -127,11 +128,11 @@ const bitmap = z.strictObject({
 })
 export type Bitmap = z.infer<typeof bitmap>
 export const shaders = {
-  standard: 'Standart PBR',
-  concrete: 'Beton',
-  brushed: 'Fırçalı çelik',
-  basalt: 'Bazalt',
-  asphalt: 'Islak asfalt',
+  standard: 'Standard PBR',
+  concrete: 'Concrete',
+  brushed: 'Brushed Steel',
+  basalt: 'Basalt',
+  asphalt: 'Wet Asphalt',
 }
 const surfaceSchema = z.strictObject({
   metalness: fraction,
@@ -153,17 +154,17 @@ const surfaceSchema = z.strictObject({
 })
 export type Surface = z.infer<typeof surfaceSchema>
 export const lodOptions = {
-  auto: 'Otomatik',
-  full: 'LOD 0 · Tam',
-  medium: 'LOD 1 · Orta',
-  low: 'LOD 2 · Düşük',
+  auto: 'Automatic',
+  full: 'LOD 0 · Full',
+  medium: 'LOD 1 · Medium',
+  low: 'LOD 2 · Low',
 }
 export const shadowOptions = {
-  auto: 'Otomatik',
-  full: 'Asıl model',
-  box: 'Kutu vekili',
-  oval: 'Oval vekil',
-  off: 'Kapalı',
+  auto: 'Automatic',
+  full: 'Original mesh',
+  box: 'Box proxy',
+  oval: 'Oval proxy',
+  off: 'Off',
 }
 const assetId = z.string().regex(/^[a-z0-9-]{1,48}$/)
 const entity = z.strictObject({
@@ -222,6 +223,7 @@ const level = z
       })
       .optional(),
     graphics: graphicsSchema.optional(),
+    xr: xrSchema.optional(),
     panorama: z
       .strictObject({
         name: z.string().max(96),

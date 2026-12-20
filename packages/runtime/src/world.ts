@@ -6,7 +6,15 @@ import { conditions } from './climate'
 import type { Meter } from './widgets'
 import { Weather } from './weather'
 import * as T from 'three'
-import { releaseTree, type Actions, type GameContext, type GameModule } from '@platform/engine'
+import {
+  releaseTree,
+  type Actions,
+  type GameContext,
+  type GameModule,
+  type XRLocomotionFrame,
+  type XRManager,
+} from '@platform/engine'
+import { defaultXR } from './xr.ts'
 import type { Entity, Level } from './format'
 import { asset, environment } from './art'
 import { surface, reflectionMap } from './material'
@@ -69,9 +77,10 @@ export class World implements GameModule {
   landscape?: Landscape
   private coast?: ReturnType<typeof createCoast>
   private renderer!: T.WebGLRenderer
+  private xr?: XRManager
   private perspective = new T.PerspectiveCamera(59, 1, 0.08, 600)
   get camera() {
-    return this.coast || this.landscape ? this.perspective : this.ortho
+    return this.xr?.isPresenting || this.coast || this.landscape ? this.perspective : this.ortho
   }
   private ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 140)
   readonly bindings: Record<string, string>
@@ -165,6 +174,8 @@ export class World implements GameModule {
     if (ctx.signal.aborted) return
     this.scene = ctx.scene
     this.renderer = ctx.renderer
+    this.xr = ctx.xr
+    this.xr.configure(this.level.xr ?? defaultXR)
     this.sun.position.set(-7, 13, 6)
     this.sun.castShadow = true
     this.sun.shadow.camera.layers.enable(1)
@@ -189,6 +200,7 @@ export class World implements GameModule {
   sync(p: Level, selected: string) {
     this.level = p
     this.selected = selected
+    this.xr?.configure(p.xr ?? defaultXR)
     if (!this.scene) return
     this.shaders.clear()
     this.radiance.restore(this.scene)
@@ -792,6 +804,22 @@ export class World implements GameModule {
         cam.position.set(x + 0.85, 2.32 + portrait * 0.62, z + 4.15 + portrait * 1.65)
         cam.lookAt(x + 0.65 + portrait * 0.32, 1.55 - portrait * 0.35, z - 3)
       }
+    } else if (this.xr?.isPresenting) {
+      const cam = this.perspective
+      const xrCfg = this.level.xr ?? defaultXR
+      cam.fov = 72
+      cam.aspect = this.aspect
+      cam.updateProjectionMatrix()
+      const rig = this.xr.rig
+      const anchor = this.xr.currentState.anchored ? this.xr.anchor : null
+      const baseX = anchor ? anchor.x : this.editing ? this.view.x : hero.x
+      const baseZ = anchor ? anchor.z : this.editing ? this.view.z : hero.z
+      const baseY = anchor ? anchor.y : xrCfg.eyeHeight * (1 - xrCfg.worldScale)
+      rig.position.set(baseX, Math.max(0, baseY), baseZ + (this.xr.activeMode === 'ar' ? 2.2 : 1.5))
+      rig.rotation.y = this.view.yaw
+      if (this.xr.activeMode === 'ar' && xrCfg.arPassthrough) {
+        this.scene.background = null
+      }
     } else {
       const cam = this.ortho
       const half =
@@ -880,6 +908,16 @@ export class World implements GameModule {
   ground(ray: T.Raycaster, y = 0) {
     if (this.landscape) return this.landscape.hit(ray)
     return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), -y), new T.Vector3())
+  }
+  onXRInput(motion: XRLocomotionFrame, _dt: number) {
+    if (this.editing) return
+    if (motion.turnDelta !== 0) this.view.yaw += motion.turnDelta
+    if (motion.jump) this.round.jump()
+    if (motion.teleportTarget) {
+      this.target = motion.teleportTarget.clone()
+      return
+    }
+    this.stick = { x: motion.moveX, z: motion.moveZ }
   }
   pause() {
     this.pitch = this.rudder = 0

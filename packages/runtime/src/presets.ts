@@ -5,6 +5,7 @@ import { rigDefaults, type RigKind } from './rigConfig.ts'
 import { climateDefault } from './climate.ts'
 import { alpineLook, landSchema, trail } from './land.ts'
 import { defaultGraphics } from './graphics.ts'
+import { vrRoomScaleXR } from './xr.ts'
 import { labels, type Kind, type Level, type Entity, type Rule } from './format.ts'
 import { standard, type CarrierConfig } from './carrier/config.ts'
 export function carrierLevel(config: CarrierConfig = standard): Level {
@@ -287,4 +288,53 @@ export function landscapePreset(id: keyof typeof landscapes): Level {
     ]
   }
   return p
+}
+
+export function spatialLab(): Level {
+  const level = preset('forest', true)
+  level.name = 'Spatial XR Lab'
+  level.theme = 'forest'
+  level.light = 'day'
+  level.goal = 4
+  level.speed = 6
+  level.xr = {
+    ...vrRoomScaleXR,
+    enabled: true,
+    vr: true,
+    ar: true,
+    worldScale: 0.35,
+    arPassthrough: true,
+    arHitTest: true,
+    handTracking: true,
+    locomotion: 'both',
+  }
+  level.hud = {
+    right: false,
+    score: true,
+    tips: true,
+    accent: '#58efcb',
+    scale: 1,
+    hint: 'Explore in VR or place on a tabletop in AR',
+  }
+  const add = (kind: Kind, x: number, z: number, y = 0, scale = 1, color?: string) => {
+    const e = make(kind, x, z, 'xr-' + level.entities.length)
+    e.y = y
+    e.scale = scale
+    if (color) e.color = color
+    level.entities.push(e)
+  }
+  add('gate', 0, -5.5, 0, 1.35, '#58efcb')
+  add('crystal', -2.6, -1.2, 0.4, 1.15, '#58efcb')
+  add('crystal', 2.6, -1.2, 0.4, 1.15, '#a78bfa')
+  add('crystal', -1.8, -3.6, 0.6, 1.15, '#38bdf8')
+  add('crystal', 1.8, -3.6, 0.6, 1.15, '#f472b6')
+  add('pillar', -4.2, -4.5, 0, 1.2)
+  add('pillar', 4.2, -4.5, 0, 1.2)
+  add('pillar', -4.2, 1.5, 0, 1.0)
+  add('pillar', 4.2, 1.5, 0, 1.0)
+  add('pine', -6, -2.5, 0, 1.1)
+  add('pine', 6, -2.5, 0, 1.1)
+  add('rock', -5.4, 2.6, 0, 0.9)
+  add('rock', 5.4, 2.6, 0, 0.9)
+  return level
 }

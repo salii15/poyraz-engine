@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation & Getting Started
+    url: https://github.com/salii15/poyraz-engine#documentation
+    about: Browse architecture guides, WebXR setup, and usage examples.
+  - name: Roadmap
+    url: https://github.com/salii15/poyraz-engine/blob/main/ROADMAP.md
+    about: Check upcoming milestones and planned features.

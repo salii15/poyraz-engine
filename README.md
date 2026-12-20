@@ -1,293 +1,293 @@
-# Poyraz Arcade · Three.js oyun platformu
+<div align="center">
 
-**Poyraz Studio** ile oyun tasarlayın. **Poyraz Engine** aynı paketi web, iOS ve Android üzerinde çalıştırır. Oyunları açmak ve cihazda saklamak için **Poyraz Arcade** kullanın.
+# Poyraz Engine
 
-**Aşama 69–72** · [Prefablar, Blueprint sınıfları ve bağlı sahneler](docs/prefablar.md)
+**Open-source 3D & WebXR (AR/VR) game engine, visual studio, and cross-platform arcade player built on Three.js and TypeScript.**
 
-**Aşama 65–68** · [İçerik tarayıcısı, projeler arası paylaşım ve editör sekmeleri](docs/icerik-tarayicisi.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/salii15/poyraz-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/salii15/poyraz-engine/actions/workflows/ci.yml)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
+[![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=three.js&logoColor=white)](https://threejs.org/)
+[![WebXR](https://img.shields.io/badge/WebXR-AR%20%26%20VR-58efcb)](docs/xr-ar-vr.md)
+[![i18n](https://img.shields.io/badge/i18n-EN%20%7C%20TR%20%7C%20ES%20%7C%20DE%20%7C%20FR%20%7C%20JA-a78bfa)](docs/internationalization.md)
 
-**Aşama 61–64** · [Panelleri taşıma, boyutlandırma ve çalışma düzenlerini kaydetme](docs/calisma-duzenleri.md)
+**Read in other languages:** **English (Default)** · [Türkçe](docs/i18n/README.tr.md) · [Español](docs/i18n/README.es.md)
 
-**Aşama 58–60** · [Studio kullanımı ve kısayollar](docs/studio-kullanim.md) · [Sahne kütüphanesi](docs/studio-sahneler.jpg)
-
-**Aşama 54–57** · [Güverte editörü ve iniş eğitimi](docs/poyraz-07.md) · [Studio projesi](examples/Poyraz-07.poyproj) · [Arcade paketi](examples/Poyraz-07.poygame)
-
-![Poyraz 07 düzenleyicisi](docs/guverte-studio.jpg)
-
-**Aşama 50–53** · [Poyraz 07 uçuş demosu, kontroller ve görsel hedef analizi](docs/poyraz-07.md) · [Yerel sunucuda oyna](http://localhost:5173/?carrier) · [Ekonomik profil](http://localhost:5173/?carrier&eco)
-
-![Poyraz 07 uçuş güvertesi](docs/poyraz07-guverte.jpg)
-
-**Aşama 45–49** · [İkonlar, HUD, sahne kurucu, gemi, hava ve ses](docs/fener-bogazi.md) · [Fener Boğazı projesi](examples/Fener-Bogazi.poyproj) · [Oyun paketi](examples/Fener-Bogazi.poygame)
-
-![Fener Boğazı’nda fırtına](docs/firtina.png)
-
-**Aşama 40–44** · [Dinamik hava, doğa ve araç simülasyonu](docs/hava-ve-araclar.md) · [Dağ Sürüşü](examples/Dag-Surusu.poygame) · [Uçuş Okulu](examples/Ucus-Okulu.poygame) · [Açık Deniz](examples/Acik-Deniz.poygame)
-
-![Dağ Sürüşü parkurunda yağmur ve ıslak asfalt](docs/yagmurlu-surus.png)
-
-**Aşama 34–39** · [Sürükle bırak arayüz, Blueprint bağlantıları ve erozyon](docs/ui-ve-erozyon.md) · [Kuzey Sırtı projesi](examples/Kuzey-Sirti.poyproj) · [Oyun paketi](examples/Kuzey-Sirti.poygame)
-
-![Poyraz Studio arayüz tasarımcısı](docs/kuzey-tasarim.png)
-
-**Aşama 28–33** · [Heightmap, spline, mağara ve Studio modları](docs/dunya-tasarimi.md) · [Kaya Vadisi projesi](examples/Kaya-Vadisi.poyproj) · [Oyun paketi](examples/Kaya-Vadisi.poygame)
-
-![Poyraz Studio içinde Nehir Vadisi](docs/nehir-vadisi.png)
-
-**Aşama 23–27** · [Arazi atölyesi, PBR boyama ve otomatik dağıtım](docs/arazi.md) · [Çam Geçidi projesi](examples/Cam-Gecidi.poyproj) · [Oyun paketi](examples/Cam-Gecidi.poygame)
-
-![Arazi düzenleme ve mini harita](docs/arazi.png)
-
-**Aşama 19–22** · [HDRI, SSAO, SSR, volumetrik sis, CSM ve mobil profiller](docs/grafikler.md) · [Sinematik Kıyı projesi](examples/Sinematik-Kiyi.poyproj) · [Oyun paketi](examples/Sinematik-Kiyi.poygame)
-
-![Sinematik Kıyı, web oynatıcısından](docs/sinematik-kiyi.png)
-
-**Aşama 16–18** · [PBR, shader, LOD, gölge vekili ve lightmap rehberi](docs/render.md) · [Çelik Vadisi projesi](examples/Celik-Vadisi.poyproj) · [Oyun paketi](examples/Celik-Vadisi.poygame)
-
-![Kıyı sahnesinde asfalt ve bazalt](docs/kiyi-pbr.png)
-
-**Aşama 11–15** · [Karakterler, Blueprint, kıyı ve sürüş](docs/karakter.md) · [Kıyı Tatbikatı projesi](examples/Kiyi-Tatbikati.poyproj) · [Oyun paketi](examples/Kiyi-Tatbikati.poygame)
-
-![Kıyı Tatbikatı](docs/kiyi.png)
-
-**Aşama 10** · [Görsel olay akışları, fizik, modeller ve materyaller](docs/mekanikler.md) · [Sıçrama Vadisi projesi](examples/Sicrama-Vadisi.poyproj) · [Oyun paketi](examples/Sicrama-Vadisi.poygame)
-
-![Olay akışı](docs/blueprint.png)
-
-**Aşama 05** · [Kodsuz editör ve oynatıcı rehberi](docs/studio.md) · [Örnek proje ve paketler](examples)
-
-Node.js 24+ ve pnpm 10.4.1 ile kök dizinde `pnpm install --frozen-lockfile`, ardından `pnpm dev` çalıştırın. Kök adres editörü, `/?player` Poyraz Arcade'i, `/?land` Çam Geçidi'ni, `/?cinema` Sinematik Kıyı'yı, `/?demo` Fener Adası sahnesini sunar.
-
-![Studio](docs/studio.png)
-
-**Aşama 01 · Motor temeli** — [Kurulum ve teknik rehber](docs/gelistirme.md) · [Masaüstü](docs/masaustu.png) · [Dikey telefon](docs/telefon.png) · [Yatay telefon](docs/yatay.png)
-
-İlk aşamanın teknik kaydı ve aşağıdaki ürün planı, henüz uygulanmamış hedefleri de kapsar.
+</div>
 
 ---
 
-Ürün ve teknik mimari planı · 18 Aralık 2026 · Taslak 0.1
+## Project Vision & Goals
 
-## 1. Tek kütüphane, her cihazda devam
+Modern 3D and spatial (AR/VR) game development still suffers from heavy multi-gigabyte editor installs, platform lock-in, and fragmented deployment pipelines. **Poyraz Engine** was created with a clear open-source mission:
 
-Oyuncu masaüstünde bir bölümü bitirir. Telefonda aynı hesaba girince ana ekranda oyunun kapağını, ulaştığı bölümü ve “Devam et” düğmesini görür.
-
-Tarayıcı (4. bölüm bitti) → Bulut (Kayıt onaylandı) → Telefon (Eksik içerik iner) → Devam et (5. bölüm açılır)
-
-### Oyuncunun gördüğü sistem
-
-**Keşfet**  
-Web adresi ile iOS ve Android uygulamaları aynı kataloğu gösterir. Her oyunun paylaşılabilir bir bağlantısı, boyutu, yaş bilgisi ve çevrimdışı oynama durumu vardır.
-
-**Oyna**  
-İlk oynanabilir bölüm için gereken dosyalar yüklenir. Oyuncu kalan dosyaların tamamını isterse “Çevrimdışı indir” ile cihaza alır.
-
-**Kütüphanem**  
-Hesap, favoriler ve son ilerleme cihazlar arasında taşınır. “Bu cihazda” bölümü yalnızca yerel indirmeleri ve kullanılan alanı gösterir.
-
-**Devam et**  
-İlerleme önce cihaza kaydedilir. Sunucu onayından sonra diğer cihazlar bu noktayı görebilir. Çevrimdışı ilerleme, bağlantı geri gelene kadar bekler.
-
-### İlk sürümde neyi kanıtlıyoruz?
-
-**İki farklı oyun**  
-Önce kısa bölümlü bir 3B bulmaca, ardından yatay ekranda oynanan bir sürüş oyunu. Birincisi kayıt ve indirmeyi, ikincisi sürekli kontrolü ve performansı sınar.
-
-**Ürün sınırı**  
-İlk oyunları kendi ekibimiz üretir. Tek oyunculu, ücretsiz pilotta hesap isteğe bağlıdır. Gerçek zamanlı çok oyunculu mod, ödeme ve dış geliştirici yayını sonraki kararlar arasındadır.
-
-**Başarı ölçütü**  
-Oyuncu bilgisayardan telefona, ardından tekrar bilgisayara geçtiğinde son eşitlenmiş kontrol noktasından ilerleyebilir. Bir oyunu cihazdan kaldırdığında kaydı korunur.
-
-
-## 2. Oyun, motor ve platform
-
-Three.js görüntüleme katmanını sağlar. Kendi motorumuz tüm oyunların ortak işlerini üstlenir. Platform, hangi oyunun ve hangi kaydın açılacağını belirler.
-
-- **Cihazlar** — Masaüstü ve mobil web  /  iOS  /  Android
-- **Platform** — Katalog  ·  oturum  ·  indirme  ·  kayıt  ·  cihaz bağlantıları
-- **Oyun modülleri** — Bulmaca  /  Sürüş  /  Yeni oyunlar
-- **Ortak motor** — Oyun döngüsü  ·  girdi  ·  ses  ·  sahne  ·  kaynak yönetimi
-- **Three.js** — WebGL 2  ·  kamera  ·  materyal  ·  animasyon  ·  modeller
-
-### Önerilen teknoloji seçimi
-
-**Ortak proje**  
-TypeScript ve pnpm workspaces ile tek depo. React ve Vite ile katalog ve menüler. Oyun döngüsü React dışında çalışır. Her oyun ayrı bir modüldür.
-
-**Web ve mobil**  
-Web için kurulabilir PWA, mağazalar için Capacitor tabanlı uygulama öneriyorum. Depolama, geri tuşu ve arka plana geçiş cihaz katmanında yönetilir. [6, 8]
-
-**Sunucu**  
-Başlangıçta tek Node.js / Fastify servisi, yönetilen kimlik hizmeti ve PostgreSQL. Hesap, katalog, favoriler ve kayıtlar API üzerinden yönetilir. Büyük dosyaları CDN sunar.
-
-**Yönetim**  
-İlk katalog sürüm kontrollü bir dosyadan üretilir. Yayın süreci dosyaları doğrular, uyumlu istemcileri belirler ve sorunlu bir sürümü dağıtımdan çekebilir.
-
-**Temel ayrım**  
-Motor çevrimdışı çalışabilmeli. Bir oyun, platformun sağladığı arayüzlerden kendi kaydına ve dosyalarına ulaşır. Giriş belirteçleri, cihaz izinleri ve diğer oyunların kayıtları oyun koduna verilmez.
-
-
-## 3. Bir oyun nasıl üretilecek?
-
-Yeni bir oyun için hazır proje şablonu, örnek sahne, giriş eşlemeleri ve kayıt testleri sağlanır. Geliştirici oyun kurallarına, görsel dünyaya ve bölümlere odaklanır.
-
-Şablon (Oyun kimliği) → Geliştirme (Sahne ve kurallar) → Doğrulama (Test ve paket) → Katalog (Uyumlu sürüm)
-
-### Motorun ilk sürümü
-
-**Oyun döngüsü**  
-Aynı anda tek oyun çalışır. Simülasyon sabit zaman adımıyla ilerler. Arka planda döngü ve ses durur. Dönüşte zamanlayıcı sıfırlanır.
-
-**Girdi**  
-Oyun “dön”, “gaz ver”, “seç” gibi eylemleri dinler. Her oyun dokunma, fare ve klavye eşlemelerini tanımlar. Ekran oranı, yön değişimi ve güvenli alanlar ortak katmanda yönetilir.
-
-**Görüntü ve ses**  
-WebGL 2 desteği açılışta sınanır. Cihaza göre çözünürlük, gölge ve efekt kalitesi ayarlanır. GLB modelleri ve sesler ihtiyaç anında yüklenir. Ortak fizik modülü ikinci oyunla değerlendirilir. [4]
-
-**Kaynak ömrü**  
-Oyundan çıkınca olay dinleyicileri ve sesler kapatılır. Artık kullanılmayan geometri, doku ve materyaller GPU belleğinden silinir. [5]
-
-### Her oyunun uyguladığı arayüz
-
-**Başlatma**  
-load(ctx) gerekli kaynakları alır. start(save) yeni oyunu veya doğrulanmış kaydı açar. ctx yalnızca o oyun için tanımlı işlevleri içerir.
-
-**Oynanış**  
-update(dt, actions) kuralları ilerletir. render(alpha) sahneyi çizer. pause() ve resume() duraklatmayı yönetir.
-
-**Kayıt ve çıkış**  
-snapshot() küçük bir veri nesnesi döndürür. migrate(save) eski kaydı dönüştürür. dispose() oyunun kaynaklarını bırakır.
-
-**Motorun sınırını ikinci oyun belirler**  
-İlk oyunla ortak döngüyü ve kayıt akışını kurarız. İkinci oyun eklenirken tekrar eden kodu motora taşırız. Görsel editörü ve kapsamlı fizik sistemini ihtiyaç ortaya çıkana kadar erteleriz.
-
-
-## 4. Oyunlar tek tek nasıl indirilir?
-
-Her oyun sürümü için bir paket tanımı hazırlanır. Platform cihazı kontrol eder ve inecek dosyaların toplam boyutunu gösterir.
-
-### Aynı katalog, iki teslim yöntemi
-
-**Web**  
-Oyun kodu ve ilk bölüm gerektiğinde yüklenir. Çevrimdışı kullanım için Service Worker, platformu ve seçilen oyunu Cache API ile saklar. Kayıtlar IndexedDB içinde tutulur. [7, 8]
-
-**iOS ve Android**  
-Pilot oyunların mantığı ve ortak motor mağaza paketinde gelir. Modeller, sesler ve bölüm verileri oyun seçilince uygulamanın özel alanına iner. Mobilde yeni oyun kodu için mağaza güncellemesi planlanır.
-
-**Boyut ve büyüme**  
-Her sürümde yeni oyun kodunun uygulamaya kaç MB eklediğini ölçeriz. Katalog büyürken HTML5 mini oyun dağıtımını mağaza koşullarıyla yeniden değerlendiririz. [1, 2, 3]
-
-### Örnek paket tanımı
-
-**Kimlik ve uyum**  
-gameId, gameVersion, minRuntime, saveSchema, desteklenen kontroller, ekran yönü, yaş bilgisi ve çevrimdışı oynanabilirlik.
-
-**Dosya listesi**  
-Her dosya için sürümlü adres, bayt boyutu, SHA-256 özeti ve ait olduğu grup tanımlanır. Gruplar başlangıç içeriği, sonraki bölümler ve isteğe bağlı yüksek kaliteli dosyalardır.
-
-1  Kontrol (Sürüm ve alan) → 2  İndir (Geçici alana) → 3  Doğrula (Boyut ve özet) → 4  Etkinleştir (Tek işlemle)
-
-**Kesinti ve hata**  
-İndirme yarıda kalırsa doğrulanmış dosyalar korunur. Yeni paket tamamlanana kadar eski sürüm açılır. Yetersiz alanda oyuncu hangi oyunu kaldıracağına karar verir.
-
-**Web depolaması için sınır**  
-Tarayıcı verileri kota veya temizlik nedeniyle silinebilir. “Çevrimdışı hazır” işaretini dosyaları kontrol ettikten sonra gösteririz. Hesapsız ve henüz eşitlenmemiş kayıtlar bu durumda kaybolabilir. [7]
-
-
-## 5. Kayıt kaybını nasıl önleriz?
-
-İlk sürümde oyunlar son güvenli kontrol noktasına döner. Bulmacada hamle dizisini, sürüşte son kontrol kapısını ve kalan süreyi saklayabiliriz. Kayıt ayrıntısını her oyun tanımlar.
-
-Oyun (Kontrol noktası) → Cihaz (Yerel kayıt) → Sunucu (Sürüm denetimi) → Diğer cihaz (Devam et)
-
-### Hesap ve eşitleme kuralları
-
-**Misafir oyuncu**  
-Giriş yapmadan oynar. Cihazlar arası geçiş için hesap açar veya giriş yapar. Yerel ilerlemeyi hesaba aktarırken mevcut bulut kaydını görür ve gerekirse iki kayıttan birini seçer.
-
-**Yerel kayıt**  
-Her kontrol noktasında kayıt ve gönderim kuyruğu aynı yerel işlemde güncellenir. Bağlantı varsa hemen yüklenir. Arka plana geçişte ek kayıt denenir. Çıkış olayına tek başına güvenilmez.
-
-**Bulut kaydı**  
-Anahtar kullanıcı, oyun ve kayıt yuvasından oluşur. Sunucu hesabı oturumdan alır. İstemci son bildiği revizyonu, benzersiz işlem kimliğini, kayıt şemasını ve oyun verisini gönderir.
-
-**Sürüm denetimi**  
-Beklenen revizyon doğruysa sunucu atomik olarak yeni revizyonu yazar. Aynı istek tekrarlanırsa önceki sonuç döner. Yeni cihaz oyunu açmadan önce son onaylı kaydı kontrol eder.
-
-**Çevrimdışı oyun**  
-“Bu cihazda kaydedildi” ve “Buluta kaydedildi” ayrı durumlardır. İnternet gelince kuyruk sırayla gönderilir. Oturum değişirse bekleyen kayıt başka hesaba gönderilmez.
-
-**Eski oyun sürümü**  
-Yeni şema eski istemcide açılamıyorsa güncelleme istenir. Kayıt dönüşümü bir kopyada denenir. Başarısızlıkta eski kayıt saklanır ve boş kayıtla üzerine yazılmaz.
-
-**Örnek çakışma  /  İki cihaz da 12. kayıttan başladı**  
-Oyuncu çevrimdışı telefonunda 6. bölüme gelir. Bilgisayarda 5. bölümde farklı ödüller kazanıp 13. kaydı oluşturur. Telefon bağlanınca otomatik yazma durur. Oyuncu iki özeti görür, birini seçer. Diğer kayıt kurtarma için saklanır.
-
-
-## 6. İlk çalışan sürüme giden yol
-
-Her aşama bir demoyla biter. İlk cihaz testinden sonra ekip kapasitesine, ölçümlere ve oyunların içerik ihtiyacına göre takvim çıkarılır.
-
-### Geliştirme sırası ve kabul ölçütleri
-
-**01   Cihaz testi**  
-Aynı Three.js sahnesini web, iOS ve Android’de çalıştır. Gerçek cihazda dokunma, ses, yerel model yükleme ve arka plandan dönüşü doğrula. iOS için macOS ve Xcode hazırla. [9]
-
-**02   İlk oyun**  
-Katalogdan küçük bir 3B bulmacayı aç. Birkaç hamle yap, uygulamayı kapat ve geri dön. Uçak modunda önceden indirilen bölüm aynı hamlelerle açılmalı.
-
-**03   Hesap**  
-Webde başla, telefonda devam et, tekrar webde aç. İnternet kesintisi, yinelenen istek, farklı hesap, eski kayıt ve iki cihazın çakışması otomatik testlere girsin.
-
-**04   İkinci oyun**  
-Sürüş oyununu aynı şablonla ekle. İndirmeyi kesip sürdür, eski pakete dön ve bir oyunu kaldır. Diğer oyun ve iki kayıt da korunmalı.
-
-**05   Pilot**  
-Web, iOS ve Android’de kapalı pilot başlat. Kullanıcılarla kayıt, indirme ve erişilebilirliği test et. Mağaza inceleme paketini hazırla.
-
-### Pilot için önerilen ölçüm hedefleri
-
-**Akıcılık**  
-Orta sınıf telefonda 15 dakika boyunca karelerin %95’i 33,3 ms içinde çizilsin. On oyun değişiminde kaynak sayısı sürekli artmamalı.
-
-**Açılış**  
-Bulmacanın ilk indirmesi en fazla 5 MB olsun. 10 Mbps bağlantıda ilk açılış için 8 saniye, indirilen oyunu açmak için 3 saniye hedefle.
-
-**Güvenilirlik**  
-İyi bağlantıda ikinci cihaz son onaylı kaydı 5 saniye içinde göstersin. Çakışma ve kesinti senaryolarında sessiz veri kaybı sıfır olmalı.
-
-**Test matrisi**  
-En az bir eski ve bir yeni iPhone, giriş ve orta seviye Android telefonlar, masaüstünde Chrome, Edge, Safari ve Firefox. Bunlar pilot hedefleri. Desteklenecek en düşük sürümler ölçümle belirlenecek.
-
-
-## 7. Mağazaya çıkmadan önce
-
-İlk dağıtım modeli, ekibin ürettiği ve uygulamayla birlikte gönderilen oyun kodunu esas alır. Mağaza kabulü incelemeye bağlıdır. Yeni bir dağıtım modeli için kurallar tekrar kontrol edilir.
-
-### Yayın kontrol listesi
-
-**Apple**  
-4.2 kapsamında cihazda çalışan indirme yöneticisi, çevrimdışı kütüphane ve kayıt kurtarma işlevlerini göster. İlk açılışta gerekli ek indirme varsa boyutu bildir ve oyuncudan onay al. Kod güncellemelerinde 2.5.2’yi gözet. [1]
-
-**Uzaktan oyun**  
-Apple 4.7, HTML5 ve JavaScript mini oyunlarını koşullarla kapsar. Bu modele geçmeden katalog ve evrensel bağlantıları, yaş denetimini, içerik bildirme, filtreleme ve engellemeyi, veri onaylarını, ödeme ve yerel API sınırlarını doğrula. [1]
-
-**Google Play**  
-Katalogdaki her oyun politikalara tabidir. Ayrı uygulama kurulumu sunma. WebView için yorumlanan kod istisnasını uygulamanın kendisini mağaza dışında güncellemek için kullanma. [2, 3]
-
-**Hesap ve veriler**  
-Hesap silmeyi uygulamadan ve webden erişilebilir kıl. Saklama sürelerini, yedeklerin silinmesini ve veri beyanlarını belirle. Destek ekibine kayıt kurtarma ve hatalı sürümü durdurma süreci ver. [1, 10]
-
-### Kararları etkileyen resmî belgeler
-
-1. [Apple  •  App Review Guidelines, 2.5.2, 4.2, 4.7 ve 5.1](https://developer.apple.com/app-store/review/guidelines/)
-2. [Google Play  •  Policy Coverage](https://support.google.com/googleplay/android-developer/answer/10146128?hl=en)
-3. [Google Play  •  Developer Program Policy, Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/18977446?rd=1)
-4. [Three.js  •  WebGLRenderer](https://threejs.org/docs/pages/WebGLRenderer.html)
-5. [Three.js  •  How to dispose of objects](https://threejs.org/manual/pages/how-to-dispose-of-objects.html)
-6. [Capacitor  •  Cross-platform Native Runtime for Web Apps](https://capacitorjs.com/docs)
-7. [MDN  •  Storage quotas and eviction criteria](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)
-8. [MDN  •  PWA caching](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Caching)
-9. [Apple  •  Xcode SDK and system requirements](https://developer.apple.com/xcode/system-requirements/)
-10. [Google Play  •  App account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en-en)
+> **Design once in the browser. Ship everywhere — Web, iOS, Android, VR headsets, and AR devices — with a single portable package.**
+
+Our core goals:
+1. **Zero-Friction 3D & XR Creation**: Combine a code-first TypeScript engine (`@platform/engine`) with a full visual editor (**Poyraz Studio**) that runs directly in any WebGL 2 browser — complete with terrain sculpting, PBR materials, visual Blueprints, prefabs, and live AR/VR preview.
+2. **Spatial-First WebXR Support**: Treat Virtual Reality (`immersive-vr`) and Augmented Reality (`immersive-ar`) as first-class targets alongside desktop and mobile, with out-of-the-box room-scale VR, tabletop AR passthrough, surface hit-testing, and comfort locomotion.
+3. **Portable, Validated Game Packages (`.poygame`)**: Compile scenes, assets, physics, Blueprints, and XR configs into compact, Zod-validated `.poygame` bundles that **Poyraz Arcade** runs offline across Web, iOS, Android (via Capacitor), and XR browsers.
+4. **Global Community Accessibility**: Ship in **English by default** with built-in multi-language localization (`en`, `tr`, `es`, `de`, `fr`, `ja`) and an extensible i18n API so indie studios, educators, and open-source contributors worldwide can build and collaborate effortlessly.
+
+---
+
+## Visual Showcase
+
+| Poyraz Studio · Visual Editor & Dockable Workspaces | Poyraz 07 · Carrier Flight & Dynamic Weather |
+| :---: | :---: |
+| ![Poyraz Studio](docs/guverte-studio.jpg) | ![Carrier Flight Deck](docs/poyraz07-guverte.jpg) |
+
+| Open-World Terrain, Rivers & Erosion | Dynamic Weather, PBR Shaders & Vehicles |
+| :---: | :---: |
+| ![River Valley](docs/nehir-vadisi.png) | ![Rainy Mountain Drive](docs/yagmurlu-surus.png) |
+
+| Visual Blueprint Graph & Prefab Classes | Cinematic Coast · HDRI, SSAO, SSR & CSM |
+| :---: | :---: |
+| ![Blueprint Flow](docs/blueprint.png) | ![Cinematic Coast](docs/sinematik-kiyi.png) |
+
+---
+
+## Key Features
+
+- **Core Game Engine (`@platform/engine`)**
+  - Fixed-timestep simulation loop (`FixedClock`, 60 Hz deterministic updates with spiral-of-death clamping)
+  - Unified keyboard, pointer, touch, and XR controller input system
+  - Automatic GPU resource lifecycle management (`releaseTree`) and adaptive pixel-budget scaling
+- **Native WebXR — AR & VR (`@platform/engine/xr`, `@platform/runtime/xr`)**
+  - `immersive-vr` (room-scale `local-floor`, `bounded-floor`, seated `local`) & `immersive-ar` sessions
+  - **AR Camera Passthrough** (automatic transparent clear alpha & background save/restore)
+  - **AR Surface Hit-Testing** with placement reticle for anchoring tabletop or room-scale scenes
+  - **VR Locomotion & Comfort**: smooth headset-relative movement, controller teleport rays, 30° comfort snap-turning, hand-tracking opt-in, and world scaling (`0.05x` tabletop AR to `2.0x`)
+  - **Desktop XR Simulator** in Poyraz Studio for previewing VR stereo framing & AR grids without a headset
+- **Internationalization (`@platform/engine/i18n`)**
+  - **English (`en`) default**, with built-in **Turkish (`tr`)**, **Spanish (`es`)**, **German (`de`)**, **French (`fr`)**, and **Japanese (`ja`)**
+  - Live language switcher in Studio and Arcade, `localStorage` persistence, `?lang=es` URL override, and `registerMessages()` for user games & plugins
+- **High-Fidelity Runtime (`@platform/runtime`)**
+  - Chunked open-world heightmap terrain (up to 4,096 tiles), hydraulic/thermal erosion, spline roads/rivers/lakes/tunnels, and GPU instanced foliage
+  - PBR materials, custom GLSL shaders (wet asphalt, basalt, brushed steel, concrete), HDRI/RGBE panoramas, CSM shadows, SSAO, SSR, volumetric fog, and baked lightmaps
+  - `cannon-es` rigid-body physics, skeletal animation (`.glb` / `.fbx` / `.obj`), and multi-domain vehicles (4×4 truck, aircraft, boat, ship, aircraft carrier)
+  - Node-based visual **Blueprints**, reusable **Prefab Classes**, and drag-and-drop **Game UI Designer**
+- **Cross-Platform Delivery**
+  - Web (Vite + PWA), iOS & Android (Capacitor), and WebXR headsets (Meta Quest, Apple Vision Pro, Android XR)
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- **Node.js** `>= 24`
+- **pnpm** `10.4.1`
+
+### Install & Run
+
+```bash
+git clone https://github.com/salii15/poyraz-engine.git
+cd poyraz-engine
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open your browser at `http://localhost:5173`:
+
+| URL | Mode |
+| --- | --- |
+| `http://localhost:5173/` | **Poyraz Studio** (Visual 3D & XR Editor) |
+| `http://localhost:5173/?player` | **Poyraz Arcade** (Game Launcher & `.poygame` Player) |
+| `http://localhost:5173/?xr` | **Spatial XR Lab** (Ready-to-run VR & AR Showcase) |
+| `http://localhost:5173/?carrier` | **Poyraz 07** (Aircraft Carrier Flight Demo) |
+| `http://localhost:5173/?land` | **Pine Pass** (Open-World Terrain Demo) |
+| `http://localhost:5173/?cinema` | **Cinematic Coast** (HDRI, SSAO, SSR, CSM Showcase) |
+| `http://localhost:5173/?lang=tr` | Launch in Turkish (`en`, `tr`, `es`, `de`, `fr`, `ja`) |
+
+### Verification Commands
+
+```bash
+pnpm check     # Strict TypeScript type-checking across all workspaces
+pnpm test      # Run Node.js unit test suite (engine, runtime, physics, XR, i18n)
+pnpm build     # Production type-check + Vite client bundle
+```
+
+---
+
+## Usage Examples
+
+### 1. Creating a Minimal Game Module with `@platform/engine`
+
+```ts
+import * as THREE from 'three'
+import { Engine, type Actions, type GameContext, type GameModule } from '@platform/engine'
+
+class SpinningCubeGame implements GameModule {
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100)
+  readonly bindings = { KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Space: 'jump' }
+  private cube!: THREE.Mesh
+
+  async load({ scene }: GameContext) {
+    this.camera.position.set(0, 2, 5)
+    scene.add(new THREE.HemisphereLight('#ffffff', '#334155', 1.4))
+    this.cube = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 1, 1),
+      new THREE.MeshStandardMaterial({ color: '#58efcb', roughness: 0.35 }),
+    )
+    scene.add(this.cube)
+  }
+
+  start() {}
+  resize(aspect: number) {
+    this.camera.aspect = aspect
+    this.camera.updateProjectionMatrix()
+  }
+  update(dt: number, input: Actions) {
+    this.cube.rotation.y += dt * (input.held.has('right') ? 2.5 : 0.8)
+  }
+  render() {}
+  dispose() {}
+}
+
+const canvas = document.querySelector('canvas')!
+const engine = new Engine(canvas, new SpinningCubeGame(), {
+  stats: (s) => console.log(`${s.fps} FPS · ${s.triangles} tris`),
+  error: console.error,
+})
+await engine.start()
+```
+
+### 2. Enabling WebXR (Immersive VR & Tabletop AR Passthrough)
+
+```ts
+// Detect browser/headset capabilities
+const caps = await engine.xr.detectCapabilities()
+console.log({ vrSupported: caps.vr, arSupported: caps.ar })
+
+// Configure tabletop AR with camera passthrough and surface hit-testing
+engine.xr.configure({
+  enabled: true,
+  worldScale: 0.25,       // 1:4 miniature tabletop scale
+  arPassthrough: true,    // Transparent background showing real-world camera
+  arHitTest: true,        // Tap surface reticle to anchor scene
+  handTracking: true,
+  locomotion: 'both',
+  comfortTurn: true,
+})
+
+// Trigger from a user gesture (button click)
+vrButton.onclick = () => engine.xr.enterVR()
+arButton.onclick = () => engine.xr.enterAR()
+exitButton.onclick = () => engine.xr.exit()
+```
+
+### 3. Multi-Language Support (`i18n`) in Your Game
+
+```ts
+import { registerMessages, setLocale, t } from '@platform/engine/i18n'
+
+// Register custom translations for your game or plugin
+registerMessages({
+  en: { 'hud.welcome': 'Welcome to {world}!' },
+  tr: { 'hud.welcome': '{world} dünyasına hoş geldin!' },
+  es: { 'hud.welcome': '¡Bienvenido a {world}!' },
+})
+
+// English is active by default
+console.log(t('hud.welcome', { world: 'Crystal Valley' }))
+// -> "Welcome to Crystal Valley!"
+
+// Switch dynamically at runtime
+setLocale('es')
+console.log(t('hud.welcome', { world: 'Crystal Valley' }))
+// -> "¡Bienvenido a Crystal Valley!"
+```
+
+### 4. Building & Loading Portable `.poygame` Packages
+
+```ts
+import { buildGame, openGame } from '@platform/runtime/format'
+import { spatialLab } from '@platform/runtime/presets'
+
+// Create an XR-ready scene preset and compile it to a binary .poygame package
+const level = spatialLab()
+const bytes = await buildGame(level)
+
+// Load and validate anywhere (Web, iOS, Android, or XR)
+const restored = await openGame(new Blob([bytes]))
+console.log(restored.name, restored.xr)
+```
+
+For more recipes (terrain heightmaps, vehicles, Blueprint graphs, custom shaders), see [docs/examples.md](docs/examples.md).
+
+---
+
+## Architecture
+
+```text
+poyraz-engine/
+├── packages/
+│   ├── engine/          # @platform/engine — FixedClock, Input, Resources, i18n, WebXR Manager
+│   └── runtime/         # @platform/runtime — Zod formats, World, PBR/LOD, Terrain, Physics, Vehicles, XR Schema
+├── apps/
+│   └── client/          # @platform/client — Poyraz Studio (React + Vite) & Poyraz Arcade (Web/iOS/Android)
+├── games/
+│   └── island/          # Standalone modular sample game built directly on @platform/engine
+├── examples/            # Sample .poyproj studio projects & .poygame runtime packages
+├── docs/                # English & localized documentation, guides, and screenshots
+└── tests/               # Node unit tests (*.test.ts) & Playwright E2E specs (*.spec.ts)
+```
+
+---
+
+## Documentation
+
+| Guide | Description |
+| --- | --- |
+| [WebXR (AR & VR) Guide](docs/xr-ar-vr.md) | Room-scale VR, tabletop AR passthrough, hit-testing, locomotion, and desktop XR preview |
+| [Internationalization (i18n) Guide](docs/internationalization.md) | Default English setup, switching languages, adding new locales, and game localization API |
+| [Usage Examples & Recipes](docs/examples.md) | Runnable TypeScript patterns for games, XR, terrain, vehicles, and `.poygame` packaging |
+| [Project Roadmap](ROADMAP.md) | Detailed technical & community milestones from v0.2 to v1.0 |
+| [Contributing Guide](CONTRIBUTING.md) | Local dev setup, PR workflow, coding standards, and good first issues |
+| [Changelog](CHANGELOG.md) | Version history and release notes |
+
+<details>
+<summary><strong>Deep-Dive Technical Guides (Original Turkish Engineering Archives)</strong></summary>
+
+- [Engine Core & Development Setup](docs/gelistirme.md)
+- [Studio Guide & Shortcuts](docs/studio-kullanim.md) · [Workspace Layouts](docs/calisma-duzenleri.md) · [Content Browser](docs/icerik-tarayicisi.md)
+- [Prefabs & Blueprint Classes](docs/prefablar.md) · [Visual Mechanics](docs/mekanikler.md) · [UI & Terrain Erosion](docs/ui-ve-erozyon.md)
+- [PBR Rendering, LOD & Lightmaps](docs/render.md) · [HDRI, SSAO, SSR, CSM & Mobile Profiles](docs/grafikler.md)
+- [Open-World Terrain](docs/arazi.md) · [Heightmaps, Splines & Caves](docs/dunya-tasarimi.md)
+- [Dynamic Weather & Vehicles](docs/hava-ve-araclar.md) · [Lighthouse Strait](docs/fener-bogazi.md) · [Poyraz 07 Aircraft Carrier](docs/poyraz-07.md)
+
+</details>
+
+---
+
+## Roadmap Highlights
+
+| Phase | Target | Focus |
+| --- | --- | --- |
+| **v0.1** | Done | Core Three.js engine, Poyraz Studio, PBR/CSM/SSAO, chunked terrain, physics, vehicles, Blueprints, mobile Capacitor |
+| **v0.2** | Current | **WebXR (AR & VR)** core + Studio/Arcade integration, **i18n** (EN default + TR/ES/DE/FR/JA), open-source community foundation & CI |
+| **v0.3** | Q1 2027 | WebXR hand-joint mesh interaction, spatial 3D HRTF audio, VR grab/physics interaction, npm publishing (`@poyraz/engine`) |
+| **v0.4** | Q2 2027 | **WebGPU** renderer backend option, real-time multiplayer (WebRTC / WebSockets), cloud save sync |
+| **v1.0** | H2 2027 | Official plugin SDK & community template registry, asset marketplace tooling, stable engine API |
+
+See the full milestone breakdown in [ROADMAP.md](ROADMAP.md).
+
+---
+
+## Community & Contributing
+
+Poyraz Engine is built for and with the open-source community. Every contribution matters:
+
+- **Add a language** — Help translate Studio & Arcade into new languages ([i18n guide](docs/internationalization.md)).
+- **Build XR & 3D features** — Contribute WebXR hand interactions, shaders, physics presets, or terrain brushes.
+- **Share templates & games** — Submit open-source `.poyproj` / `.poygame` demos to `examples/`.
+- **Report bugs & propose ideas** — Open a structured issue via our [GitHub Issue Templates](.github/ISSUE_TEMPLATE).
+
+Please read [CONTRIBUTING.md](CONTRIBUTING.md), our [Code of Conduct](CODE_OF_CONDUCT.md), and our [Security Policy](SECURITY.md).
+
+---
+
+## License
+
+Poyraz Engine is open-source software licensed under the [MIT License](LICENSE).

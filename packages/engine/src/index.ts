@@ -2,8 +2,12 @@ import { Scene, WebGLRenderer, type Camera } from 'three'
 import { FixedClock } from './clock'
 import { Input, type Actions } from './input'
 import { releaseTree, loadGLB } from './resources'
+import { t } from './i18n.ts'
+import { XRManager, type XRLocomotionFrame } from './xr.ts'
 
 export type { Actions }
+export * from './i18n.ts'
+export * from './xr.ts'
 export type Quality = 'low' | 'auto' | 'high'
 export interface FrameStats {
   fps: number
@@ -16,6 +20,7 @@ export interface GameContext {
   renderer: WebGLRenderer
   scene: Scene
   signal: AbortSignal
+  xr: XRManager
   loadModel: (url: string) => ReturnType<typeof loadGLB>
 }
 export interface GameModule {
@@ -26,6 +31,7 @@ export interface GameModule {
   pixelBudget?(): number
   resize(aspect: number): void
   update(dt: number, input: Actions): void
+  onXRInput?(motion: XRLocomotionFrame, dt: number): void
   render(alpha: number): void
   draw?(renderer: WebGLRenderer): void
   audio?(context: AudioContext): void
@@ -42,6 +48,7 @@ export class Engine {
   private readonly clock = new FixedClock()
   private readonly renderer: WebGLRenderer
   private readonly scene = new Scene()
+  readonly xr: XRManager
   private readonly input: Input
   private readonly observer: ResizeObserver
   private readonly lifetime = new AbortController()
@@ -61,9 +68,10 @@ export class Engine {
     private hooks: Hooks,
   ) {
     const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
-    if (!context) throw Error('Bu cihazda WebGL 2 kullanılamıyor.')
+    if (!context) throw Error(t('engine.webglUnavailable'))
     this.renderer = new WebGLRenderer({ canvas, context, antialias: true, alpha: true })
     this.renderer.shadowMap.enabled = true
+    this.xr = new XRManager(this.renderer, this.scene)
     this.input = new Input(canvas, game.bindings)
     this.observer = new ResizeObserver(this.resize)
     this.observer.observe(canvas)
@@ -73,15 +81,14 @@ export class Engine {
       'webglcontextlost',
       (e) => {
         e.preventDefault()
-        this.fail(Error('Grafik bağlantısı kesildi.'))
+        this.fail(Error(t('engine.contextLost')))
       },
       { signal },
     )
   }
 
   async start() {
-    if (this.started || this.lifetime.signal.aborted)
-      throw Error('Bu motor oturumu yeniden başlatılamaz.')
+    if (this.started || this.lifetime.signal.aborted) throw Error(t('engine.cannotRestart'))
     this.started = true
     const { signal } = this.lifetime
     try {
@@ -89,6 +96,7 @@ export class Engine {
         renderer: this.renderer,
         scene: this.scene,
         signal,
+        xr: this.xr,
         loadModel: (url) => loadGLB(url, signal),
       })
       if (signal.aborted) return false
@@ -152,7 +160,7 @@ export class Engine {
   }
 
   private resize = () => {
-    if (!this.ready) return
+    if (!this.ready || this.xr.isPresenting) return
     const { clientWidth: w, clientHeight: h } = this.canvas
     if (!w || !h) return
     const limit =
@@ -165,14 +173,18 @@ export class Engine {
 
   private draw(alpha: number) {
     this.game.render(alpha)
-    if (this.game.draw) this.game.draw(this.renderer)
+    if (this.game.draw && !this.xr.isPresenting) this.game.draw(this.renderer)
     else this.renderer.render(this.scene, this.game.camera)
   }
 
-  private frame = (now: number) => {
+  private frame = (now: number, xrFrame?: XRFrame) => {
     if (!this.running) return
     try {
-      const alpha = this.clock.advance(now, (dt) => this.game.update(dt, this.input.consume()))
+      const alpha = this.clock.advance(now, (dt) => {
+        const motion = this.xr.updateFrame(dt, xrFrame)
+        if (motion) this.game.onXRInput?.(motion, dt)
+        this.game.update(dt, this.input.consume())
+      })
       this.draw(alpha)
       if (this.frames === 0) this.lastSample = now
       this.frames++
@@ -206,6 +218,7 @@ export class Engine {
     this.reconcile()
     this.observer.disconnect()
     this.input.dispose()
+    this.xr.dispose()
     void this.sound?.close()
     this.game.dispose()
     releaseTree(this.scene)

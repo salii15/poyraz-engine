@@ -1,10 +1,12 @@
 /// <reference types="vite/client" />
 import '@fontsource-variable/manrope'
+import './i18n'
 import { createRoot } from 'react-dom/client'
+import { t } from '@platform/engine/i18n'
 import { Launcher } from './player'
 const query = new URLSearchParams(location.search)
 if (query.has('carrier')) {
-  document.title = 'Poyraz 07 • Güverte uçuşu'
+  document.title = t('app.title.carrier')
   void import('./carrier').then((m) =>
     createRoot(document.getElementById('root')!).render(<m.Carrier />),
   )
@@ -14,16 +16,17 @@ if (query.has('carrier')) {
   query.has('vehicle') ||
   query.has('coast') ||
   query.has('land') ||
-  query.has('cinema')
+  query.has('cinema') ||
+  query.has('xr')
 ) {
-  document.title = 'Poyraz Arcade'
+  document.title = t('app.title.arcade')
   createRoot(document.getElementById('root')!).render(<Launcher />)
 } else {
   if (query.has('demo')) {
-    document.title = 'Poyraz • Fener Adası'
+    document.title = t('app.title.demo')
     void import('./demo')
   } else {
-    document.title = 'Poyraz Studio'
+    document.title = t('app.title.studio')
     void import('./editor')
   }
 }
